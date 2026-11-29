@@ -5,11 +5,9 @@ import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
 
-/// The translations for te (`te`).
+/// The translations for Telugu (`te`).
 class AppLocalizationsTe extends AppLocalizations {
   AppLocalizationsTe([String locale = 'te']) : super(locale);
-
-  String get localeName => 'te';
 
   @override
   String get appTitle => 'SkyStream';
@@ -56,7 +54,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get aniyomiExtensions => 'Aniyomi Extensions';
 
   @override
-  String get aniyomiExtensionsSubtitle => 'Install and manage Aniyomi (.jar) extensions';
+  String get aniyomiExtensionsSubtitle =>
+      'Install and manage Aniyomi (.jar) extensions';
 
   @override
   String get updateAvailable => 'అప్‌డేట్ అందుబాటులో ఉంది';
@@ -137,7 +136,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get githubProxy => 'GitHub ప్రాక్సీ';
 
   @override
-  String get githubProxySubtitle => 'ISP నిరోధాలను దాటవేయడానికి పొడిగింపు డౌన్‌లోడ్‌లను jsDelivr ద్వారా పంపండి.';
+  String get githubProxySubtitle =>
+      'ISP నిరోధాలను దాటవేయడానికి పొడిగింపు డౌన్‌లోడ్‌లను jsDelivr ద్వారా పంపండి.';
 
   @override
   String get manageExtensions => 'ఎక్స్టెన్షన్స్‌ని నిర్వహించండి';
@@ -146,7 +146,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get appData => 'యాప్ డేటా';
 
   @override
-  String get resetDataKeepExtensions => 'డేటాను రీసెట్ చేయండి (ఎక్స్టెన్షన్స్‌ని ఉంచండి)';
+  String get resetDataKeepExtensions =>
+      'డేటాను రీసెట్ చేయండి (ఎక్స్టెన్షన్స్‌ని ఉంచండి)';
 
   @override
   String get developer => 'డెవలపర్';
@@ -164,10 +165,12 @@ class AppLocalizationsTe extends AppLocalizations {
   String get openSourceLicences => 'Open-source licences';
 
   @override
-  String get openSourceLicencesSubtitle => 'SkyStream is free software under the GNU GPL v3';
+  String get openSourceLicencesSubtitle =>
+      'SkyStream is free software under the GNU GPL v3';
 
   @override
-  String get appLegalese => 'Copyright © 2025–2026 SkyStream contributors.\nSkyStream is free software: you can redistribute it and modify it under the terms of the GNU General Public License, version 3. It comes with ABSOLUTELY NO WARRANTY. Its source code is at github.com/akashdh11/skystream.';
+  String get appLegalese =>
+      'Copyright © 2025–2026 SkyStream contributors.\nSkyStream is free software: you can redistribute it and modify it under the terms of the GNU General Public License, version 3. It comes with ABSOLUTELY NO WARRANTY. Its source code is at github.com/akashdh11/skystream.';
 
   @override
   String get enabled => 'ప్రారంభించబడింది';
@@ -266,7 +269,8 @@ class AppLocalizationsTe extends AppLocalizations {
   }
 
   @override
-  String get selectProviderToStart => 'చూడటం ప్రారంభించడానికి ఒక ప్రొవైడర్‌ను ఎంచుకోండి';
+  String get selectProviderToStart =>
+      'చూడటం ప్రారంభించడానికి ఒక ప్రొవైడర్‌ను ఎంచుకోండి';
 
   @override
   String get tapExtensionIcon => 'మూలలో ఉన్న ఎక్స్టెన్షన్ చిహ్నాన్ని నొక్కండి';
@@ -281,10 +285,12 @@ class AppLocalizationsTe extends AppLocalizations {
   String get siteNotReachable => 'సైట్ అందుబాటులో లేదు';
 
   @override
-  String get checkConnectionOrDownloads => 'మీ కనెక్షన్‌ని తనిఖీ చేయండి లేదా మీరు డౌన్‌లోడ్ చేసిన కంటెంట్‌ను చూడండి.';
+  String get checkConnectionOrDownloads =>
+      'మీ కనెక్షన్‌ని తనిఖీ చేయండి లేదా మీరు డౌన్‌లోడ్ చేసిన కంటెంట్‌ను చూడండి.';
 
   @override
-  String get tryVpnOrConnection => 'దయచేసి VPN తో సైట్‌ను యాక్సెస్ చేయడానికి ప్రయత్నించండి లేదా మీ ఇంటర్నెట్ కనెక్షన్‌ని తనిఖీ చేయండి.';
+  String get tryVpnOrConnection =>
+      'దయచేసి VPN తో సైట్‌ను యాక్సెస్ చేయడానికి ప్రయత్నించండి లేదా మీ ఇంటర్నెట్ కనెక్షన్‌ని తనిఖీ చేయండి.';
 
   @override
   String errorDetails(String error) {
@@ -304,7 +310,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get searchFavoriteContent => 'మీకు ఇష్టమైన కంటెంట్ కోసం వెతకండి';
 
   @override
-  String get pressSearchOrEnter => 'ప్రారంభించడానికి సెర్చ్ కీ లేదా Enter నొక్కండి';
+  String get pressSearchOrEnter =>
+      'ప్రారంభించడానికి సెర్చ్ కీ లేదా Enter నొక్కండి';
 
   @override
   String get recentSearches => 'Recent searches';
@@ -360,7 +367,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String confirmDeleteAllEpisodes(int count, String title) {
-    return 'మీరు ఖచ్చితంగా "$title" యొక్క అన్ని $count ఎపిసోడ్‌లను మరియు వాటి ఫైళ్లను తొలగించాలనుకుంటున్నారా?';
+    return 'మీరు ఖచ్చితంగా \"$title\" యొక్క అన్ని $count ఎపిసోడ్‌లను మరియు వాటి ఫైళ్లను తొలగించాలనుకుంటున్నారా?';
   }
 
   @override
@@ -391,7 +398,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get statusWaiting => 'వేచి ఉంది...';
 
   @override
-  String get fileNotFoundRemoving => 'డిస్క్‌లో ఫైల్ కనుగొనబడలేదు. రికార్డును తొలగిస్తున్నాము.';
+  String get fileNotFoundRemoving =>
+      'డిస్క్‌లో ఫైల్ కనుగొనబడలేదు. రికార్డును తొలగిస్తున్నాము.';
 
   @override
   String get fileNotFound => 'ఫైల్ కనుగొనబడలేదు';
@@ -400,7 +408,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get deleteDownload => 'డౌన్‌లోడ్‌ను తొలగించండి';
 
   @override
-  String get confirmDeleteDownload => 'మీరు ఖచ్చితంగా ఈ డౌన్‌లోడ్‌ను మరియు దాని ఫైల్‌ను తొలగించాలనుకుంటున్నారా?';
+  String get confirmDeleteDownload =>
+      'మీరు ఖచ్చితంగా ఈ డౌన్‌లోడ్‌ను మరియు దాని ఫైల్‌ను తొలగించాలనుకుంటున్నారా?';
 
   @override
   String get libraryEmpty => 'మీ లైబ్రరీ ఖాళీగా ఉంది';
@@ -430,13 +439,16 @@ class AppLocalizationsTe extends AppLocalizations {
   String get off => 'ఆఫ్';
 
   @override
-  String get installRemoveProviders => 'ప్రొవైడర్లను ఇన్‌స్టాల్ చేయండి లేదా తొలగించండి';
+  String get installRemoveProviders =>
+      'ప్రొవైడర్లను ఇన్‌స్టాల్ చేయండి లేదా తొలగించండి';
 
   @override
-  String get resetDataSubtitle => 'సెట్టింగ్‌లు & డేటాబేస్ క్లియర్ చేయండి, ప్లగిన్లను ఉంచండి';
+  String get resetDataSubtitle =>
+      'సెట్టింగ్‌లు & డేటాబేస్ క్లియర్ చేయండి, ప్లగిన్లను ఉంచండి';
 
   @override
-  String get factoryResetSubtitle => 'మొత్తం డేటా, సెట్టింగ్‌లు మరియు ఎక్స్టెన్షన్స్‌ని తొలగించండి';
+  String get factoryResetSubtitle =>
+      'మొత్తం డేటా, సెట్టింగ్‌లు మరియు ఎక్స్టెన్షన్స్‌ని తొలగించండి';
 
   @override
   String get developerOptionsSubtitle => 'డీబగ్ టూల్స్ & లోకల్ ప్లే';
@@ -455,10 +467,10 @@ class AppLocalizationsTe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: '1 సెకను వెనక్కి',
       other: '$count సెకన్లు వెనక్కి',
+      one: '1 సెకను వెనక్కి',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -466,10 +478,10 @@ class AppLocalizationsTe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: '1 సెకను ముందుకు',
       other: '$count సెకన్లు ముందుకు',
+      one: '1 సెకను ముందుకు',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -519,13 +531,15 @@ class AppLocalizationsTe extends AppLocalizations {
   String get resetDataDialogTitle => 'డేటాను రీసెట్ చేయాలా?';
 
   @override
-  String get resetDataDialogContent => 'దీనివల్ల సెట్టింగ్‌లు, ఫేవరెట్‌లు మరియు చరిత్ర క్లియర్ అవుతాయి. మీ ఇన్‌స్టాల్ చేసిన ఎక్స్టెన్షన్స్ తొలగించబడవు.';
+  String get resetDataDialogContent =>
+      'దీనివల్ల సెట్టింగ్‌లు, ఫేవరెట్‌లు మరియు చరిత్ర క్లియర్ అవుతాయి. మీ ఇన్‌స్టాల్ చేసిన ఎక్స్టెన్షన్స్ తొలగించబడవు.';
 
   @override
   String get factoryResetDialogTitle => 'ఫ్యాక్టరీ రీసెట్ చేయాలా?';
 
   @override
-  String get factoryResetDialogContent => 'దీనివల్ల అన్నీ తొలగించబడతాయి: ఫేవరెట్‌లు, చరిత్ర, సెట్టింగ్‌లు మరియు అన్ని ఎక్స్టెన్షన్స్. ఇది తిరిగి పొందలేరు.';
+  String get factoryResetDialogContent =>
+      'దీనివల్ల అన్నీ తొలగించబడతాయి: ఫేవరెట్‌లు, చరిత్ర, సెట్టింగ్‌లు మరియు అన్ని ఎక్స్టెన్షన్స్. ఇది తిరిగి పొందలేరు.';
 
   @override
   String get selectLanguage => 'భాషను ఎంచుకోండి';
@@ -537,7 +551,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get noDescription => 'వివరణ అందుబాటులో లేదు.';
 
   @override
-  String get videoAlreadyDownloadedPrompt => 'ఈ వీడియో ఇప్పటికే డౌన్‌లోడ్ చేయబడింది. మీరు ఏం చేయాలనుకుంటున్నారు?';
+  String get videoAlreadyDownloadedPrompt =>
+      'ఈ వీడియో ఇప్పటికే డౌన్‌లోడ్ చేయబడింది. మీరు ఏం చేయాలనుకుంటున్నారు?';
 
   @override
   String get playNow => 'ఇప్పుడే ప్లే చేయండి';
@@ -549,7 +564,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get deleteDownloadPrompt => 'డౌన్‌లోడ్‌ను తొలగించాలా?';
 
   @override
-  String get deleteDownloadConfirmation => 'మీరు ఖచ్చితంగా ఈ ఫైల్‌ను తొలగించాలనుకుంటున్నారా? ఇది తిరిగి పొందలేరు.';
+  String get deleteDownloadConfirmation =>
+      'మీరు ఖచ్చితంగా ఈ ఫైల్‌ను తొలగించాలనుకుంటున్నారా? ఇది తిరిగి పొందలేరు.';
 
   @override
   String get no => 'వద్దు';
@@ -600,7 +616,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get subtitleOptions => 'సబ్‌టైటిల్ ఎంపికలు';
 
   @override
-  String get hlsSubtitleWarning => 'ఈ ప్లాట్‌ఫారమ్‌లో యాక్టివ్ HLS ప్లేయర్‌లో ఎక్స్టర్నల్ సబ్‌టైటిల్ ఫైల్‌లు సపోర్ట్ చేయబడవు.';
+  String get hlsSubtitleWarning =>
+      'ఈ ప్లాట్‌ఫారమ్‌లో యాక్టివ్ HLS ప్లేయర్‌లో ఎక్స్టర్నల్ సబ్‌టైటిల్ ఫైల్‌లు సపోర్ట్ చేయబడవు.';
 
   @override
   String get loadFromDevice => 'పరికరం నుండి లోడ్ చేయండి';
@@ -618,7 +635,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get subtitleSync => 'సబ్‌టైటిల్ సింక్';
 
   @override
-  String get subtitleDelayWarning => 'యాక్టివ్ ప్లేబ్యాక్ ఇంజిన్ ద్వారా సబ్‌టైటిల్ ఆలస్యం సపోర్ట్ చేయబడదు.';
+  String get subtitleDelayWarning =>
+      'యాక్టివ్ ప్లేబ్యాక్ ఇంజిన్ ద్వారా సబ్‌టైటిల్ ఆలస్యం సపోర్ట్ చేయబడదు.';
 
   @override
   String get resetDelay => 'ఆలస్యాన్ని రీసెట్ చేయండి';
@@ -651,19 +669,23 @@ class AppLocalizationsTe extends AppLocalizations {
   String get searchSubtitleNameHint => 'సబ్‌టైటిల్ పేరు కోసం వెతకండి...';
 
   @override
-  String get enterSearchSubtitlePrompt => 'సబ్‌టైటిల్స్ కనుగొనడానికి ఒక పేరును ఇవ్వండి లేదా సెర్చ్ చేయండి.';
+  String get enterSearchSubtitlePrompt =>
+      'సబ్‌టైటిల్స్ కనుగొనడానికి ఒక పేరును ఇవ్వండి లేదా సెర్చ్ చేయండి.';
 
   @override
   String get noSubtitleResults => 'ఫలితాలు లేవు. మరొకటి ప్రయత్నించండి.';
 
   @override
-  String get downloadingApplyingSubtitle => 'సబ్‌టైటిల్‌ను డౌన్‌లోడ్ చేసి అప్లై చేస్తున్నాము...';
+  String get downloadingApplyingSubtitle =>
+      'సబ్‌టైటిల్‌ను డౌన్‌లోడ్ చేసి అప్లై చేస్తున్నాము...';
 
   @override
-  String get failedToDownloadSubtitle => 'సబ్‌టైటిల్‌ను డౌన్‌లోడ్ చేయడం విఫలమైంది.';
+  String get failedToDownloadSubtitle =>
+      'సబ్‌టైటిల్‌ను డౌన్‌లోడ్ చేయడం విఫలమైంది.';
 
   @override
-  String get failedToLoadSubtitles => 'సబ్‌టైటిల్స్ లోడ్ చేయడం విఫలమైంది. దయచేసి మళ్ళీ ప్రయత్నించండి.';
+  String get failedToLoadSubtitles =>
+      'సబ్‌టైటిల్స్ లోడ్ చేయడం విఫలమైంది. దయచేసి మళ్ళీ ప్రయత్నించండి.';
 
   @override
   String get noReposFound => 'రిపోజిటరీలు లేదా ప్లగిన్లు ఏమీ కనుగొనబడలేదు';
@@ -684,7 +706,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get noLongerInRepo => 'ఇకపై ఏ రిపోజిటరీలోనూ జాబితా చేయబడలేదు';
 
   @override
-  String get addRepoToBrowse => 'ప్లగిన్లను బ్రౌజ్ చేయడానికి మరియు అప్‌డేట్ చేయడానికి ఒక రిపోజిటరీని జోడించండి';
+  String get addRepoToBrowse =>
+      'ప్లగిన్లను బ్రౌజ్ చేయడానికి మరియు అప్‌డేట్ చేయడానికి ఒక రిపోజిటరీని జోడించండి';
 
   @override
   String get debugExtensions => 'డీబగ్ ఎక్స్టెన్షన్స్';
@@ -695,7 +718,8 @@ class AppLocalizationsTe extends AppLocalizations {
   }
 
   @override
-  String get removeRepoWarning => 'ఇది రిపోజిటరీని తొలగిస్తుంది మరియు దానిలోని అన్ని ప్లగిన్లను అన్‌ఇన్‌స్టాల్ చేస్తుంది.';
+  String get removeRepoWarning =>
+      'ఇది రిపోజిటరీని తొలగిస్తుంది మరియు దానిలోని అన్ని ప్లగిన్లను అన్‌ఇన్‌స్టాల్ చేస్తుంది.';
 
   @override
   String get addRepository => 'రిపోజిటరీని జోడించండి';
@@ -716,13 +740,15 @@ class AppLocalizationsTe extends AppLocalizations {
   String get noExtensionsInstalled => 'ఏ పొడిగింపులూ ఇన్‌స్టాల్ కాలేదు';
 
   @override
-  String get browseRepositoriesToInstall => 'పొడిగింపులను కనుగొని ఇన్‌స్టాల్ చేయడానికి రిపాజిటరీల ట్యాబ్ చూడండి.';
+  String get browseRepositoriesToInstall =>
+      'పొడిగింపులను కనుగొని ఇన్‌స్టాల్ చేయడానికి రిపాజిటరీల ట్యాబ్ చూడండి.';
 
   @override
   String get browseRepositories => 'రిపాజిటరీలను చూడండి';
 
   @override
-  String get addRepoDescription => 'పొడిగింపు ప్లగిన్‌లను కనుగొని ఇన్‌స్టాల్ చేయడానికి రిపాజిటరీ URL లేదా షార్ట్‌కోడ్ జోడించండి.';
+  String get addRepoDescription =>
+      'పొడిగింపు ప్లగిన్‌లను కనుగొని ఇన్‌స్టాల్ చేయడానికి రిపాజిటరీ URL లేదా షార్ట్‌కోడ్ జోడించండి.';
 
   @override
   String updateTo(String version) {
@@ -741,7 +767,11 @@ class AppLocalizationsTe extends AppLocalizations {
   }
 
   @override
-  String installFromThisRepositoryMessage(String source, String version, String repoName, String repoName) {
+  String installFromThisRepositoryMessage(
+    String source,
+    String version,
+    String repoName,
+  ) {
     return 'The copy you have came from $source. This installs version $version from $repoName in its place, and from then on its updates come from $repoName only.';
   }
 
@@ -752,7 +782,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get discoverClearSearch => 'Clear';
 
   @override
-  String get discoverNeedsWebSetup => 'Needs quick setup on the add-on\'s website';
+  String get discoverNeedsWebSetup =>
+      'Needs quick setup on the add-on\'s website';
 
   @override
   String get discoverOpenSetup => 'Set up on the add-on website';
@@ -784,36 +815,36 @@ class AppLocalizationsTe extends AppLocalizations {
   String get debug => 'డీబగ్';
 
   @override
-  String extensionsUpdated(Object count) {
+  String extensionsUpdated(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: '1 ఎక్స్టెన్షన్ అప్‌డేట్ చేయబడింది',
       other: '$count ఎక్స్టెన్షన్స్ అప్‌డేట్ చేయబడ్డాయి',
+      one: '1 ఎక్స్టెన్షన్ అప్‌డేట్ చేయబడింది',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
-  String extensionsNewRepositories(String source, int count, String source) {
+  String extensionsNewRepositories(int count, String source) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: '$source-లో 1 కొత్త రిపోజిటరీ',
       other: '$source-లో $count కొత్త రిపోజిటరీలు',
+      one: '$source-లో 1 కొత్త రిపోజిటరీ',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
-  String extensionsNewPlugins(String repository, int count, String repository) {
+  String extensionsNewPlugins(int count, String repository) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: '$repository-లో 1 కొత్త ప్లగిన్',
       other: '$repository-లో $count కొత్త ప్లగిన్లు',
+      one: '$repository-లో 1 కొత్త ప్లగిన్',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -838,7 +869,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get download => 'డౌన్‌లోడ్';
 
   @override
-  String get debugOnlyFeature => 'ఈ ఫీచర్ కేవలం డీబగ్ బిల్డ్స్‌లో మాత్రమే అందుబాటులో ఉంటుంది';
+  String get debugOnlyFeature =>
+      'ఈ ఫీచర్ కేవలం డీబగ్ బిల్డ్స్‌లో మాత్రమే అందుబాటులో ఉంటుంది';
 
   @override
   String get streamUrl => 'స్ట్రీమ్ URL';
@@ -850,7 +882,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get verifyingSourceSize => 'మూలం & పరిమాణాన్ని ధృవీకరిస్తున్నాము...';
 
   @override
-  String get fileSaveLocationNotification => 'ఫైల్ మీ డౌన్‌లోడ్స్ ఫోల్డర్‌లో సేవ్ చేయబడుతుంది.';
+  String get fileSaveLocationNotification =>
+      'ఫైల్ మీ డౌన్‌లోడ్స్ ఫోల్డర్‌లో సేవ్ చేయబడుతుంది.';
 
   @override
   String get resumingPlayback => 'ప్లేబ్యాక్ తిరిగి ప్రారంభమవుతోంది';
@@ -865,10 +898,10 @@ class AppLocalizationsTe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: '1 సెకనులో ఆటోమేటిక్‌గా ప్రారంభమవుతుంది',
       other: '$count సెకన్లలో ఆటోమేటిక్‌గా ప్రారంభమవుతుంది',
+      one: '1 సెకనులో ఆటోమేటిక్‌గా ప్రారంభమవుతుంది',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -878,7 +911,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get playbackError => 'ప్లేబ్యాక్ లోపం';
 
   @override
-  String get confirmClearHistory => 'మీరు ఖచ్చితంగా మీ చూసిన చరిత్ర నుండి అన్ని ఐటెమ్స్‌ను తొలగించాలనుకుంటున్నారా?';
+  String get confirmClearHistory =>
+      'మీరు ఖచ్చితంగా మీ చూసిన చరిత్ర నుండి అన్ని ఐటెమ్స్‌ను తొలగించాలనుకుంటున్నారా?';
 
   @override
   String seasonWithNumber(Object number) {
@@ -916,7 +950,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get playLocalVideo => 'లోకల్ వీడియో ఫైల్‌ను ప్లే చేయండి';
 
   @override
-  String get playLocalVideoSubtitle => 'పరికరం నుండి ఏదైనా వీడియోను ప్లే చేయండి';
+  String get playLocalVideoSubtitle =>
+      'పరికరం నుండి ఏదైనా వీడియోను ప్లే చేయండి';
 
   @override
   String get streamUrlSubtitle => 'నెట్‌వర్క్ URL నుండి ప్లే చేయండి';
@@ -925,13 +960,15 @@ class AppLocalizationsTe extends AppLocalizations {
   String get streamTorrent => 'టొరెంట్‌ను స్ట్రీమ్ చేయండి';
 
   @override
-  String get streamTorrentSubtitle => 'ప్లే చేయడానికి లోకల్ టొరెంట్ ఫైల్‌ను ఎంచుకోండి';
+  String get streamTorrentSubtitle =>
+      'ప్లే చేయడానికి లోకల్ టొరెంట్ ఫైల్‌ను ఎంచుకోండి';
 
   @override
   String get loadPluginFromAssets => 'అసెట్స్ నుండి ప్లగిన్‌ని లోడ్ చేయండి';
 
   @override
-  String get enterVideoUrlHint => 'వీడియో URL నమోదు చేయండి (http, magnet, మొదలైనవి)';
+  String get enterVideoUrlHint =>
+      'వీడియో URL నమోదు చేయండి (http, magnet, మొదలైనవి)';
 
   @override
   String get networkStream => 'నెట్‌వర్క్ స్ట్రీమ్';
@@ -945,7 +982,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get custom => 'కస్టమ్';
 
   @override
-  String get refreshingLiveStream => 'లైవ్ స్ట్రీమ్‌ను రీఫ్రెష్ చేస్తున్నాము...';
+  String get refreshingLiveStream =>
+      'లైవ్ స్ట్రీమ్‌ను రీఫ్రెష్ చేస్తున్నాము...';
 
   @override
   String get removeFromHistory => 'చరిత్ర నుండి తొలగించండి';
@@ -1042,7 +1080,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get noPluginsInstalled => 'ప్లగిన్లు ఏమీ ఇన్‌స్టాల్ చేయబడలేదు';
 
   @override
-  String get noPluginsMessage => 'కంటెంట్‌ను బ్రౌజ్ చేయడానికి మరియు స్ట్రీమ్ చేయడానికి పొడిగింపులను ఇన్‌స్టాల్ చేయండి.';
+  String get noPluginsMessage =>
+      'కంటెంట్‌ను బ్రౌజ్ చేయడానికి మరియు స్ట్రీమ్ చేయడానికి పొడిగింపులను ఇన్‌స్టాల్ చేయండి.';
 
   @override
   String get goToExtensions => 'పొడిగింపులకు వెళ్ళండి';
@@ -1057,17 +1096,18 @@ class AppLocalizationsTe extends AppLocalizations {
   String get episodes => 'ఎపిసోడ్‌లు';
 
   @override
-  String get selectSourceToPlay => 'ప్లే చేయడానికి పైన ఉన్న \'అందుబాటులో ఉన్న మూలాలు\' నుండి ఒక మూలాన్ని ఎంచుకోండి.';
+  String get selectSourceToPlay =>
+      'ప్లే చేయడానికి పైన ఉన్న \'అందుబాటులో ఉన్న మూలాలు\' నుండి ఒక మూలాన్ని ఎంచుకోండి.';
 
   @override
-  String episodeCountOnly(Object count) {
+  String episodeCountOnly(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: '1 ఎపిసోడ్',
       other: '$count ఎపిసోడ్‌లు',
+      one: '1 ఎపిసోడ్',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -1196,7 +1236,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get noInternetError => 'ఇంటర్నెట్ కనెక్షన్ లేదు';
 
   @override
-  String get timeoutError => 'అభ్యర్థన గడువు ముగిసింది. దయచేసి మళ్ళీ ప్రయత్నించండి.';
+  String get timeoutError =>
+      'అభ్యర్థన గడువు ముగిసింది. దయచేసి మళ్ళీ ప్రయత్నించండి.';
 
   @override
   String get serverError => 'సర్వర్ లోపం. దయచేసి కాసేపు ఆగి ప్రయత్నించండి.';
@@ -1329,16 +1370,19 @@ class AppLocalizationsTe extends AppLocalizations {
   String get invalidApiKey => 'Invalid API Key';
 
   @override
-  String get openSubtitlesAuthSubtitle => 'Enter your account credentials for higher limits and ad-free subtitles.';
+  String get openSubtitlesAuthSubtitle =>
+      'Enter your account credentials for higher limits and ad-free subtitles.';
 
   @override
-  String get subDlAuthSubtitle => 'Enter your SubDL API Key directly, or fetch it using your account credentials below.';
+  String get subDlAuthSubtitle =>
+      'Enter your SubDL API Key directly, or fetch it using your account credentials below.';
 
   @override
   String get orFetchViaAccount => 'OR FETCH VIA ACCOUNT';
 
   @override
-  String get subSourceAuthSubtitle => 'SubSource works out-of-the-box, but you can add a personal official API key to override the default for better reliability.';
+  String get subSourceAuthSubtitle =>
+      'SubSource works out-of-the-box, but you can add a personal official API key to override the default for better reliability.';
 
   @override
   String get apiKeyOptionalOverride => 'API Key (Optional Override)';
@@ -1350,7 +1394,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get getApiKeyFromProfile => 'Get your API Key from SubSource Profile';
 
   @override
-  String get qualityNotGuaranteed => 'నాణ్యతకు హామీ లేదు. మూలాలు ఈ ప్రాధాన్యత ప్రకారం క్రమబద్ధీకరించబడతాయి, అనేక నాణ్యతలున్న స్ట్రీమ్ ఈ నాణ్యతలో లేదా దీనికి దిగువన ఉన్న అత్యంత సమీప నాణ్యతలో ప్లే అవుతుంది. ప్లేబ్యాక్ ప్రొవైడర్ వాస్తవంగా ఏమి అందిస్తారనే దానిపై ఆధారపడి ఉంటుంది.';
+  String get qualityNotGuaranteed =>
+      'నాణ్యతకు హామీ లేదు. మూలాలు ఈ ప్రాధాన్యత ప్రకారం క్రమబద్ధీకరించబడతాయి, అనేక నాణ్యతలున్న స్ట్రీమ్ ఈ నాణ్యతలో లేదా దీనికి దిగువన ఉన్న అత్యంత సమీప నాణ్యతలో ప్లే అవుతుంది. ప్లేబ్యాక్ ప్రొవైడర్ వాస్తవంగా ఏమి అందిస్తారనే దానిపై ఆధారపడి ఉంటుంది.';
 
   @override
   String get keepSourcesOriginalOrder => 'Keep sources in original order';
@@ -1371,13 +1416,15 @@ class AppLocalizationsTe extends AppLocalizations {
   String get clearCache => 'Clear image and video cache';
 
   @override
-  String get clearCacheSubtitle => 'Frees up storage used by cached images and videos';
+  String get clearCacheSubtitle =>
+      'Frees up storage used by cached images and videos';
 
   @override
   String get clearCacheDialogTitle => 'Clear cache?';
 
   @override
-  String get clearCacheDialogContent => 'This will delete cached images and video files. Your settings, history, and extensions will not be affected.';
+  String get clearCacheDialogContent =>
+      'This will delete cached images and video files. Your settings, history, and extensions will not be affected.';
 
   @override
   String get clearCacheNow => 'Clear Cache';
@@ -1430,16 +1477,20 @@ class AppLocalizationsTe extends AppLocalizations {
   String get playerNoStreamsFound => 'No streams found.';
 
   @override
-  String get playerDrmWidevine => 'This channel uses Widevine DRM, which needs a licence module this player does not have.';
+  String get playerDrmWidevine =>
+      'This channel uses Widevine DRM, which needs a licence module this player does not have.';
 
   @override
-  String get playerDrmPlayReady => 'This channel uses PlayReady DRM, which needs a licence module this player does not have.';
+  String get playerDrmPlayReady =>
+      'This channel uses PlayReady DRM, which needs a licence module this player does not have.';
 
   @override
-  String get playerDrmLicenceServer => 'This channel needs a decryption key from a licence server, and the server did not provide a usable one.';
+  String get playerDrmLicenceServer =>
+      'This channel needs a decryption key from a licence server, and the server did not provide a usable one.';
 
   @override
-  String get playerDrmUnknown => 'This channel is encrypted and no usable decryption key was provided.';
+  String get playerDrmUnknown =>
+      'This channel is encrypted and no usable decryption key was provided.';
 
   @override
   String playerPlaybackFailed(String error) {
@@ -1451,28 +1502,33 @@ class AppLocalizationsTe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: 'The only source would not play.',
       other: 'None of the $count sources would play.',
+      one: 'The only source would not play.',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
-  String playerNoSourcesPlayableWithReason(String reason, int count, String reason) {
+  String playerNoSourcesPlayableWithReason(int count, String reason) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: 'The only source would not play - $reason',
       other: 'None of the $count sources would play - $reason',
+      one: 'The only source would not play - $reason',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
   String get playerPreparingTorrent => 'Preparing torrent…';
 
   @override
-  String playerTorrentPeers(int connected, int total, String speed, String loaded) {
+  String playerTorrentPeers(
+    int connected,
+    int total,
+    String speed,
+    String loaded,
+  ) {
     return '$connected/$total peers · $speed · $loaded loaded';
   }
 
@@ -1492,7 +1548,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get playerReasonPlaybackError => 'playback error';
 
   @override
-  String get playerReasonSourceStoppedResponding => 'the source stopped responding';
+  String get playerReasonSourceStoppedResponding =>
+      'the source stopped responding';
 
   @override
   String get playerReasonSourceNeverStarted => 'the source never started';
@@ -1510,7 +1567,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get playerSourceReachable => 'Reachable';
 
   @override
-  String get playerReasonStreamEndedBeforePlaying => 'stream ended before it played';
+  String get playerReasonStreamEndedBeforePlaying =>
+      'stream ended before it played';
 
   @override
   String playerFinished(String title) {
@@ -1546,10 +1604,12 @@ class AppLocalizationsTe extends AppLocalizations {
   String get subtitleDelay => 'Subtitle delay';
 
   @override
-  String get playerSourceRestoredPrevious => 'That source would not play. Restored the previous one.';
+  String get playerSourceRestoredPrevious =>
+      'That source would not play. Restored the previous one.';
 
   @override
-  String get playerTorrentFileNotReady => 'That file is not ready to stream yet.';
+  String get playerTorrentFileNotReady =>
+      'That file is not ready to stream yet.';
 
   @override
   String get torrentFiles => 'Torrent files';
@@ -1573,7 +1633,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get subtitleLanguage => 'Subtitle language';
 
   @override
-  String get subtitleDownloadFailed => 'That subtitle could not be downloaded. Try another result.';
+  String get subtitleDownloadFailed =>
+      'That subtitle could not be downloaded. Try another result.';
 
   @override
   String subtitleSearchFailed(String error) {
@@ -1581,16 +1642,19 @@ class AppLocalizationsTe extends AppLocalizations {
   }
 
   @override
-  String get subtitleSearchPrompt => 'Search for a title to find subtitles for it.';
+  String get subtitleSearchPrompt =>
+      'Search for a title to find subtitles for it.';
 
   @override
-  String get noSubtitlesFoundTryAnother => 'No subtitles found. Try a different title or language.';
+  String get noSubtitlesFoundTryAnother =>
+      'No subtitles found. Try a different title or language.';
 
   @override
   String get seedsPeers => 'Seeds / Peers';
 
   @override
-  String get subtitleAppearanceNote => 'Changes show at once. While a video plays, Subtitle style in the player\'s Subtitles tab changes them too.';
+  String get subtitleAppearanceNote =>
+      'Changes show at once. While a video plays, Subtitle style in the player\'s Subtitles tab changes them too.';
 
   @override
   String get textSize => 'Text size';
@@ -1741,7 +1805,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get subtitleNextTime => 'Next time the player opens';
 
   @override
-  String get subtitleNextTimeNote => 'These change subtitle files at once, and subtitles inside the video the next time the player opens.';
+  String get subtitleNextTimeNote =>
+      'These change subtitle files at once, and subtitles inside the video the next time the player opens.';
 
   @override
   String get resetSubtitleStyle => 'Reset subtitle style';
@@ -1756,17 +1821,18 @@ class AppLocalizationsTe extends AppLocalizations {
   String get playerNowPlaying => 'Now playing';
 
   @override
-  String get playerQualityFilterDropped => 'Nothing matched your quality preference, so every source is listed.';
+  String get playerQualityFilterDropped =>
+      'Nothing matched your quality preference, so every source is listed.';
 
   @override
   String playerSeeders(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: '1 seeder',
       other: '$count seeders',
+      one: '1 seeder',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -1791,25 +1857,31 @@ class AppLocalizationsTe extends AppLocalizations {
   String get audioDelay => 'Audio delay';
 
   @override
-  String get subtitleSearchTitleFallback => 'Nothing matched this title\'s ID. Showing title matches instead.';
+  String get subtitleSearchTitleFallback =>
+      'Nothing matched this title\'s ID. Showing title matches instead.';
 
   @override
-  String get subtitleSearchSeasonFallback => 'No subtitles for this episode. These are for the whole season, so check the episode number in the file name.';
+  String get subtitleSearchSeasonFallback =>
+      'No subtitles for this episode. These are for the whole season, so check the episode number in the file name.';
 
   @override
   String get sourcesSearching => 'స్క్రేపర్‌లలో వెతుకుతోంది…';
 
   @override
-  String get sourcesEmptyFiltered => 'ప్రస్తుత ఫిల్టర్‌లకు ఏ లింక్ సరిపోలడం లేదు.';
+  String get sourcesEmptyFiltered =>
+      'ప్రస్తుత ఫిల్టర్‌లకు ఏ లింక్ సరిపోలడం లేదు.';
 
   @override
-  String get sourcesEmptyNoTmdbId => 'ఈ శీర్షికకు TMDB ID లేదు. \'Search manually\' ద్వారా నమోదు చేయండి.';
+  String get sourcesEmptyNoTmdbId =>
+      'ఈ శీర్షికకు TMDB ID లేదు. \'Search manually\' ద్వారా నమోదు చేయండి.';
 
   @override
-  String get sourcesEmptyNoScrapers => 'ఏ స్క్రేపర్ ప్రారంభించబడలేదు. \'Nuvio Plugins\'లో ఒకటి జోడించండి.';
+  String get sourcesEmptyNoScrapers =>
+      'ఏ స్క్రేపర్ ప్రారంభించబడలేదు. \'Nuvio Plugins\'లో ఒకటి జోడించండి.';
 
   @override
-  String get sourcesEmptyAllFailed => 'అన్ని స్క్రేపర్‌లు విఫలమయ్యాయి. మీ కనెక్షన్ తనిఖీ చేయండి లేదా స్క్రేపర్‌లను నవీకరించండి.';
+  String get sourcesEmptyAllFailed =>
+      'అన్ని స్క్రేపర్‌లు విఫలమయ్యాయి. మీ కనెక్షన్ తనిఖీ చేయండి లేదా స్క్రేపర్‌లను నవీకరించండి.';
 
   @override
   String sourcesEmptySomeFailed(int failed, int total) {
@@ -1826,10 +1898,12 @@ class AppLocalizationsTe extends AppLocalizations {
   String get subtitleDefaultAuto => 'Auto';
 
   @override
-  String get subtitleDefaultAutoDetail => 'A video starts with the subtitle its source selects, preferring your subtitle language when the source offers it.';
+  String get subtitleDefaultAutoDetail =>
+      'A video starts with the subtitle its source selects, preferring your subtitle language when the source offers it.';
 
   @override
-  String get subtitleDefaultOffDetail => 'A video starts with no subtitle. You can still turn one on from the Subtitles menu in the player.';
+  String get subtitleDefaultOffDetail =>
+      'A video starts with no subtitle. You can still turn one on from the Subtitles menu in the player.';
 
   @override
   String get audioLanguage => 'Audio language';
@@ -1838,13 +1912,15 @@ class AppLocalizationsTe extends AppLocalizations {
   String get audioLanguageAuto => 'Auto';
 
   @override
-  String get audioLanguageAutoDetail => 'A video starts with the audio its source selects.';
+  String get audioLanguageAutoDetail =>
+      'A video starts with the audio its source selects.';
 
   @override
   String get networkBuffer => 'Network buffer';
 
   @override
-  String get networkBufferSubtitle => 'How much of a stream to hold in memory. A larger buffer makes seeking smoother and rides out a shaky connection, at the cost of memory.';
+  String get networkBufferSubtitle =>
+      'How much of a stream to hold in memory. A larger buffer makes seeking smoother and rides out a shaky connection, at the cost of memory.';
 
   @override
   String get selectNetworkBuffer => 'Select network buffer';
@@ -1889,10 +1965,10 @@ class AppLocalizationsTe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: '1 scraper',
       other: '$count scrapers',
+      one: '1 scraper',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -1911,10 +1987,10 @@ class AppLocalizationsTe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: '1 add-on',
       other: '$count add-ons',
+      one: '1 add-on',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -1927,14 +2003,15 @@ class AppLocalizationsTe extends AppLocalizations {
   String get addonSourcesSearchHint => 'Add-on, provider, quality…';
 
   @override
-  String get addonSourcesNoMatchFilter => 'No links match. Clear search or try "All".';
+  String get addonSourcesNoMatchFilter =>
+      'No links match. Clear search or try \"All\".';
 
   @override
   String get addonManageSearchHint => 'Search installed add-ons…';
 
   @override
   String addonManageNoMatch(String query) {
-    return 'No installed add-on matches "$query".';
+    return 'No installed add-on matches \"$query\".';
   }
 
   @override
@@ -1956,13 +2033,16 @@ class AppLocalizationsTe extends AppLocalizations {
   String get cloudStreamExtensions => 'CloudStream Extensions';
 
   @override
-  String get cloudStreamExtensionsSubtitle => 'Install and manage CloudStream (.cs3) extensions';
+  String get cloudStreamExtensionsSubtitle =>
+      'Install and manage CloudStream (.cs3) extensions';
 
   @override
-  String get cloudStreamOn => 'Providers from installed extensions appear on Home, in search and in the provider list.';
+  String get cloudStreamOn =>
+      'Providers from installed extensions appear on Home, in search and in the provider list.';
 
   @override
-  String get cloudStreamOff => 'Off: no CloudStream extension is loaded, and their providers are hidden everywhere. Nothing is uninstalled.';
+  String get cloudStreamOff =>
+      'Off: no CloudStream extension is loaded, and their providers are hidden everywhere. Nothing is uninstalled.';
 
   @override
   String get cloudStreamCheckUpdates => 'Check Updates';
@@ -1979,20 +2059,21 @@ class AppLocalizationsTe extends AppLocalizations {
   String get cloudStreamAddRepositoryTitle => 'Add CloudStream Repository';
 
   @override
-  String get cloudStreamAddRepositoryMessage => 'Paste a repository URL (repo.json), a plugin list URL (plugins.json) or a cloudstreamrepo:// link, or enter a shortcode such as megarepo.';
+  String get cloudStreamAddRepositoryMessage =>
+      'Paste a repository URL (repo.json), a plugin list URL (plugins.json) or a cloudstreamrepo:// link, or enter a shortcode such as megarepo.';
 
   @override
   String get cloudStreamAdd => 'Add';
 
   @override
-  String cloudStreamRepositoryAdded(String name, String name, int count) {
+  String cloudStreamRepositoryAdded(int count, String name) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: 'Added $name · 1 extension',
       other: 'Added $name · $count extensions',
+      one: 'Added $name · 1 extension',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -2008,10 +2089,10 @@ class AppLocalizationsTe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: '1 update available',
       other: '$count updates available',
+      one: '1 update available',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -2038,10 +2119,12 @@ class AppLocalizationsTe extends AppLocalizations {
   @override
   String cloudStreamRepositorySummary(int count, int installed) {
     String _temp0 = intl.Intl.pluralLogic(
-      None,
+      count,
       locale: localeName,
+      other: '$count extensions',
+      one: '1 extension',
     );
-    return '\$_temp0';
+    return '$_temp0 · $installed installed';
   }
 
   @override
@@ -2108,10 +2191,10 @@ class AppLocalizationsTe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: 'Checking 1 site automatically…',
       other: 'Checking $count sites automatically…',
+      one: 'Checking 1 site automatically…',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -2119,10 +2202,10 @@ class AppLocalizationsTe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: '1 site needs you',
       other: '$count sites need you',
+      one: '1 site needs you',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -2140,10 +2223,10 @@ class AppLocalizationsTe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: '1 couldn\'t be checked',
       other: '$count couldn\'t be checked',
+      one: '1 couldn\'t be checked',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -2194,16 +2277,20 @@ class AppLocalizationsTe extends AppLocalizations {
   String get checkStateStillNotCleared => 'Still not cleared';
 
   @override
-  String get checkStateOutdated => 'Update Android System WebView to clear this site\'s check';
+  String get checkStateOutdated =>
+      'Update Android System WebView to clear this site\'s check';
 
   @override
-  String get checkStateTooOld => 'This device\'s browser is too old for this site\'s check';
+  String get checkStateTooOld =>
+      'This device\'s browser is too old for this site\'s check';
 
   @override
-  String get checkStateIneffective => 'The check passed, but this site still refuses SkyStream. Trying again in a few minutes.';
+  String get checkStateIneffective =>
+      'The check passed, but this site still refuses SkyStream. Trying again in a few minutes.';
 
   @override
-  String get checkStateKeepsAsking => 'This site keeps asking. Try later, or without a VPN.';
+  String get checkStateKeepsAsking =>
+      'This site keeps asking. Try later, or without a VPN.';
 
   @override
   String get checkUpdateWebView => 'Update';
@@ -2233,7 +2320,8 @@ class AppLocalizationsTe extends AppLocalizations {
   }
 
   @override
-  String get extensionSheetCantShow => 'This part can\'t be shown in SkyStream yet.';
+  String get extensionSheetCantShow =>
+      'This part can\'t be shown in SkyStream yet.';
 
   @override
   String get extensionSheetClose => 'Close';
@@ -2340,7 +2428,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get networkBufferAuto => 'ఆటో (సిఫార్సు చేయబడింది)';
 
   @override
-  String get networkBufferAutoHint => 'ప్రతి వీడియోకు దాని బిట్‌రేట్, ఈ పరికరం మెమరీ ఆధారంగా పరిమాణం నిర్ణయించబడుతుంది.';
+  String get networkBufferAutoHint =>
+      'ప్రతి వీడియోకు దాని బిట్‌రేట్, ఈ పరికరం మెమరీ ఆధారంగా పరిమాణం నిర్ణయించబడుతుంది.';
 
   @override
   String get devQoeLog => 'QoE లాగ్';
@@ -2373,10 +2462,10 @@ class AppLocalizationsTe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: 'Installed 1 extension',
       other: 'Installed $count extensions',
+      one: 'Installed 1 extension',
     );
-    return '\$_temp0';
+    return '$_temp0';
   }
 
   @override
@@ -2400,6 +2489,6 @@ class AppLocalizationsTe extends AppLocalizations {
   String get providerDetailsId => 'ID';
 
   @override
-  String get fontSizeDescription => 'Make the text bigger or smaller, everywhere in the app.';
-
+  String get fontSizeDescription =>
+      'Make the text bigger or smaller, everywhere in the app.';
 }
