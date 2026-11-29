@@ -51,6 +51,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get extensions => 'Extensions';
 
   @override
+  String get aniyomiExtensions => 'Aniyomi Extensions';
+
+  @override
+  String get aniyomiExtensionsSubtitle =>
+      'Install and manage Aniyomi (.jar) extensions';
+
+  @override
   String get updateAvailable => 'Update Available';
 
   @override
@@ -2018,13 +2025,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudStreamExtensionsSubtitle =>
       'Install and manage CloudStream (.cs3) extensions';
 
-
-  @override
-  String get aniyomiExtensions => 'Aniyomi Extensions';
-
-  @override
-  String get aniyomiExtensionsSubtitle =>
-      'Install and manage Aniyomi (.jar) extensions';
   @override
   String get cloudStreamOn =>
       'Providers from installed extensions appear on Home, in search and in the provider list.';
