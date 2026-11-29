@@ -78,6 +78,9 @@ abstract class AppLocalizations {
   /// The current locale: `en` by default, overridable via `setLocale`.
   Locale get currentLocale => Locale(_locale);
 
+  /// The list of supported locales.
+  static Iterable<Locale> get supportedLocales => _supported;
+
   /// The name of the current locale, in the current locale's language.
   String get languageName;
 
@@ -1474,12 +1477,11 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   bool isSupported(Locale locale) => _supported.contains(locale);
 
   @override
-  Future<AppLocalizations> load(Locale locale) async {
-    return AppLocalizations.delegate.synchronous(locale);
-  }
+  Future<AppLocalizations> load(Locale locale) async =>
+      SynchronousFuture<AppLocalizations>(AppLocalizations(locale));
 
   @override
-  bool shouldReload(_AppLocalizationsDelegate old) => false;
+  bool shouldReload(covariant LocalizationsDelegate<AppLocalizations> old) => false;
 }
 
 final _supported = <Locale>{
