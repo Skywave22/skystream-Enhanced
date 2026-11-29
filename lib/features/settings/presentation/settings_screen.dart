@@ -71,6 +71,12 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => const CloudStreamRoute().go(context),
                     ),
                     SettingsTile(
+                      icon: Icons.extension_rounded,
+                      title: l10n.aniyomiExtensions,
+                      subtitle: l10n.aniyomiExtensionsSubtitle,
+                      onTap: () => const AniyomiRoute().go(context),
+                    ),
+                    SettingsTile(
                       icon: Icons.hub_rounded,
                       title: 'Nuvio Plugins',
                       subtitle: 'Manage and configure Nuvio scrapers',
@@ -122,6 +128,16 @@ class SettingsScreen extends ConsumerWidget {
           subtitle: l10n.languageName,
           onTap: () =>
               showLanguageDialog(context, ref, ref.read(localeProvider)),
+        ),
+        SettingsTile(
+          icon: Icons.format_size_rounded,
+          title: l10n.fontSize,
+          subtitle: '${(generalSettings.fontScale * 100).round()}%',
+          onTap: () => showFontSizeDialog(
+            context,
+            ref,
+            generalSettings.fontScale,
+          ),
         ),
         SettingsTile(
           icon: Icons.home_rounded,

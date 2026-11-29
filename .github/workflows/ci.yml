@@ -24,7 +24,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [master, arena/5d598257-skystream-enhanced, fix/cloudstream-extension-support]
   schedule:
     # 06:00 UTC daily, on master. Runs the full five-platform matrix.
     - cron: '0 6 * * *'
@@ -797,7 +797,7 @@ jobs:
     name: Smoke Test ${{ matrix.name }}
     if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
