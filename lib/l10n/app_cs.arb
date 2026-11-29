@@ -8,6 +8,8 @@
   "library": "Knihovna",
   "settings": "Nastavení",
   "extensions": "Rozšíření",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "Dostupná aktualizace",
   "retry": "Zkusit znovu",
   "factoryReset": "Tovární nastavení",

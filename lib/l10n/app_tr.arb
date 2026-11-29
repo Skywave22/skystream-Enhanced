@@ -8,6 +8,8 @@
   "library": "Kütüphane",
   "settings": "Ayarlar",
   "extensions": "Eklentiler",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "Güncelleme Mevcut",
   "retry": "Yeniden Dene",
   "factoryReset": "Fabrika Ayarlarına Sıfırla",

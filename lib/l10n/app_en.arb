@@ -28,6 +28,14 @@
   "library": "Library",
   "settings": "Settings",
   "extensions": "Extensions",
+  "aniyomiExtensions": "Aniyomi Extensions",
+  "@aniyomiExtensions": {
+    "description": "Settings tile title that opens the Aniyomi extension management page."
+  },
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
+  "@aniyomiExtensionsSubtitle": {
+    "description": "Subtitle of the Settings tile that opens the Aniyomi screen. \".jar\" is a file extension; keep it."
+  },
   "updateAvailable": "Update Available",
   "retry": "Retry",
   "factoryReset": "Factory Reset",

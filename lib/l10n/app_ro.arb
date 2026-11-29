@@ -8,6 +8,8 @@
   "library": "Bibliotecă",
   "settings": "Setări",
   "extensions": "Extensii",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "Actualizare disponibilă",
   "retry": "Reîncearcă",
   "factoryReset": "Resetare completă",

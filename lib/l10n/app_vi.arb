@@ -8,6 +8,8 @@
   "library": "Thư viện",
   "settings": "Cài đặt",
   "extensions": "Tiện ích mở rộng",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "Có bản cập nhật mới",
   "retry": "Thử lại",
   "factoryReset": "Khôi phục cài đặt gốc",

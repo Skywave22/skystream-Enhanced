@@ -8,6 +8,8 @@
   "library": "Βιβλιοθήκη",
   "settings": "Ρυθμίσεις",
   "extensions": "Επεκτάσεις",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "Διαθέσιμη ενημέρωση",
   "retry": "Δοκιμάστε ξανά",
   "factoryReset": "Επαναφορά εργοστασιακών ρυθμίσεων",

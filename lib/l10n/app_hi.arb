@@ -11,6 +11,8 @@
   "library": "लाइब्रेरी",
   "settings": "सेटिंग्स",
   "extensions": "एक्सटेंशन",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "अपडेट उपलब्ध है",
   "retry": "पुनः प्रयास करें",
   "factoryReset": "फ़ैक्टरी रीसेट",

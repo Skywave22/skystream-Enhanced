@@ -8,6 +8,8 @@
   "library": "நூலகம்",
   "settings": "அமைப்புகள்",
   "extensions": "நீட்டிப்புகள்",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "புதிய பதிப்பு உள்ளது",
   "retry": "மீண்டும் முயற்சி செய்",
   "factoryReset": "தொழிற்சாலை மீட்டமைப்பு",

@@ -8,6 +8,8 @@
   "library": "Könyvtár",
   "settings": "Beállítások",
   "extensions": "Bővítmények",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "Frissítés elérhető",
   "retry": "Újra",
   "factoryReset": "Gyári adatok visszaállítása",
