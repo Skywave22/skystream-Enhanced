@@ -25,7 +25,7 @@ class AniyomiExtensionPage extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: () => ref.read(aniyomiRepositoryProvider.notifier).fetchRepositories(),
+            onPressed: () => ref.read(aniyomiRepositoryProvider).fetchRepositories(),
           ),
         ],
       ),
@@ -138,7 +138,7 @@ void _addRepositoryDialog(BuildContext context, WidgetRef ref) {
           onPressed: () async {
             final url = controller.text.trim();
             if (url.isNotEmpty) {
-              await ref.read(aniyomiRepositoryProvider.notifier).addRepository(url);
+              await ref.read(aniyomiRepositoryProvider).addRepository(url);
               if (context.mounted) Navigator.pop(dialogContext);
             }
           },

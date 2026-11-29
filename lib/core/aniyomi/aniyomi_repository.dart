@@ -16,7 +16,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:html_unescape/html_unescape.dart';
 
@@ -27,15 +27,13 @@ import '../logger/app_logger.dart';
 import 'aniyomi_engine_host.dart';
 import 'aniyomi_models.dart';
 
-part 'aniyomi_repository.g.dart';
-
-@Riverpod(keepAlive: true)
-AniyomiRepository aniyomiRepository(Ref ref) {
+final aniyomiRepositoryProvider = Provider<AniyomiRepository>((ref) {
   final repository = AniyomiRepository(ref, ref.read(aniyomiEngineHostProvider));
-  repository.start();
-  ref.onDispose(() => repository.dispose());
+  // Register as an external source so saved active Aniyomi providers survive
+  // the launch until publishInstalled() has published them.
+  ref.read(extensionManagerProvider.notifier).expectExternalSource('aniyomi');
   return repository;
-}
+});
 
 /// Where the person's `.jar` files live on this device: Aniyomi's folder per platform.
 abstract interface class AniyomiFolder {
