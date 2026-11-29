@@ -69,7 +69,7 @@ abstract interface class AniyomiEngineHost {
 
 /// One Aniyomi plugin loaded on the engine: its channel id, sources, downloads, UI.
 class AniyomiLoadedJar {
-  AniyomiLoadedJar._({
+  AniyomiLoadedJar({
     required this.channelId,
     required this.jarUrl,
     this.providers = const [],
@@ -82,7 +82,7 @@ class AniyomiLoadedJar {
   final String jarUrl;
 
   /// The sources [listProviders] said it registers, in order.
-  final List<Map<String, dynamic>> providers;
+  List<Map<String, dynamic>> providers;
 
   /// Downloads this jar is tracking: id to what each needs.
   final Map<int, Map<String, dynamic>> downloads = {};

@@ -219,7 +219,7 @@ class AniyomiRepository {
       case 'jarLoaded':
         final channelId = event['channelId'];
         final jarUrl = event['jarUrl'];
-        loadedJars[channelId] = AniyomiLoadedJar._(
+        loadedJars[channelId] = AniyomiLoadedJar(
           channelId: channelId,
           jarUrl: jarUrl,
           providers: [],
@@ -336,7 +336,7 @@ class AniyomiProvider extends SkyStreamProvider {
   String get version => '${plugin.info.version}';
 
   @override
-  List<String> get languages => provider.languages.isNotEmpty ? provider.languages : plugin.info.languages;
+  List<String> get languages => provider.lang != null ? [provider.lang!] : plugin.info.languages;
 
   @override
   Set<ProviderType> get supportedTypes {
@@ -379,7 +379,7 @@ class AniyomiProvider extends SkyStreamProvider {
   @override
   Future<Map<String, List<MultimediaItem>>> getHome() async {
     if (!provider.hasMainPage) return const {};
-    final sections = provider.sections.isEmpty ? const <String>[null] : provider.sections;
+    final sections = provider.sections.isEmpty ? <String?>[null] : provider.sections.cast<String?>();
     final pages = List<Map<String, List<MultimediaItem>>>.filled(sections.length, const {});
     Object? failure;
     var next = 0;
@@ -389,7 +389,7 @@ class AniyomiProvider extends SkyStreamProvider {
         try {
           final result = await _call((e) async {
             final sessionId = plugin.info.hashCode;
-            return await engine.uiAction(sessionId, 0, 'home', sections[index]);
+            return await e.uiAction(sessionId, 0, 'home', sections[index]);
           }, kind: 'home');
           pages[index] = {
             for (final section in _list(result['sections']))
@@ -413,7 +413,7 @@ class AniyomiProvider extends SkyStreamProvider {
   Future<MultimediaItem> getDetails(String url) async {
     final result = await _call((e) async {
       final sessionId = plugin.info.hashCode;
-      return await engine.uiAction(sessionId, 0, 'details', url);
+      return await e.uiAction(sessionId, 0, 'details', url);
     }, kind: 'load');
     return _details(result, url: url, packageName: packageName, providerName: provider.name);
   }
@@ -572,7 +572,7 @@ class AniyomiProvider extends SkyStreamProvider {
 
     final result = await _call((e) async {
       final sessionId = plugin.info.hashCode;
-      return await engine.uiAction(sessionId, 0, 'loadStreams', data);
+      return await e.uiAction(sessionId, 0, 'loadStreams', data);
     }, kind: 'loadLinks');
 
     final links = _list(result['links']);
