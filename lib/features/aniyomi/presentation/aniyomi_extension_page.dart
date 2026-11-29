@@ -9,8 +9,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/aniyomi/aniyomi_models.dart';
-import '../../core/aniyomi/aniyomi_repository.dart';
+import '../../../core/aniyomi/aniyomi_models.dart';
+import '../../../core/aniyomi/aniyomi_repository.dart';
 
 /// The Aniyomi extension page: repositories on the left, plugins on the right.
 class AniyomiExtensionPage extends ConsumerWidget {
