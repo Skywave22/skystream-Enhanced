@@ -1477,11 +1477,12 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   bool isSupported(Locale locale) => _supported.contains(locale);
 
   @override
-  Future<AppLocalizations> load(Locale locale) async =>
-      SynchronousFuture<AppLocalizations>(AppLocalizations(locale));
+  Future<AppLocalizations> load(Locale locale) async {
+    return SynchronousFuture<AppLocalizations>(AppLocalizations(locale));
+  }
 
   @override
-  bool shouldReload(covariant LocalizationsDelegate<AppLocalizations> old) => false;
+  bool shouldReload(covariant _AppLocalizationsDelegate old) => false;
 }
 
 final _supported = <Locale>{

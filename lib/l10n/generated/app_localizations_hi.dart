@@ -453,7 +453,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count सेकंड पीछे जाएं',
       1: '1 सेकंड पीछे जाएं',
     );
     return '\$_temp0';
@@ -464,7 +464,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count सेकंड आगे जाएं',
       1: '1 सेकंड आगे जाएं',
     );
     return '\$_temp0';
@@ -786,7 +786,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count एक्सटेंशन अपडेट किए गए',
       1: '1 एक्सटेंशन अपडेट किया गया',
     );
     return '\$_temp0';
@@ -797,8 +797,8 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{source',
-      1: '{source',
+      other: '$source में $count नई रिपॉजिटरी',
+      1: '$source में 1 नई रिपॉजिटरी',
     );
     return '\$_temp0';
   }
@@ -808,8 +808,8 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{repository',
-      1: '{repository',
+      other: '$repository में $count नए प्लगिन',
+      1: '$repository में 1 नया प्लगिन',
     );
     return '\$_temp0';
   }
@@ -863,7 +863,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count सेकंड में अपने आप फिर से शुरू हो जाएगा',
       1: '1 सेकंड में अपने आप फिर से शुरू हो जाएगा',
     );
     return '\$_temp0';
@@ -1062,7 +1062,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count एपिसोड',
       1: '1 एपिसोड',
     );
     return '\$_temp0';
@@ -1449,7 +1449,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'None of the {count',
+      other: 'None of the $count sources would play.',
       1: 'The only source would not play.',
     );
     return '\$_temp0';
@@ -1460,8 +1460,8 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'None of the {count',
-      1: 'The only source would not play - {reason',
+      other: 'None of the $count sources would play - $reason',
+      1: 'The only source would not play - $reason',
     );
     return '\$_temp0';
   }
@@ -1761,7 +1761,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count सीडर',
       1: '1 सीडर',
     );
     return '\$_temp0';
@@ -1887,7 +1887,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count scrapers',
       1: '1 scraper',
     );
     return '\$_temp0';
@@ -1909,7 +1909,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count add-ons',
       1: '1 add-on',
     );
     return '\$_temp0';
@@ -1987,8 +1987,8 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{name',
-      1: '{name',
+      other: '$name जोड़ा गया · $count एक्सटेंशन',
+      1: '$name जोड़ा गया · 1 एक्सटेंशन',
     );
     return '\$_temp0';
   }
@@ -2006,7 +2006,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count अपडेट उपलब्ध',
       1: '1 अपडेट उपलब्ध',
     );
     return '\$_temp0';
@@ -2106,7 +2106,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count साइटों की अपने आप जाँच हो रही है…',
       1: '1 साइट की अपने आप जाँच हो रही है…',
     );
     return '\$_temp0';
@@ -2117,7 +2117,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count साइटों को आपकी ज़रूरत है',
       1: '1 साइट को आपकी ज़रूरत है',
     );
     return '\$_temp0';
@@ -2138,7 +2138,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count की जाँच नहीं हो सकी',
       1: '1 की जाँच नहीं हो सकी',
     );
     return '\$_temp0';
@@ -2371,7 +2371,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Installed {count',
+      other: 'Installed $count extensions',
       1: 'Installed 1 extension',
     );
     return '\$_temp0';

@@ -453,7 +453,7 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'رجّع {count',
+      other: 'رجّع $count ثواني',
       1: 'رجّع ثانية',
     );
     return '\$_temp0';
@@ -464,7 +464,7 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'قدّم {count',
+      other: 'قدّم $count ثواني',
       1: 'قدّم ثانية',
     );
     return '\$_temp0';
@@ -787,9 +787,9 @@ class AppLocalizationsArApc extends AppLocalizations {
       count,
       locale: localeName,
       one: 'تحدثت إضافة وحدة',
-      few: 'تحدثوا {count',
-      many: 'تحدثوا {count',
-      other: 'تحدثوا {count',
+      few: 'تحدثوا $count إضافات',
+      many: 'تحدثوا $count إضافة',
+      other: 'تحدثوا $count إضافة',
     );
     return '\$_temp0';
   }
@@ -799,11 +799,11 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: 'مستودع جديد في {source',
-      two: 'مستودعين جداد في {source',
-      few: '{count',
-      many: '{count',
-      other: '{count',
+      one: 'مستودع جديد في $source',
+      two: 'مستودعين جداد في $source',
+      few: '$count مستودعات جديدة في $source',
+      many: '$count مستودع جديد في $source',
+      other: '$count مستودع جديد في $source',
     );
     return '\$_temp0';
   }
@@ -813,11 +813,11 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      one: 'إضافة جديدة في {repository',
-      two: 'إضافتين جداد في {repository',
-      few: '{count',
-      many: '{count',
-      other: '{count',
+      one: 'إضافة جديدة في $repository',
+      two: 'إضافتين جداد في $repository',
+      few: '$count إضافات جديدة في $repository',
+      many: '$count إضافة جديدة في $repository',
+      other: '$count إضافة جديدة في $repository',
     );
     return '\$_temp0';
   }
@@ -1069,9 +1069,9 @@ class AppLocalizationsArApc extends AppLocalizations {
       count,
       locale: localeName,
       one: 'حلقة وحدة',
-      few: '{count',
-      many: '{count',
-      other: '{count',
+      few: '$count حلقات',
+      many: '$count حلقة',
+      other: '$count حلقة',
     );
     return '\$_temp0';
   }
@@ -1457,7 +1457,7 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'None of the {count',
+      other: 'None of the $count sources would play.',
       1: 'The only source would not play.',
     );
     return '\$_temp0';
@@ -1468,8 +1468,8 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'None of the {count',
-      1: 'The only source would not play - {reason',
+      other: 'None of the $count sources would play - $reason',
+      1: 'The only source would not play - $reason',
     );
     return '\$_temp0';
   }
@@ -1769,7 +1769,7 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count seeders',
       1: '1 seeder',
     );
     return '\$_temp0';
@@ -1895,7 +1895,7 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count scrapers',
       1: '1 scraper',
     );
     return '\$_temp0';
@@ -1917,7 +1917,7 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count add-ons',
       1: '1 add-on',
     );
     return '\$_temp0';
@@ -1995,8 +1995,8 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Added {name',
-      1: 'Added {name',
+      other: 'Added $name · $count extensions',
+      1: 'Added $name · 1 extension',
     );
     return '\$_temp0';
   }
@@ -2014,7 +2014,7 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count updates available',
       1: '1 update available',
     );
     return '\$_temp0';
@@ -2114,7 +2114,7 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Checking {count',
+      other: 'Checking $count sites automatically…',
       1: 'Checking 1 site automatically…',
     );
     return '\$_temp0';
@@ -2125,7 +2125,7 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count sites need you',
       1: '1 site needs you',
     );
     return '\$_temp0';
@@ -2146,7 +2146,7 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '{count',
+      other: '$count couldn\'t be checked',
       1: '1 couldn\'t be checked',
     );
     return '\$_temp0';
@@ -2379,7 +2379,7 @@ class AppLocalizationsArApc extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Installed {count',
+      other: 'Installed $count extensions',
       1: 'Installed 1 extension',
     );
     return '\$_temp0';
