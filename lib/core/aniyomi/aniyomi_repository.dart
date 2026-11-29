@@ -582,7 +582,6 @@ class AniyomiProvider extends SkyStreamProvider {
     for (final link in links) {
       final target = link['url'];
       if (target is! String || target.isEmpty) continue;
-      final audio = _audioTrack(link);
       streams.add(
         StreamResult(
           url: target,
@@ -594,34 +593,10 @@ class AniyomiProvider extends SkyStreamProvider {
           drmKid: (link['drm'] as Map?)?['kid'] as String?,
           drmKey: (link['drm'] as Map?)?['key'] as String?,
           licenseUrl: (link['drm'] as Map?)?['licenseUrl'] as String?,
-          audioUrl: audio?.url,
-          audioHeaders: audio?.headers,
         ),
       );
     }
     return streams;
-  }
-
-  static ({String url, Map<String, String>? headers})? _audioTrack(Map<String, dynamic> link) {
-    final tracks = link['audioTracks'];
-    if (tracks is! List) return null;
-    for (final track in tracks) {
-      if (track is! Map) continue;
-      final url = track['url'];
-      if (url is! String || url.isEmpty) continue;
-      final headers = track['headers'];
-      return (
-        url: url,
-        headers: headers is Map
-            ? {
-                for (final entry in headers.entries)
-                  if (entry.key is String && entry.value is String)
-                    entry.key as String: entry.value as String,
-              }
-            : null,
-      );
-    }
-    return null;
   }
 
   static List<MultimediaItem> _searchItems(List<Map<String, dynamic>> raw, {String? provider}) {
