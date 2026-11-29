@@ -9,6 +9,8 @@ import 'app_localizations.dart';
 class AppLocalizationsMr extends AppLocalizations {
   AppLocalizationsMr([String locale = 'mr']) : super(locale);
 
+  String get localeName => 'mr';
+
   @override
   String get appTitle => 'SkyStream';
 
@@ -453,8 +455,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: '1 सेकंद मागे जा',
       other: '$count सेकंद मागे जा',
-      1: '1 सेकंद मागे जा',
     );
     return '\$_temp0';
   }
@@ -464,8 +466,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: '1 सेकंद पुढे जा',
       other: '$count सेकंद पुढे जा',
-      1: '1 सेकंद पुढे जा',
     );
     return '\$_temp0';
   }
@@ -786,8 +788,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: '1 एक्सटेंशन अपडेट केले',
       other: '$count एक्सटेंशन्स अपडेट केले',
-      1: '1 एक्सटेंशन अपडेट केले',
     );
     return '\$_temp0';
   }
@@ -797,8 +799,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: '$source मध्ये 1 नवीन रिपॉझिटरी',
       other: '$source मध्ये $count नवीन रिपॉझिटरीज',
-      1: '$source मध्ये 1 नवीन रिपॉझिटरी',
     );
     return '\$_temp0';
   }
@@ -808,8 +810,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: '$repository मध्ये 1 नवीन प्लगइन',
       other: '$repository मध्ये $count नवीन प्लगइन्स',
-      1: '$repository मध्ये 1 नवीन प्लगइन',
     );
     return '\$_temp0';
   }
@@ -863,8 +865,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: '1 सेकंदात आपोआप सुरू होईल',
       other: '$count सेकंदात आपोआप सुरू होईल',
-      1: '1 सेकंदात आपोआप सुरू होईल',
     );
     return '\$_temp0';
   }
@@ -1062,8 +1064,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: '1 भाग',
       other: '$count भाग',
-      1: '1 भाग',
     );
     return '\$_temp0';
   }
@@ -1449,8 +1451,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: 'The only source would not play.',
       other: 'None of the $count sources would play.',
-      1: 'The only source would not play.',
     );
     return '\$_temp0';
   }
@@ -1460,8 +1462,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: 'The only source would not play - $reason',
       other: 'None of the $count sources would play - $reason',
-      1: 'The only source would not play - $reason',
     );
     return '\$_temp0';
   }
@@ -1761,8 +1763,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: '1 seeder',
       other: '$count seeders',
-      1: '1 seeder',
     );
     return '\$_temp0';
   }
@@ -1887,8 +1889,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: '1 scraper',
       other: '$count scrapers',
-      1: '1 scraper',
     );
     return '\$_temp0';
   }
@@ -1909,8 +1911,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: '1 add-on',
       other: '$count add-ons',
-      1: '1 add-on',
     );
     return '\$_temp0';
   }
@@ -1987,8 +1989,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: 'Added $name · 1 extension',
       other: 'Added $name · $count extensions',
-      1: 'Added $name · 1 extension',
     );
     return '\$_temp0';
   }
@@ -2006,8 +2008,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: '1 update available',
       other: '$count updates available',
-      1: '1 update available',
     );
     return '\$_temp0';
   }
@@ -2106,8 +2108,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: 'Checking 1 site automatically…',
       other: 'Checking $count sites automatically…',
-      1: 'Checking 1 site automatically…',
     );
     return '\$_temp0';
   }
@@ -2117,8 +2119,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: '1 site needs you',
       other: '$count sites need you',
-      1: '1 site needs you',
     );
     return '\$_temp0';
   }
@@ -2138,8 +2140,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: '1 couldn\'t be checked',
       other: '$count couldn\'t be checked',
-      1: '1 couldn\'t be checked',
     );
     return '\$_temp0';
   }
@@ -2371,8 +2373,8 @@ class AppLocalizationsMr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
+      one: 'Installed 1 extension',
       other: 'Installed $count extensions',
-      1: 'Installed 1 extension',
     );
     return '\$_temp0';
   }

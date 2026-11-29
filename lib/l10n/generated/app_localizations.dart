@@ -77,8 +77,6 @@ abstract class AppLocalizations {
 
   /// The current locale: `en` by default, overridable via `setLocale`.
   Locale get currentLocale => Locale(_locale);
-
-  /// The list of supported locales.
   static Iterable<Locale> get supportedLocales => _supported;
 
   /// The name of the current locale, in the current locale's language.
