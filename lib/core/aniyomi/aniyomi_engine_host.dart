@@ -17,7 +17,6 @@ import 'aniyomi_engine_host_android.dart';
 import 'aniyomi_engine_host_desktop.dart';
 import 'aniyomi_engine_host_ios.dart';
 
-
 /// Whether an Aniyomi extension's own screens can be drawn here: wherever SkyStream runs.
 bool get aniyomiScreensSupported =>
     _screens.contains(defaultTargetPlatform);
