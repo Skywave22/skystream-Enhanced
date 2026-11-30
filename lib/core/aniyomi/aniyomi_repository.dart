@@ -219,7 +219,7 @@ class AniyomiRepository {
         }
       }
       final config = await _configFile.read();
-      this.repositories
+      repositories
         ..clear()
         ..addAll(saved);
       _pluginLists

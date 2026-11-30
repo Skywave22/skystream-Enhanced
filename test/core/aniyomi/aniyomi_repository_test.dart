@@ -8,7 +8,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -184,14 +183,14 @@ void main() {
     return (container: container, repo: repo);
   }
 
-  Future<AnPluginInfo> _add(AniyomiRepository repo) async {
+  Future<AnPluginInfo> addPlugin(AniyomiRepository repo) async {
     await repo.addRepository(_repoUrl);
     return repo.repositories.single.plugins.single;
   }
 
   test('adding a repository reads its index and lists its plugins', () async {
     final (:container, :repo) = await launch();
-    final plugin = await _add(repo);
+    final plugin = await addPlugin(repo);
 
     final repository = repo.repositories.single;
     expect(repository.error, isNull);
@@ -233,7 +232,7 @@ void main() {
 
   test("installing saves the jar under Aniyomi's folder and publishes it", () async {
     final (:container, :repo) = await launch();
-    final plugin = await _add(repo);
+    final plugin = await addPlugin(repo);
 
     await repo.installPluginFromUrl(plugin);
 
@@ -253,7 +252,7 @@ void main() {
 
   test('what is installed and what was added are back on the next launch', () async {
     final first = await launch();
-    final plugin = await _add(first.repo);
+    final plugin = await addPlugin(first.repo);
     await first.repo.installPluginFromUrl(plugin);
 
     final (:container, :repo) = await launch();
@@ -265,7 +264,7 @@ void main() {
 
   test('removing takes the file, the provider, and the next launch with them', () async {
     final first = await launch();
-    final plugin = await _add(first.repo);
+    final plugin = await addPlugin(first.repo);
     await first.repo.installPluginFromUrl(plugin);
     final file = first.repo.installed[plugin.internalName]!.filePath;
 
@@ -283,7 +282,7 @@ void main() {
 
   test('the toggle unpublishes, and comes back off on the next launch', () async {
     final first = await launch();
-    final plugin = await _add(first.repo);
+    final plugin = await addPlugin(first.repo);
     await first.repo.installPluginFromUrl(plugin);
 
     first.repo.setEnabled(false);
@@ -304,7 +303,7 @@ void main() {
   test("what the engine's jarLoaded and providersListed events say is what is installed",
       () async {
     final first = await launch();
-    final plugin = await _add(first.repo);
+    final plugin = await addPlugin(first.repo);
     await first.repo.installPluginFromUrl(plugin);
 
     host.send({'event': 'jarLoaded', 'channelId': 42, 'jarUrl': plugin.url});
@@ -324,6 +323,19 @@ void main() {
     });
     await pumpEventQueue();
 
+    // Adoption writes the jar's record to disk before it publishes, so wait
+    // for the publish instead of guessing how many queue turns the write needs
+    // while other test files compete for the disk.
+    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    bool adopted() {
+      final list = first.container.read(extensionManagerProvider);
+      return list.length == 1 && list.single.name == 'RealSource';
+    }
+
+    while (!adopted() && DateTime.now().isBefore(deadline)) {
+      await pumpEventQueue(times: 2);
+    }
+
     final installed = first.repo.installed[_internalName]!;
     expect(installed.providers.single.name, 'RealSource');
     final published = first.container.read(extensionManagerProvider);
@@ -337,7 +349,7 @@ void main() {
 
   test('a provider call loads the jar once and addresses it by its channel', () async {
     final (:container, :repo) = await launch();
-    final plugin = await _add(repo);
+    final plugin = await addPlugin(repo);
     await repo.installPluginFromUrl(plugin);
     host.answer = {
       'items': [
@@ -361,7 +373,7 @@ void main() {
 
   test('an engine-side install saves where the folder put it and takes what it lists', () async {
     final (:container, :repo) = await launch();
-    final plugin = await _add(repo);
+    final plugin = await addPlugin(repo);
     host.saveTo = '${support.path}/extensions/aniyomi';
     host.providers = const [
       {
@@ -386,7 +398,7 @@ void main() {
   test('an install whose file never arrives fails instead of pretending', () async {
     final launched = await launch();
     final repo = launched.repo;
-    final plugin = await _add(repo);
+    final plugin = await addPlugin(repo);
     // saveTo stays null: the engine downloads nothing.
 
     await expectLater(repo.installPlugin(plugin, AniyomiDiskFolder(await AniyomiPaths.root())),

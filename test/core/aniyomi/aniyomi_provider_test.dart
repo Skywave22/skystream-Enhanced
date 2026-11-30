@@ -9,7 +9,7 @@ import 'package:skystream/core/aniyomi/aniyomi_models.dart';
 import 'package:skystream/core/aniyomi/aniyomi_repository.dart';
 import 'package:skystream/core/extensions/base_provider.dart';
 
-AnPluginInfo _info() => AnPluginInfo(
+AnPluginInfo _info() => const AnPluginInfo(
   internalName: 'ext.test',
   name: 'Ext',
   url: 'https://repo.test/apk/ext-1.0.0.apk',

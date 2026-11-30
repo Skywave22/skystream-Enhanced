@@ -326,13 +326,13 @@ SyncManager syncManager(Ref ref) {
   ref.onDispose(outbox.dispose);
 
   return SyncManager([
-    // ignore: only_use_keep_alive_inside_keep_alive
+    // ignore: riverpod_lint/only_use_keep_alive_inside_keep_alive
     ref.read(simklServiceProvider),
-    // ignore: only_use_keep_alive_inside_keep_alive
+    // ignore: riverpod_lint/only_use_keep_alive_inside_keep_alive
     ref.read(traktServiceProvider),
-    // ignore: only_use_keep_alive_inside_keep_alive
+    // ignore: riverpod_lint/only_use_keep_alive_inside_keep_alive
     ref.read(aniListServiceProvider),
-    // ignore: only_use_keep_alive_inside_keep_alive
+    // ignore: riverpod_lint/only_use_keep_alive_inside_keep_alive
     ref.read(malServiceProvider),
   ], outbox: outbox);
 }
