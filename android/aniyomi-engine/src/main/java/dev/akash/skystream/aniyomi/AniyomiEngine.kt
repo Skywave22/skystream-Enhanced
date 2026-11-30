@@ -109,7 +109,8 @@ object AniyomiCore {
                 val node = (args["node"] as? Number)?.toInt() ?: 0
                 val action = args["action"] as? String
                     ?: throw IllegalArgumentException("uiAction needs an action")
-                uiAction(session, node, action, args["value"])
+                // channelId rides in session; pass it as both ids.
+                uiAction(session, session, node, action, args["value"])
             }
 
             "download" -> {
