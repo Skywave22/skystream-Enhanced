@@ -329,9 +329,7 @@ class AniyomiRepository {
       providers: [
         AnProviderInfo(
           name: plugin.name,
-          id: plugin.internalName,
           lang: plugin.languages.isNotEmpty ? plugin.languages.first : 'en',
-          iconUrl: plugin.iconUrl,
         ),
       ],
     );
