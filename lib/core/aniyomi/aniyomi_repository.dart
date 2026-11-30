@@ -218,6 +218,26 @@ class AniyomiRepository {
           talker.warning('[Aniyomi] skipped ${plugin.info.name}: its file is gone');
         }
       }
+      // Present placeholders older builds saved the way a fresh install does,
+      // so they too list under every Home filter and say why they cannot run.
+      var upgraded = false;
+      for (final name in installed.keys.toList()) {
+        final plugin = installed[name]!;
+        final providers = <AnProviderInfo>[];
+        var changed = false;
+        for (final provider in plugin.providers) {
+          if (_isLegacyPlaceholder(provider)) {
+            providers.add(_placeholderProvider(plugin.info));
+            changed = true;
+          } else {
+            providers.add(provider);
+          }
+        }
+        if (changed) {
+          installed[name] = plugin.withProviders(providers);
+          upgraded = true;
+        }
+      }
       final config = await _configFile.read();
       repositories
         ..clear()
@@ -228,6 +248,7 @@ class AniyomiRepository {
       this.installed
         ..clear()
         ..addAll(installed);
+      if (upgraded) await _saveInstalled();
       downloads.clear();
       enabled = config is Map && config['enabled'] == false ? false : true;
     } catch (error) {
@@ -339,7 +360,15 @@ class AniyomiRepository {
     for (final jar in loadedJars.values) {
       if (jar.jarUrl == plugin.info.url) return _channels[name] = jar.channelId;
     }
-    final channelId = await _host.loadJar(plugin.info.url);
+    final int channelId;
+    try {
+      channelId = await _host.loadJar(plugin.info.url);
+    } on Exception catch (error) {
+      // The channel's own words are for the log; the person picking this
+      // provider on Home gets one line that says what is wrong.
+      talker.warning('[Aniyomi] ${plugin.info.name} failed to load: $error');
+      throw Exception('Aniyomi engine unavailable: ${plugin.info.name} could not be loaded.');
+    }
     _channels[name] = channelId;
     loadedJars.putIfAbsent(
       channelId,
@@ -591,7 +620,21 @@ class AniyomiRepository {
   static AnProviderInfo _placeholderProvider(AnPluginInfo plugin) => AnProviderInfo(
     name: plugin.name,
     lang: plugin.languages.isNotEmpty ? plugin.languages.first : 'en',
+    // Until the engine speaks: claim every category, so the install lists
+    // under any Home filter, and offer a home page, so picking it attempts a
+    // load and Home reports the engine instead of rendering an empty screen.
+    types: const ['ANIME', 'MOVIE', 'TVSERIES', 'LIVE'],
+    hasMainPage: true,
   );
+
+  /// What an older build saved for that placeholder: no types, no sections,
+  /// no engine-registered main URL and no home — which hid the install behind
+  /// a Home filter and left an empty screen when it was picked.
+  static bool _isLegacyPlaceholder(AnProviderInfo provider) =>
+      provider.types.isEmpty &&
+      provider.sections.isEmpty &&
+      provider.mainUrl.isEmpty &&
+      !provider.hasMainPage;
 
   /// Removes [plugin]'s `.jar` from this device and from the extension manager.
   Future<void> removePlugin(String internalName) async {

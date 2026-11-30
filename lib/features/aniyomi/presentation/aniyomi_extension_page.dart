@@ -6,6 +6,7 @@ import '../../../core/aniyomi/aniyomi_repository.dart';
 import '../../../core/extensions/extension_manager.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/text_input_dialog.dart';
+import '../../home/presentation/home_provider.dart';
 
 /// Settings → Aniyomi Extensions: matches CloudStream Extensions layout with
 /// Installed / Repositories tabs, global toggle, and Add Repository button.
@@ -64,6 +65,20 @@ class _AniyomiExtensionPageState extends ConsumerState<AniyomiExtensionPage> {
     } finally {
       if (mounted) setState(() => _refreshing = false);
     }
+  }
+
+  /// Lands Home on what was just installed. Without this the provider picker
+  /// keeps the person on whatever they had — which may show nothing — and a
+  /// successful install looks like it did not take.
+  void _onInstalled(AnPluginInfo plugin) {
+    final id = AniyomiProvider.idFor(plugin.internalName, plugin.name);
+    final matches = ref
+        .read(extensionManagerProvider)
+        .where((p) => p.packageName == id)
+        .toList();
+    if (matches.isEmpty) return;
+    ref.read(activeProviderProvider.notifier).set(matches.first);
+    ref.invalidate(homeDataProvider);
   }
 
   @override
@@ -133,6 +148,7 @@ class _AniyomiExtensionPageState extends ConsumerState<AniyomiExtensionPage> {
                       _RepositoriesTab(
                         repo: repo,
                         onChanged: () => setState(() {}),
+                        onInstalled: _onInstalled,
                       ),
                     ],
                   ),
@@ -307,10 +323,15 @@ class _InstalledTab extends StatelessWidget {
 }
 
 class _RepositoriesTab extends StatelessWidget {
-  const _RepositoriesTab({required this.repo, required this.onChanged});
+  const _RepositoriesTab({
+    required this.repo,
+    required this.onChanged,
+    required this.onInstalled,
+  });
 
   final AniyomiRepository repo;
   final VoidCallback onChanged;
+  final void Function(AnPluginInfo plugin) onInstalled;
 
   @override
   Widget build(BuildContext context) {
@@ -364,6 +385,7 @@ class _RepositoriesTab extends StatelessWidget {
             try {
               await repo.installPluginFromUrl(plugin);
               onChanged();
+              onInstalled(plugin);
               messenger.showSnackBar(
                 SnackBar(content: Text('Installed ${plugin.name}')),
               );

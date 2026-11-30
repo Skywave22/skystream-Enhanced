@@ -85,6 +85,9 @@ class _FakeHost implements AniyomiEngineHost {
   /// Where [download] saves, so an engine-side install has a file to find.
   String? saveTo;
 
+  /// When set, [loadJar] fails with it — the engine is not on this device.
+  Object? loadFailure;
+
   @override
   Stream<Map<String, dynamic>> get events => _events.stream;
 
@@ -93,6 +96,8 @@ class _FakeHost implements AniyomiEngineHost {
   @override
   Future<int> loadJar(String jarUrl) async {
     loaded.add(jarUrl);
+    final failure = loadFailure;
+    if (failure != null) throw failure;
     return 42;
   }
 
@@ -245,9 +250,71 @@ void main() {
     // The engine has not said what it registers yet: one placeholder, so it
     // lists as installed and can be run.
     expect(installed.providers.single.name, 'Test Ext');
+    // It must list under every Home filter and offer a home page, so picking
+    // it attempts a load and Home reports the engine instead of an empty
+    // screen.
+    expect(installed.providers.single.hasMainPage, isTrue);
 
     final published = container.read(extensionManagerProvider);
     expect(published.single.packageName, 'aniyomi:$_internalName/Test Ext');
+    expect(
+      published.single.supportedTypes,
+      {
+        ProviderType.anime,
+        ProviderType.movie,
+        ProviderType.series,
+        ProviderType.livestream,
+      },
+    );
+  });
+
+  test('a placeholder an older build saved lists like a fresh install', () async {
+    final first = await launch();
+    final plugin = await addPlugin(first.repo);
+    await first.repo.installPluginFromUrl(plugin);
+
+    // What older builds wrote to disk: no types and no home — which hid the
+    // install behind a Home filter and left an empty screen when it was picked.
+    final file = File('${(await AniyomiPaths.root()).path}/installed.json');
+    final saved =
+        (jsonDecode(file.readAsStringSync()) as List).cast<Map<String, dynamic>>();
+    for (final entry in saved) {
+      for (final provider
+          in (entry['providers'] as List).cast<Map<String, dynamic>>()) {
+        provider
+          ..['types'] = <String>[]
+          ..['sections'] = <String>[]
+          ..['hasMainPage'] = false;
+      }
+    }
+    file.writeAsStringSync(jsonEncode(saved));
+
+    final (:container, :repo) = await launch();
+    final upgraded = repo.installed[_internalName]!.providers.single;
+    expect(upgraded.hasMainPage, isTrue);
+    expect(upgraded.types, isNotEmpty);
+    expect(
+      container.read(extensionManagerProvider).single.supportedTypes,
+      contains(ProviderType.anime),
+    );
+  });
+
+  test('a jar the engine cannot load says so where Home shows it', () async {
+    final (:container, :repo) = await launch();
+    final plugin = await addPlugin(repo);
+    await repo.installPluginFromUrl(plugin);
+    host.loadFailure = Exception('no implementation found');
+
+    final provider =
+        container.read(extensionManagerProvider).single as AniyomiProvider;
+    await expectLater(
+      provider.getHome(),
+      throwsA(
+        predicate(
+          (e) => e.toString().contains('Aniyomi engine unavailable'),
+        ),
+      ),
+    );
   });
 
   test('what is installed and what was added are back on the next launch', () async {
