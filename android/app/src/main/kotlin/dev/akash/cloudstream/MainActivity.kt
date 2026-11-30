@@ -53,6 +53,10 @@ class MainActivity : com.lagradost.cloudstream3.MainActivity(), FlutterEngineCon
         // A FlutterActivity registers plugins itself; a fragment's host has to.
         GeneratedPluginRegister.registerGeneratedPlugins(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+
+        // The Aniyomi extension engine: loads installed .jar/.apk sources in
+        // process and answers dev.akash.skystream/aniyomi (see AniyomiEngine).
+        AniyomiEngineChannel.register(messenger, this)
         
         // Whether a Flutter text field has focus, for the televisions that give
         // a keyboard a session only for a text editor - see TextEditorProxy.

@@ -1,0 +1,675 @@
+package dev.akash.skystream.aniyomi
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.util.Log
+import eu.kanade.tachiyomi.animesource.AnimeSource
+import eu.kanade.tachiyomi.animesource.AnimeSourceFactory
+import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
+import eu.kanade.tachiyomi.animesource.model.AnimesPage
+import eu.kanade.tachiyomi.animesource.model.Hoster
+import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.animesource.model.SEpisode
+import eu.kanade.tachiyomi.animesource.model.Video
+import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * The in-process JVM engine behind `dev.akash.skystream/aniyomi`.
+ *
+ * Dart hands us an Aniyomi extension package (an APK carrying `classes.dex`,
+ * installed from an Aniyomi index); this loads it with a child-first
+ * classloader over the vendored extensions source-api, then answers the
+ * provider protocol: list its sources, search, home, details, episodes and
+ * stream links — the calls `AniyomiRepository` makes over the MethodChannel.
+ *
+ * Events flow back over the paired EventChannel (`jarLoaded`,
+ * `providersListed`, `download*`), which is how the repository learns what a
+ * jar registers before its first provider is used.
+ */
+object AniyomiCore {
+    private const val TAG = "AniyomiEngine"
+    private const val CHANNEL_NAME = "dev.akash.skystream/aniyomi"
+    private const val EVENTS_NAME = "dev.akash.skystream/aniyomi/events"
+
+    // Manifest keys an Aniyomi extension declares (AnimeExtensionLoader).
+    private const val META_SOURCE_CLASS = "tachiyomi.animeextension.class"
+    private const val META_NAME = "aniyomix.name"
+    private const val META_EXTENSION_LIB = "aniyomix.extensionLib"
+
+    private val loadMutex = Mutex()
+    private val nextChannelId = AtomicInteger(1)
+
+    private var appContext: Context? = null
+
+    /** One loaded package, keyed by the URL Dart installed it from. */
+    private class LoadedJar(
+        val channelId: Int,
+        val jarUrl: String,
+        val sources: List<AnimeSource>,
+        val loader: ClassLoader,
+    )
+
+    private val jars = ConcurrentHashMap<String, LoadedJar>()
+    private val byChannel = ConcurrentHashMap<Int, LoadedJar>()
+
+    /** Longest-prefix index so a details/streams URL finds its source. */
+    @Volatile
+    private var urlIndex: List<Pair<String, AnimeSource>> = emptyList()
+
+    /** The app-side channel forwards events here before Dart sees them. */
+    @Volatile
+    private var listener: ((Map<String, Any?>) -> Unit)? = null
+
+    fun setEventListener(listener: ((Map<String, Any?>) -> Unit)?) {
+        this.listener = listener
+    }
+
+    /** Prepares the host context; called once when the channel registers. */
+    fun init(context: Context) {
+        val application = context.applicationContext
+        appContext = application
+        AniyomiEnv.install(application as android.app.Application)
+    }
+
+    /**
+     * Runs one MethodChannel call. The glue owns the coroutine scope and the
+     * reply; nothing below crosses a Flutter type, so the engine stays a
+     * plain library.
+     */
+    suspend fun handle(method: String, args: Map<String, Any?>): Any? {
+        val ctx = appContext ?: throw IllegalStateException("engine is not registered")
+        return when (method) {
+            "loadJar" -> {
+                val jarUrl = args["jarUrl"] as? String
+                    ?: throw IllegalArgumentException("loadJar needs jarUrl")
+                loadJar(ctx, jarUrl)
+            }
+
+            "listProviders" -> {
+                val jarUrl = args["jarUrl"] as? String
+                    ?: throw IllegalArgumentException("listProviders needs jarUrl")
+                providerMaps(requireJar(jarUrl))
+            }
+
+            "uiAction" -> {
+                // Dart addresses the jar through `session`: the repository
+                // passes the loadJar channel id there.
+                val session = (args["session"] as? Number)?.toInt()
+                    ?: throw IllegalArgumentException("uiAction needs a session")
+                val node = (args["node"] as? Number)?.toInt() ?: 0
+                val action = args["action"] as? String
+                    ?: throw IllegalArgumentException("uiAction needs an action")
+                uiAction(session, node, action, args["value"])
+            }
+
+            "download" -> {
+                val jarUrl = args["jarUrl"] as? String
+                    ?: throw IllegalArgumentException("download needs jarUrl")
+                @Suppress("UNCHECKED_CAST")
+                val item = args["item"] as? Map<String, Any?> ?: emptyMap()
+                downloadPackage(ctx, jarUrl, item)
+                null
+            }
+
+            "unloadJar" -> {
+                val jarUrl = args["jarUrl"] as? String ?: ""
+                jars.remove(jarUrl)?.let { jar ->
+                    byChannel.remove(jar.channelId)
+                    rebuildUrlIndex()
+                    (jar.loader as? DexHolder)?.close()
+                }
+                null
+            }
+
+            "dispose" -> {
+                jars.clear()
+                byChannel.clear()
+                urlIndex = emptyList()
+                null
+            }
+
+            // The extension-UI verbs belong to sources that draw their own
+            // screens; anime sources never do.
+            "openSource", "closeUi", "typeText", "navigate" -> null
+
+            else -> throw IllegalArgumentException("unimplemented method '$method'")
+        }
+    }
+
+    // -- loading -----------------------------------------------------------
+
+    private fun requireJar(jarUrl: String): LoadedJar =
+        jars[jarUrl] ?: throw IllegalStateException("no extension loaded for $jarUrl")
+
+    private suspend fun loadJar(context: Context, jarUrl: String): Int {
+        jars[jarUrl]?.let { return it.channelId }
+        return loadMutex.withLock {
+            jars[jarUrl]?.let { return@withLock it.channelId }
+            val file = fetchPackage(context, jarUrl)
+            val manifest = readManifest(context, file)
+            val sourceClasses = manifest.sourceClasses
+            if (sourceClasses.isEmpty()) {
+                throw IllegalStateException(
+                    "${manifest.label} declares no ${META_SOURCE_CLASS} metadata",
+                )
+            }
+            manifest.libVersion?.let { lib ->
+                if (lib < MIN_LIB_VERSION) {
+                    Log.w(TAG, "${manifest.label} targets extensions-lib $lib; loading anyway")
+                }
+            }
+
+            val loader = ChildFirstClassLoader(file.absolutePath, null, context.classLoader)
+            val sources = sourceClasses.flatMap { className -> instantiate(className, loader) }
+                .filterIsInstance<AnimeSource>()
+            if (sources.isEmpty()) {
+                throw IllegalStateException("${manifest.label} provides no anime sources")
+            }
+
+            val jar = LoadedJar(
+                channelId = nextChannelId.getAndIncrement(),
+                jarUrl = jarUrl,
+                sources = sources,
+                loader = loader,
+            )
+            jars[jarUrl] = jar
+            byChannel[jar.channelId] = jar
+            rebuildUrlIndex()
+
+            val providers = providerMaps(jar)
+            emit(
+                mapOf(
+                    "event" to "jarLoaded",
+                    "channelId" to jar.channelId,
+                    "jarUrl" to jarUrl,
+                ),
+            )
+            emit(
+                mapOf(
+                    "event" to "providersListed",
+                    "channelId" to jar.channelId,
+                    "providers" to providers,
+                ),
+            )
+            Log.i(TAG, "loaded ${manifest.label}: ${sources.size} source(s) on channel ${jar.channelId}")
+            jar.channelId
+        }
+    }
+
+    private class ManifestInfo(
+        val label: String,
+        val sourceClasses: List<String>,
+        val libVersion: Double?,
+    )
+
+    private fun readManifest(context: Context, file: File): ManifestInfo {
+        val info = context.packageManager.getPackageArchiveInfo(
+            file.absolutePath,
+            PackageManager.GET_META_DATA,
+        ) ?: throw IllegalStateException("not an installable package: ${file.name}")
+        val appInfo = info.applicationInfo ?: throw IllegalStateException("no application info")
+        // API 33+ leaves sourceDir unset for archives; assets need it fixed up.
+        if (appInfo.sourceDir.isNullOrEmpty()) appInfo.sourceDir = file.absolutePath
+        if (appInfo.publicSourceDir.isNullOrEmpty()) appInfo.publicSourceDir = file.absolutePath
+
+        val metaData = appInfo.metaData
+        val rawClasses = metaData?.getString(META_SOURCE_CLASS)
+            ?: throw IllegalStateException("missing $META_SOURCE_CLASS")
+        val packageName = info.packageName ?: ""
+        val classes = rawClasses.split(';')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .map { if (it.startsWith(".")) packageName + it else it }
+
+        val label = metaData.getString(META_NAME)
+            ?: context.packageManager.getApplicationLabel(appInfo).toString()
+                .substringAfter("Aniyomi: ")
+        val lib = metaData.getInt(META_EXTENSION_LIB, 0).takeIf { it > 0 }?.toDouble()
+            ?: info.versionName?.substringBeforeLast('.')?.toDoubleOrNull()
+        return ManifestInfo(label, classes, lib)
+    }
+
+    private fun instantiate(className: String, loader: ClassLoader): List<Any> {
+        val instance = try {
+            Class.forName(className, false, loader).getDeclaredConstructor().newInstance()
+        } catch (first: LinkageError) {
+            // Child-first broke a shared type: parent-first, as Aniyomi does.
+            Log.w(TAG, "child-first load failed for $className, retrying parent-first", first)
+            val fallback = PathClassLoaderHolder(fileOf(loader), null, appContext!!.classLoader)
+            try {
+                Class.forName(className, false, fallback).getDeclaredConstructor().newInstance()
+            } finally {
+                fallback.close()
+            }
+        }
+        return when (instance) {
+            is AnimeSource -> listOf(instance)
+            is AnimeSourceFactory -> instance.createSources()
+            else -> throw IllegalStateException(
+                "$className is neither an AnimeSource nor an AnimeSourceFactory",
+            )
+        }
+    }
+
+    // The child-first loader is constructed from the apk path it was given.
+    private fun fileOf(loader: ClassLoader): String =
+        (loader as? DexHolder)?.dexPath
+            ?: throw IllegalStateException("cannot recover extension path")
+
+    private fun providerMaps(jar: LoadedJar): List<Map<String, Any?>> =
+        jar.sources.map { source ->
+            mapOf(
+                "name" to source.name,
+                "mainUrl" to (source as? AnimeHttpSource)?.baseUrl.orEmpty(),
+                "lang" to source.lang,
+                "types" to listOf("ANIME"),
+                "hasMainPage" to true,
+                "sections" to homeSections(source),
+            )
+        }
+
+    private fun homeSections(source: AnimeSource): List<String> =
+        if (source.supportsLatest) listOf("Popular", "Latest") else listOf("Popular")
+
+    private fun rebuildUrlIndex() {
+        urlIndex = jars.values
+            .flatMap { it.sources }
+            .filterIsInstance<AnimeHttpSource>()
+            .map { it.baseUrl.trimEnd('/') to it as AnimeSource }
+            .sortedByDescending { it.first.length }
+    }
+
+    // -- the provider protocol ---------------------------------------------
+
+    private fun uiAction(
+        channelId: Int,
+        session: Int,
+        node: Int,
+        action: String,
+        value: Any?,
+    ): Map<String, Any?> {
+        val jar = byChannel[channelId]
+            ?: throw IllegalStateException("unknown channel $channelId")
+        val source = resolveSource(jar, action, value)
+        return when (action) {
+            "search" -> {
+                val query = value as? String ?: ""
+                val page = source.searchPage(query)
+                mapOf("items" to page.animes.map { it.toItemMap() })
+            }
+
+            "home" -> homeResponse(source, value as? String)
+            "details" -> detailsResponse(source, value as? String ?: "")
+            "loadStreams" -> streamsResponse(source, value as? String ?: "")
+            // Screens with a UI surface are not implemented; report closed
+            // rather than hang a caller waiting for a window.
+            "screen" -> mapOf("closed" to true)
+            else -> throw IllegalArgumentException("unknown uiAction '$action'")
+        }.also {
+            Log.d(TAG, "uiAction $action (session=$session node=$node) -> ${it.keys}")
+        }
+    }
+
+    private fun resolveSource(jar: LoadedJar, action: String, value: Any?): AnimeSource {
+        if ((action == "details" || action == "loadStreams") && value is String) {
+            val match = urlIndex.firstOrNull { value.startsWith(it.first) }
+            if (match != null && jar.sources.contains(match.second)) return match.second
+            // Same jar, different host spelling: fall back to any of its sources.
+            jar.sources.filterIsInstance<AnimeHttpSource>().firstOrNull {
+                value.startsWith(it.baseUrl.trimEnd('/'))
+            }?.let { return it }
+        }
+        // A jar from an Aniyomi index is normally one source; multi-source
+        // factories answer from their first source until Dart names one.
+        return jar.sources.first()
+    }
+
+    private fun AnimeSource.searchPage(query: String): AnimesPage =
+        runBlockingCompat { getSearchAnime(1, query, AnimeFilterList()) }
+
+    private fun homeResponse(source: AnimeSource, section: String?): Map<String, Any?> {
+        val wanted = section?.trim().orEmpty()
+        val sections = mutableListOf<Map<String, Any?>>()
+        val wantsPopular = wanted.isEmpty() || wanted.contains("popular", ignoreCase = true)
+        val wantsLatest = wanted.isEmpty() || wanted.contains("latest", ignoreCase = true)
+        if (wantsPopular || !wantsLatest) {
+            sections += homeSection(source, "Popular") {
+                runBlockingCompat { source.getPopularAnime(1) }
+            }
+        }
+        if (wantsLatest && source.supportsLatest) {
+            sections += homeSection(source, "Latest") {
+                runBlockingCompat { source.getLatestUpdates(1) }
+            }
+        }
+        if (sections.isEmpty()) {
+            sections += homeSection(source, "Popular") {
+                runBlockingCompat { source.getPopularAnime(1) }
+            }
+        }
+        return mapOf("sections" to sections)
+    }
+
+    private inline fun homeSection(
+        source: AnimeSource,
+        name: String,
+        fetch: () -> AnimesPage,
+    ): Map<String, Any?> = try {
+        val page = fetch()
+        mapOf(
+            "name" to name,
+            "items" to page.animes.map { it.toItemMap() },
+            "error" to null,
+        )
+    } catch (error: Throwable) {
+        Log.w(TAG, "home '$name' failed for ${source.name}", error)
+        mapOf(
+            "name" to name,
+            "items" to emptyList<Any>(),
+            "error" to (error.message ?: error.javaClass.simpleName),
+        )
+    }
+
+    private fun detailsResponse(source: AnimeSource, url: String): Map<String, Any?> {
+        if (url.isEmpty()) throw IllegalArgumentException("details needs a url")
+        val anime = SAnime.create().also {
+            it.url = url
+            it.initialized = false
+        }
+        val full = runBlockingCompat { source.getAnimeDetails(anime) }
+        val episodes = try {
+            runBlockingCompat { source.getEpisodeList(full) }
+        } catch (error: Throwable) {
+            Log.w(TAG, "episode list failed for ${source.name}: $url", error)
+            emptyList()
+        }
+        val result = mutableMapOf<String, Any?>(
+            "type" to "ANIME",
+            "name" to full.title,
+            "posterUrl" to full.thumbnail_url,
+            "backgroundPosterUrl" to full.background_url,
+            "plot" to full.description,
+            "tags" to full.genre?.split(',')?.mapNotNull { tag ->
+                tag.trim().takeIf { it.isNotEmpty() }
+            }.orEmpty(),
+            "showStatus" to when (full.status) {
+                SAnime.ONGOING -> "Ongoing"
+                SAnime.COMPLETED, SAnime.PUBLISHING_FINISHED, SAnime.LICENSED -> "Completed"
+                else -> null
+            },
+            "episodes" to episodes.map { it.toEpisodeMap() },
+        )
+        return result
+    }
+
+    private fun streamsResponse(source: AnimeSource, dataUrl: String): Map<String, Any?> {
+        if (dataUrl.isEmpty()) throw IllegalArgumentException("loadStreams needs a url")
+        val episode = SEpisode.create().also { it.url = dataUrl }
+        val videos = fetchVideos(source, episode)
+        if (videos.isEmpty()) {
+            throw IllegalStateException("${source.name} returned no streams for this episode")
+        }
+        return mapOf(
+            "links" to videos.mapNotNull { it.toLinkMap() },
+            "subtitles" to videos.flatMap { video ->
+                video.subtitleTracks.map { track ->
+                    mapOf("url" to track.url, "lang" to track.lang)
+                }
+            },
+        )
+    }
+
+    /**
+     * The hoster chain (lib 16+) first — it is what current extensions
+     * implement — then the episode-level video list the older rx bridge
+     * still serves. Both are allowed to fail: whichever the extension
+     * actually overrides is the one that answers.
+     */
+    private fun fetchVideos(source: AnimeSource, episode: SEpisode): List<Video> {
+        val fromHosters = try {
+            val hosters = runBlockingCompat { source.getHosterList(episode) }
+            hosters.flatMap { hoster ->
+                hoster.videoList ?: runBlockingCompat { source.getVideoList(hoster) }
+            }
+        } catch (error: Throwable) {
+            Log.d(TAG, "hoster chain unavailable for ${source.name}: $error")
+            emptyList()
+        }
+        if (fromHosters.isNotEmpty()) return fromHosters
+        return try {
+            runBlockingCompat { source.getVideoList(episode) }
+        } catch (error: Throwable) {
+            Log.w(TAG, "video list failed for ${source.name}", error)
+            emptyList()
+        }
+    }
+
+    // -- mapping ------------------------------------------------------------
+
+    private fun SAnime.toItemMap(): Map<String, Any?> = mapOf(
+        "name" to title,
+        "url" to url,
+        "posterUrl" to thumbnail_url,
+        "type" to "ANIME",
+    )
+
+    private fun SEpisode.toEpisodeMap(): Map<String, Any?> = mapOf(
+        "data" to url,
+        "name" to name,
+        "episode" to episode_number.toDouble(),
+        "season" to 1,
+        "date" to date_upload.takeIf { it > 0L },
+        "description" to summary,
+        "posterUrl" to preview_url,
+    )
+
+    private fun Video.toLinkMap(): Map<String, Any?>? {
+        val target = videoUrl.takeIf { it.isNotBlank() && it != "null" }
+            ?: return null
+        val headers = headers?.toMultimap().orEmpty()
+            .mapValues { (_, values) -> values.joinToString(", ") }
+            .filterValues { it.isNotBlank() }
+        return mapOf(
+            "url" to target,
+            "name" to videoTitle.ifBlank { "Link" },
+            "quality" to resolution,
+            "type" to when {
+                target.contains(".m3u8") -> "M3U8"
+                target.contains(".mp4") -> "MP4"
+                else -> null
+            },
+            "headers" to headers.ifEmpty { null },
+        )
+    }
+
+    // -- engine-side install (the `download` verb) --------------------------
+
+    private fun downloadPackage(context: Context, jarUrl: String, item: Map<String, Any?>) {
+        val id = jarUrl.hashCode()
+        val targetPath = item["path"] as? String
+        val target = if (targetPath != null) {
+            File(targetPath).apply { parentFile?.mkdirs() }
+        } else {
+            packageFile(context, jarUrl)
+        }
+        emit(
+            mapOf(
+                "event" to "downloadProgress",
+                "id" to id,
+                "jarUrl" to jarUrl,
+                "file" to target.absolutePath,
+                "size" to 0L,
+            ),
+        )
+        try {
+            downloadTo(jarUrl, target)
+            emit(
+                mapOf(
+                    "event" to "downloadFinished",
+                    "id" to id,
+                    "jarUrl" to jarUrl,
+                    "file" to target.absolutePath,
+                    "size" to target.length(),
+                ),
+            )
+        } catch (error: Throwable) {
+            emit(
+                mapOf(
+                    "event" to "downloadFailed",
+                    "id" to id,
+                    "jarUrl" to jarUrl,
+                    "error" to (error.message ?: "download failed"),
+                ),
+            )
+            throw error
+        }
+    }
+
+    // -- plumbing -----------------------------------------------------------
+
+    private fun packageFile(context: Context, jarUrl: String): File {
+        val dir = File(context.cacheDir, "aniyomi").apply { mkdirs() }
+        val digest = MessageDigest.getInstance("SHA-1")
+            .digest(jarUrl.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        return File(dir, "$digest.apk")
+    }
+
+    private fun fetchPackage(context: Context, jarUrl: String): File {
+        val file = packageFile(context, jarUrl)
+        if (file.isFile && file.length() > 0) return file
+        downloadTo(jarUrl, file)
+        return file
+    }
+
+    private fun downloadTo(jarUrl: String, target: File) {
+        val connection = URL(jarUrl).openConnection() as HttpURLConnection
+        connection.connectTimeout = 30_000
+        connection.readTimeout = 60_000
+        connection.instanceFollowRedirects = true
+        connection.setRequestProperty(
+            "User-Agent",
+            "SkyStream-Aniyomi/" + android.os.Build.VERSION.RELEASE,
+        )
+        try {
+            if (connection.responseCode !in 200..299) {
+                throw IOException("HTTP ${connection.responseCode} fetching $jarUrl")
+            }
+            val temp = File(target.parentFile, target.name + ".part")
+            connection.inputStream.use { input ->
+                temp.outputStream().use { output -> input.copyTo(output) }
+            }
+            if (!temp.renameTo(target)) {
+                target.delete()
+                if (!temp.renameTo(target)) throw IOException("cannot place $target")
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun emit(event: Map<String, Any?>) {
+        try {
+            listener?.invoke(event)
+        } catch (error: Throwable) {
+            Log.w(TAG, "event delivery failed: $event", error)
+        }
+    }
+
+
+    /** Runs the source-api's suspend calls from the engine's handlers. */
+    private fun <T> runBlockingCompat(block: suspend () -> T): T =
+        kotlinx.coroutines.runBlocking { block() }
+
+    // -- classloaders -------------------------------------------------------
+
+    /** Marker so unload can recover the dex path and close the loader. */
+    private interface DexHolder {
+        val dexPath: String
+        fun close()
+    }
+
+    /**
+     * Child-first loader: the extension's own classes win over the app's, so a
+     * bundled dependency inside the APK shadows ours, while everything the APK
+     * left `compileOnly` (the source-api, okhttp, jsoup, rx…) resolves from the
+     * host. Mirrors Aniyomi's ChildFirstPathClassLoader.
+     */
+    private class ChildFirstClassLoader(
+        override val dexPath: String,
+        librarySearchPath: String?,
+        private val host: ClassLoader,
+    ) : ClassLoader(host), DexHolder {
+        // A subclass so the protected BaseDexClassLoader.findClass — the raw
+        // dex lookup with no parent delegation — is reachable from here.
+        private val dex = object : dalvik.system.PathClassLoader(dexPath, librarySearchPath, host) {
+            fun raw(name: String): Class<*> = findClass(name)
+        }
+
+        override fun loadClass(name: String, resolve: Boolean): Class<*> {
+            synchronized(getClassLoadingLock(name)) {
+                findLoadedClass(name)?.let { return it }
+                // Framework and boot types are the host's, always: an APK that
+                // shaded a copy of androidx would otherwise shadow the real one.
+                // Everything else is child-first with a parent fallback, so a
+                // bundled extractor under eu.kanade.tachiyomi.lib wins while
+                // the compileOnly source-api, okhttp, jsoup… fall through.
+                if (name.startsWith("java.") ||
+                    name.startsWith("javax.") ||
+                    name.startsWith("jdk.") ||
+                    name.startsWith("sun.") ||
+                    name.startsWith("android.") ||
+                    name.startsWith("androidx.") ||
+                    name.startsWith("com.android.") ||
+                    name.startsWith("dalvik.") ||
+                    name.startsWith("org.json.") ||
+                    name.startsWith("org.w3c.") ||
+                    name.startsWith("org.xml.")
+                ) {
+                    return host.loadClass(name)
+                }
+                val local = try {
+                    dex.raw(name)
+                } catch (_: ClassNotFoundException) {
+                    null
+                }
+                if (local != null) {
+                    if (resolve) resolveClass(local)
+                    return local
+                }
+                return host.loadClass(name)
+            }
+        }
+
+        override fun findClass(name: String): Class<*> = dex.raw(name)
+
+        override fun close() {
+            (dex as? java.io.Closeable)?.close()
+        }
+    }
+
+    /** Parent-first fallback when child-first linkage fails, as Aniyomi does. */
+    private class PathClassLoaderHolder(
+        override val dexPath: String,
+        librarySearchPath: String?,
+        host: ClassLoader,
+    ) : dalvik.system.PathClassLoader(dexPath, librarySearchPath, host), DexHolder {
+        override fun close() {
+            // PathClassLoader has no close before API 26's DexClassLoader;
+            // the loader is dropped with its jar either way.
+        }
+    }
+
+    /** The lib versions Aniyomi's loader accepts; older ones are attempted too. */
+    private const val MIN_LIB_VERSION = 13.0
+}

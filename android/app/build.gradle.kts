@@ -128,6 +128,7 @@ configurations.configureEach {
 }
 
 dependencies {
+    implementation(project(":aniyomi-engine"))
     implementation("androidx.tvprovider:tvprovider:1.0.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     testImplementation("junit:junit:4.13.2")
