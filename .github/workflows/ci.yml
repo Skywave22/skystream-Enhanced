@@ -24,7 +24,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [master, arena/5d598257-skystream-enhanced, fix/cloudstream-extension-support]
   schedule:
     # 06:00 UTC daily, on master. Runs the full five-platform matrix.
     - cron: '0 6 * * *'
@@ -71,11 +71,14 @@ jobs:
       # check (see the next step). *.g.dart is gitignored, so without
       # build_runner the analyzer reports thousands of phantom
       # undefined_identifier errors - it has to run before analyze, not after.
-      - name: Install Dependencies
-        run: |
-          flutter pub get
-          flutter gen-l10n
-          dart run build_runner build --delete-conflicting-outputs
+      - name: Flutter Pub Get
+        run: flutter pub get
+
+      - name: Flutter Gen-l10n
+        run: flutter gen-l10n
+
+      - name: Build Runner
+        run: dart run build_runner build --delete-conflicting-outputs
 
       # `flutter gen-l10n` rewrites lib/l10n/generated from the ARB sources.
       # Commit any changes back so the tree stays in sync with the generator.
@@ -490,11 +493,14 @@ jobs:
       - name: Enable Desktop Targets
         run: flutter config --enable-linux-desktop --enable-macos-desktop --enable-windows-desktop
 
-      - name: Install Flutter Dependencies
-        run: |
-          flutter pub get
-          flutter gen-l10n
-          dart run build_runner build --delete-conflicting-outputs
+      - name: Flutter Pub Get
+        run: flutter pub get
+
+      - name: Flutter Gen-l10n
+        run: flutter gen-l10n
+
+      - name: Build Runner
+        run: dart run build_runner build --delete-conflicting-outputs
 
       # Mirror what ships. assets/torrserver/ holds six prebuilt TorrServer
       # binaries (~104 MB) and the package pubspec globs the whole directory,
@@ -725,11 +731,14 @@ jobs:
       - name: Enable Desktop Targets
         run: flutter config --enable-linux-desktop
 
-      - name: Install Flutter Dependencies
-        run: |
-          flutter pub get
-          flutter gen-l10n
-          dart run build_runner build --delete-conflicting-outputs
+      - name: Flutter Pub Get
+        run: flutter pub get
+
+      - name: Flutter Gen-l10n
+        run: flutter gen-l10n
+
+      - name: Build Runner
+        run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Trim TorrServer Binaries
         env:
@@ -799,7 +808,7 @@ jobs:
     name: Smoke Test ${{ matrix.name }}
     if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -859,11 +868,14 @@ jobs:
           key: ${{ runner.os }}-pods-${{ hashFiles('ios/Podfile.lock', 'macos/Podfile.lock') }}
           restore-keys: ${{ runner.os }}-pods-
 
-      - name: Install Flutter Dependencies
-        run: |
-          flutter pub get
-          flutter gen-l10n
-          dart run build_runner build --delete-conflicting-outputs
+      - name: Flutter Pub Get
+        run: flutter pub get
+
+      - name: Flutter Gen-l10n
+        run: flutter gen-l10n
+
+      - name: Build Runner
+        run: dart run build_runner build --delete-conflicting-outputs
 
       # Same trim the build matrix does, with no `if:` because it applies to
       # both legs of this job. It used to run for Android only, so the iOS

@@ -8,6 +8,8 @@
   "library": "라이브러리",
   "settings": "설정",
   "extensions": "확장 프로그램",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "업데이트 가능",
   "retry": "재시도",
   "factoryReset": "공장 초기화",

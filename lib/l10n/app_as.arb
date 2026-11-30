@@ -8,6 +8,8 @@
   "library": "পুথিভঁৰাল",
   "settings": "ছেটিংছ",
   "extensions": "এক্সটেনচন",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "আপডেট উপলব্ধ",
   "retry": "পুনৰ চেষ্টা কৰক",
   "factoryReset": "ফেক্টৰী ৰিছেট",

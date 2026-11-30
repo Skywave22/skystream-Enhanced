@@ -8,6 +8,8 @@
   "library": "Perpustakaan",
   "settings": "Pengaturan",
   "extensions": "Ekstensi",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "Pembaruan Tersedia",
   "retry": "Coba Lagi",
   "factoryReset": "Reset Pabrik",
