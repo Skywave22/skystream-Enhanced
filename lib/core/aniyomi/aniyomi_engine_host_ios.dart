@@ -50,7 +50,7 @@ class IosAniyomiEngineHost implements AniyomiEngineHost {
   /// The native side is not yet implemented, so MethodChannel calls throw.
   /// Rather than crash the extension page, we surface the failure as a typed
   /// error the repository layer can record and show.
-  static void _fail(Object error, String what) {
+  static Never _fail(Object error, String what) {
     if (kDebugMode) {
       debugPrint('[Aniyomi] iOS $what failed: $error');
     }
