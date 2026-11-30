@@ -15,7 +15,7 @@ AnPluginInfo _info() => const AnPluginInfo(
   url: 'https://repo.test/apk/ext-1.0.0.apk',
   repositoryUrl: 'https://repo.test/index.min.json',
   version: 3,
-  languages: const ['en'],
+  languages: ['en'],
 );
 
 AniyomiProvider _provider({AnProviderInfo info = const AnProviderInfo(name: 'Source')}) {
