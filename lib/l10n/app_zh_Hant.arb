@@ -8,6 +8,8 @@
   "library": "媒體庫",
   "settings": "設定",
   "extensions": "擴充功能",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "發現更新",
   "retry": "重試",
   "factoryReset": "恢復出廠設定",

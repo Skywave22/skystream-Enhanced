@@ -10,6 +10,8 @@
   "library": "Kitabxana",
   "settings": "Parametrlər",
   "extensions": "Genişləndirmələr",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "Yeniləmə mövcuddur",
   "retry": "Yenidən cəhd et",
   "factoryReset": "Zavod sıfırlaması",

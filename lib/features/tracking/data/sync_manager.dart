@@ -310,14 +310,8 @@ class SyncManager {
   }
 }
 
-@riverpod
+@Riverpod(keepAlive: true)
 SyncManager syncManager(Ref ref) {
-  // Kept alive: the manager owns the outbox, whose queue, in-flight guard and
-  // backoff timer must outlive any single read. Rebuilding it per dispatch —
-  // the tracker reads this provider on every event — would mean two drains
-  // racing over the same persisted queue.
-  ref.keepAlive();
-
   final outbox = SyncOutbox(
     // Resolved lazily: storageServiceProvider throws until StorageService.init
     // has run, and building the sync manager must not depend on that ordering.
@@ -332,10 +326,14 @@ SyncManager syncManager(Ref ref) {
   ref.onDispose(outbox.dispose);
 
   return SyncManager([
-    ref.watch(simklServiceProvider),
-    ref.watch(traktServiceProvider),
-    ref.watch(aniListServiceProvider),
-    ref.watch(malServiceProvider),
+    // ignore: only_use_keep_alive_inside_keep_alive
+    ref.read(simklServiceProvider),
+    // ignore: only_use_keep_alive_inside_keep_alive
+    ref.read(traktServiceProvider),
+    // ignore: only_use_keep_alive_inside_keep_alive
+    ref.read(aniListServiceProvider),
+    // ignore: only_use_keep_alive_inside_keep_alive
+    ref.read(malServiceProvider),
   ], outbox: outbox);
 }
 

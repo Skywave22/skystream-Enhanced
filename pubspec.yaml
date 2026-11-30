@@ -145,7 +145,7 @@ dev_dependencies:
   # riverpod rule was silently off. Its analyzer ^8.0.0 ceiling was also the
   # only sub-9 cap in the graph, pinning 17 packages (Riverpod included) below
   # their current releases. analysis_options.yaml wires riverpod_lint directly.
-  riverpod_lint: ^3.1.9
+  riverpod_lint: ^3.2.0
   riverpod_generator: ^4.0.9
   build_runner: ^2.4.9
   go_router_builder: ^4.2.1

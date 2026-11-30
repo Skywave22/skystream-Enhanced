@@ -177,4 +177,5 @@ const Map<String, int> _budget = <String, int>{
   'lib/features/settings/presentation/widgets/settings_dialogs.dart': 29,
   'lib/features/settings/presentation/widgets/tracking_auth_dialog.dart': 2,
   'lib/features/sources/presentation/plugin_sources_sheet.dart': 13,
+  'lib/features/aniyomi/presentation/aniyomi_extension_page.dart': 10,
 };

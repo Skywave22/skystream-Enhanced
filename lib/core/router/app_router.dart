@@ -15,6 +15,7 @@ import 'package:skystream/features/player/presentation/vlc/vlc_player_screen.dar
 import '../../features/extensions/screens/extensions_screen.dart';
 import '../../features/nuvio/presentation/nuvio_plugins_screen.dart';
 import '../../features/cloudstream/presentation/cloudstream_screen.dart';
+import '../../features/aniyomi/presentation/aniyomi_extension_page.dart';
 import '../../features/settings/presentation/player_settings_screen.dart';
 import '../../features/settings/presentation/account_settings_screen.dart';
 import '../../features/settings/presentation/developer_options_screen.dart';
@@ -56,6 +57,7 @@ part 'app_router.g.dart';
             TypedGoRoute<ExtensionsRoute>(path: 'extensions'),
             TypedGoRoute<NuvioPluginsRoute>(path: 'nuvio'),
             TypedGoRoute<CloudStreamRoute>(path: 'cloudstream'),
+            TypedGoRoute<AniyomiRoute>(path: 'aniyomi'),
             TypedGoRoute<AddonsRoute>(path: 'stremio'),
             TypedGoRoute<DeveloperOptionsRoute>(path: 'developer'),
           ],
@@ -170,6 +172,13 @@ class CloudStreamRoute extends GoRouteData with $CloudStreamRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const CloudStreamScreen();
+}
+
+class AniyomiRoute extends GoRouteData with $AniyomiRoute {
+  const AniyomiRoute();
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const AniyomiExtensionPage();
 }
 
 class AddonsRoute extends GoRouteData with $AddonsRoute {

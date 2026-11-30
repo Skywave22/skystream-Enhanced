@@ -8,6 +8,8 @@
   "library": "Bibliotheek",
   "settings": "Instellingen",
   "extensions": "Extensies",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "Update beschikbaar",
   "retry": "Opnieuw proberen",
   "factoryReset": "Fabrieksinstellingen",
