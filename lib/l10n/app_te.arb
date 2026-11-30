@@ -8,6 +8,8 @@
   "library": "లైబ్రరీ",
   "settings": "సెట్టింగ్‌లు",
   "extensions": "ఎక్స్టెన్షన్స్",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "అప్‌డేట్ అందుబాటులో ఉంది",
   "retry": "మళ్ళీ ప్రయత్నించండి",
   "factoryReset": "ఫ్యాక్టరీ రీసెట్",

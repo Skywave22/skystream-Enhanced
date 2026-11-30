@@ -302,6 +302,7 @@ class CloudStreamRepository extends _$CloudStreamRepository {
   /// load as they're used, as at launch.
   Future<void> setEnabled(bool value) async {
     await _loaded;
+    // ignore: deprecated_member_use
     final home = value || !ref.exists(activeProviderProvider) ? null : ref.read(activeProviderProvider);
     state = state.copyWith(enabled: value);
     _host.setSwitchedOff(!value);

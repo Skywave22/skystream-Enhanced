@@ -11,6 +11,8 @@
   "library": "ಸಂಗ್ರಹ",
   "settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
   "extensions": "ವಿಸ್ತರಣೆಗಳು",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "ಅಪ್‌ಡೇಟ್ ಲಭ್ಯವಿದೆ",
   "retry": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
   "factoryReset": "ಫ್ಯಾಕ್ಟರಿ ರಿಸೆಟ್",

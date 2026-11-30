@@ -23,7 +23,7 @@ include: package:flutter_lints/flutter.yaml
 # plugin workspace, outside pubspec.lock, so a caret here means a future 3.x
 # release can silently change which rules run with no commit in this repo.
 plugins:
-  riverpod_lint: 3.1.9
+  riverpod_lint: 3.2.0
 
 analyzer:
   language:
@@ -33,6 +33,7 @@ analyzer:
   exclude:
     - "**/*.g.dart"
     - "**/*.freezed.dart"
+    - "lib/l10n/generated/**"
     - "packages/**"
     - build/**
     - android/**

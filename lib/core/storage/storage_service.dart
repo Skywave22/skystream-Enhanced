@@ -1018,4 +1018,16 @@ class StorageService {
       if (kDebugMode) debugPrint('Error clearing temp dir: $e');
     }
   }
+
+  /// Parses a JSON-encoded map of provider IDs to display names.
+  /// Returns an empty map for null, empty, or invalid input.
+  static Map<String, String> parseProviderAliases(String? raw) {
+    if (raw == null || raw.isEmpty) return const {};
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map) return const {};
+    return {
+      for (final entry in decoded.entries)
+        if (entry.value is String) '${entry.key}': entry.value as String,
+    };
+  }
 }

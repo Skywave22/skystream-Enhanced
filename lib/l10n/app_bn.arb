@@ -8,6 +8,8 @@
   "library": "লাইব্রেরি",
   "settings": "সেটিংস",
   "extensions": "এক্সটেনশন",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "আপডেট উপলব্ধ",
   "retry": "পুনরায় চেষ্টা করুন",
   "factoryReset": "ফ্যাক্টরি রিসেট",

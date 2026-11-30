@@ -71,6 +71,12 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => const CloudStreamRoute().go(context),
                     ),
                     SettingsTile(
+                      icon: Icons.extension_rounded,
+                      title: l10n.aniyomiExtensions,
+                      subtitle: l10n.aniyomiExtensionsSubtitle,
+                      onTap: () => const AniyomiRoute().go(context),
+                    ),
+                    SettingsTile(
                       icon: Icons.hub_rounded,
                       title: 'Nuvio Plugins',
                       subtitle: 'Manage and configure Nuvio scrapers',

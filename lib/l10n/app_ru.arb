@@ -8,6 +8,8 @@
   "library": "Библиотека",
   "settings": "Настройки",
   "extensions": "Расширения",
+"aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
   "updateAvailable": "Доступно обновление",
   "retry": "Повторить",
   "factoryReset": "Сброс к заводским настройкам",
