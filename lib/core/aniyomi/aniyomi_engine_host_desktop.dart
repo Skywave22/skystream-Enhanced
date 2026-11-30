@@ -40,8 +40,8 @@ class DesktopAniyomiEngineHost implements AniyomiEngineHost {
   Stream<Map<String, dynamic>> get events => _eventController.stream;
 
   void _onEvent(dynamic event) {
-    if (event is Map) {
-      _eventController.add(Map<String, dynamic>.from(event.cast<Object?, Object?>()));
+    if (event is Map<String, dynamic>) {
+      _eventController.add(event);
     }
   }
 
