@@ -22,6 +22,14 @@ class _AniyomiExtensionPageState extends ConsumerState<AniyomiExtensionPage> {
   bool _adding = false;
   bool _refreshing = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // What the last session left the global toggle at; the repository keeps it
+    // across launches, and this page is what flips it from then on.
+    _enabled = ref.read(aniyomiRepositoryProvider).enabled;
+  }
+
   Future<void> _addRepository() async {
     final messenger = ScaffoldMessenger.of(context);
     final url = await TextInputDialog.show(
@@ -107,13 +115,21 @@ class _AniyomiExtensionPageState extends ConsumerState<AniyomiExtensionPage> {
                 _Header(
                   enabled: _enabled,
                   adding: _adding,
-                  onToggle: (v) => setState(() => _enabled = v),
+                  onToggle: (v) {
+                    ref.read(aniyomiRepositoryProvider).setEnabled(v);
+                    setState(() => _enabled = v);
+                  },
                   onAddRepository: _addRepository,
                 ),
                 Expanded(
                   child: TabBarView(
                     children: [
-                      _InstalledTab(repo: repo),
+                      _InstalledTab(
+                        repo: repo,
+                        onChanged: () {
+                          if (mounted) setState(() {});
+                        },
+                      ),
                       _RepositoriesTab(
                         repo: repo,
                         onChanged: () => setState(() {}),
@@ -215,12 +231,14 @@ class _Header extends StatelessWidget {
 }
 
 class _InstalledTab extends StatelessWidget {
-  const _InstalledTab({required this.repo});
+  const _InstalledTab({required this.repo, required this.onChanged});
 
   final AniyomiRepository repo;
+  final VoidCallback onChanged;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final installed = repo.installed.values.toList();
@@ -275,8 +293,11 @@ class _InstalledTab extends StatelessWidget {
             ),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline_rounded),
-              tooltip: 'Remove',
-              onPressed: () => repo.removePlugin(plugin.info.internalName),
+              tooltip: l10n.cloudStreamRemove,
+              onPressed: () async {
+                await repo.removePlugin(plugin.info.internalName);
+                onChanged();
+              },
             ),
           ),
         );
@@ -384,6 +405,7 @@ class _RepositoryCardState extends State<_RepositoryCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final repository = widget.repository;
@@ -447,7 +469,7 @@ class _RepositoryCardState extends State<_RepositoryCard> {
                           )
                         : IconButton(
                             icon: const Icon(Icons.download_outlined),
-                            tooltip: 'Install',
+                            tooltip: l10n.install,
                             onPressed: () async {
                               setState(() => _installing.add(plugin.internalName));
                               try {

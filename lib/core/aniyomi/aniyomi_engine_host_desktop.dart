@@ -40,8 +40,16 @@ class DesktopAniyomiEngineHost implements AniyomiEngineHost {
   Stream<Map<String, dynamic>> get events => _eventController.stream;
 
   void _onEvent(dynamic event) {
-    if (event is Map<String, dynamic>) {
-      _eventController.add(event);
+    // The codec hands events over as `Map<Object?, Object?>`, never as
+    // `Map<String, dynamic>`: without the conversion every event was dropped
+    // here before the repository could see it.
+    if (event is! Map) return;
+    try {
+      _eventController.add(
+        event is Map<String, dynamic> ? event : Map<String, dynamic>.from(event),
+      );
+    } catch (error) {
+      if (kDebugMode) debugPrint('[Aniyomi] discarding a malformed event: $error');
     }
   }
 
@@ -61,8 +69,11 @@ class DesktopAniyomiEngineHost implements AniyomiEngineHost {
   Future<int> loadJar(String jarUrl) async {
     try {
       final result = await _channel.invokeMethod<int>('loadJar', {'jarUrl': jarUrl});
-      return result ?? -1;
-    } on PlatformException catch (e) {
+      if (result == null) {
+        _fail(StateError('the engine returned no channel for $jarUrl'), 'loadJar');
+      }
+      return result;
+    } on Exception catch (e) {
       _fail(e, 'loadJar');
     }
   }
@@ -75,7 +86,7 @@ class DesktopAniyomiEngineHost implements AniyomiEngineHost {
           .whereType<Map<Object?, Object?>>()
           .map((e) => Map<String, dynamic>.from(e.cast<Object?, Object?>()))
           .toList();
-    } on PlatformException catch (e) {
+    } on Exception catch (e) {
       _fail(e, 'listProviders');
     }
   }
@@ -87,7 +98,7 @@ class DesktopAniyomiEngineHost implements AniyomiEngineHost {
         'sourceId': sourceId,
         'node': node,
       });
-    } on PlatformException catch (e) {
+    } on Exception catch (e) {
       _fail(e, 'openSource');
     }
   }
@@ -107,7 +118,7 @@ class DesktopAniyomiEngineHost implements AniyomiEngineHost {
         'value': value,
       });
       return Map<String, dynamic>.from(result?.cast<Object?, Object?>() ?? const {});
-    } on PlatformException catch (e) {
+    } on Exception catch (e) {
       _fail(e, 'uiAction');
     }
   }
@@ -119,7 +130,7 @@ class DesktopAniyomiEngineHost implements AniyomiEngineHost {
         'page': page,
         'details': details,
       });
-    } on PlatformException catch (e) {
+    } on Exception catch (e) {
       _fail(e, 'navigate');
     }
   }
@@ -131,7 +142,7 @@ class DesktopAniyomiEngineHost implements AniyomiEngineHost {
         'session': session,
         'force': force,
       });
-    } on PlatformException catch (e) {
+    } on Exception catch (e) {
       _fail(e, 'closeUi');
     }
   }
@@ -143,7 +154,7 @@ class DesktopAniyomiEngineHost implements AniyomiEngineHost {
         'jarUrl': jarUrl,
         'item': item,
       });
-    } on PlatformException catch (e) {
+    } on Exception catch (e) {
       _fail(e, 'download');
     }
   }
@@ -156,7 +167,7 @@ class DesktopAniyomiEngineHost implements AniyomiEngineHost {
         'node': node,
         'text': text,
       });
-    } on PlatformException catch (e) {
+    } on Exception catch (e) {
       _fail(e, 'typeText');
     }
   }
@@ -165,7 +176,7 @@ class DesktopAniyomiEngineHost implements AniyomiEngineHost {
   Future<void> unloadJar(String jarUrl) async {
     try {
       await _channel.invokeMethod<void>('unloadJar', {'jarUrl': jarUrl});
-    } on PlatformException catch (e) {
+    } on Exception catch (e) {
       _fail(e, 'unloadJar');
     }
   }

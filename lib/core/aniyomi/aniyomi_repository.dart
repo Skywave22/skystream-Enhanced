@@ -14,23 +14,28 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:html_unescape/html_unescape.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../domain/entity/multimedia_item.dart';
 import '../extensions/base_provider.dart';
 import '../extensions/extension_manager.dart';
 import '../logger/app_logger.dart';
+import '../network/dio_client_provider.dart';
 import 'aniyomi_engine_host.dart';
 import 'aniyomi_models.dart';
 
 final aniyomiRepositoryProvider = Provider<AniyomiRepository>((ref) {
   final repository = AniyomiRepository(ref, ref.read(aniyomiEngineHostProvider));
-  // Register as an external source so saved active Aniyomi providers survive
-  // the launch until publishInstalled() has published them.
-  ref.read(extensionManagerProvider.notifier).expectExternalSource('aniyomi');
+  // Registers as an external source, listens to the engine, and reads what is
+  // installed from disk, so saved Aniyomi providers survive the launch until
+  // publishInstalled() has published them.
+  repository.start();
+  ref.onDispose(repository.dispose);
   return repository;
 });
 
@@ -47,6 +52,54 @@ abstract interface class AniyomiFolder {
 
   /// Deletes [file] from the folder when it exists.
   Future<void> deleteFile(String file);
+}
+
+/// Where Aniyomi's extensions live on this device: the app's support folder's
+/// `extensions/aniyomi`, beside CloudStream's `extensions/cloudstream`.
+class AniyomiPaths {
+  static Future<Directory> root() async {
+    final support = await getApplicationSupportDirectory();
+    return Directory('${support.path}/extensions/aniyomi').create(recursive: true);
+  }
+}
+
+/// [AniyomiFolder] on this device's disk: the files under [AniyomiPaths.root].
+class AniyomiDiskFolder implements AniyomiFolder {
+  AniyomiDiskFolder(Directory root) : _root = root.path.replaceAll('\\', '/');
+
+  final String _root;
+
+  @override
+  String get folder => _root;
+
+  /// [file] as it is addressed: already under the folder (the installed
+  /// records hold full paths), or a name to place under it.
+  String _path(String file) {
+    final normalized = file.replaceAll('\\', '/');
+    if (normalized == _root || normalized.startsWith('$_root/')) return normalized;
+    final trimmed = normalized.startsWith('/') ? normalized.substring(1) : normalized;
+    return '$_root/$trimmed';
+  }
+
+  @override
+  Future<void> writeFile(String file, List<int> content) async {
+    final target = File(_path(file));
+    await target.parent.create(recursive: true);
+    await target.writeAsBytes(content, flush: true);
+  }
+
+  @override
+  Future<List<int>?> readFile(String file) async {
+    final target = File(_path(file));
+    if (!await target.exists()) return null;
+    return target.readAsBytes();
+  }
+
+  @override
+  Future<void> deleteFile(String file) async {
+    final target = File(_path(file));
+    if (await target.exists()) await target.delete();
+  }
 }
 
 /// One downloaded `.jar`: its source URL, local file, and bytes taken so far.
@@ -113,9 +166,107 @@ class AniyomiRepository {
   /// The last error the engine reported, if any.
   String? loadError;
 
+  /// Whether Aniyomi's providers are published: the screen's global toggle.
+  bool enabled = true;
+
+  StreamSubscription<Map<String, dynamic>>? _events;
+
+  /// Completes once the saved state has been read; every change waits on it so
+  /// a save is never overwritten by a load still in flight.
+  Future<void> _loaded = Future<void>.value();
+
+  /// The channel each installed plugin's jar is loaded on, by internal name.
+  final Map<String, int> _channels = {};
+
+  /// The providers last published, reused while their plugin is unchanged: a
+  /// new instance for the active provider would make Home load again.
+  final Map<String, ({AnProviderInfo info, AniyomiProvider provider})> _providers = {};
+
+  final _repositoriesFile = _AnJsonFile('repositories.json');
+  final _installedFile = _AnJsonFile('installed.json');
+  final _configFile = _AnJsonFile('config.json');
+
+  /// The app's Dio, so Aniyomi's fetches share its proxy, DoH and user agent.
+  Dio get _dio => _ref.read(dioClientProvider);
+
   void start() {
     _ref.read(extensionManagerProvider.notifier).expectExternalSource(_aniyomiSource);
-    _host.events.listen(_onEvent);
+    _events ??= _host.events.listen(_onEvent);
+    _loaded = Future.microtask(load);
+  }
+
+  /// Completes once what this device had saved has been read and published.
+  Future<void> get loaded => _loaded;
+
+  Future<void> dispose() async {
+    await _events?.cancel();
+    _events = null;
+  }
+
+  /// Reads the repositories, installed `.jar`s and toggle this device had,
+  /// then publishes what is installed — always, so the external source that
+  /// [start] declared is answered even when there is nothing to publish.
+  Future<void> load() async {
+    try {
+      final root = (await AniyomiPaths.root()).path;
+      final saved = _each(await _repositoriesFile.read(), AnRepository.fromJson);
+      final installed = <String, AnInstalledPlugin>{};
+      for (final plugin in _each(await _installedFile.read(), (json) => AnInstalledPlugin.fromJson(json, root))) {
+        if (await File(plugin.filePath).exists()) {
+          installed[plugin.info.internalName] = plugin;
+        } else {
+          talker.warning('[Aniyomi] skipped ${plugin.info.name}: its file is gone');
+        }
+      }
+      final config = await _configFile.read();
+      this.repositories
+        ..clear()
+        ..addAll(saved);
+      _pluginLists
+        ..clear()
+        ..addAll({for (final repository in saved) repository.url: repository.plugins});
+      this.installed
+        ..clear()
+        ..addAll(installed);
+      downloads.clear();
+      enabled = config is Map && config['enabled'] == false ? false : true;
+    } catch (error) {
+      talker.warning('[Aniyomi] load failed: $error');
+    }
+    publishInstalled();
+  }
+
+  /// Each entry of [list] that reads; one that does not is skipped, not fatal
+  /// to the rest.
+  static List<T> _each<T>(Object? list, T Function(Map<String, dynamic> json) read) {
+    final out = <T>[];
+    for (final entry in list is List ? list : const <Object?>[]) {
+      if (entry is! Map) continue;
+      try {
+        out.add(read(Map<String, dynamic>.from(entry)));
+      } catch (error) {
+        talker.warning('[Aniyomi] skipped an entry that does not read: $error');
+      }
+    }
+    return out;
+  }
+
+  Future<void> _saveRepositories() =>
+      _repositoriesFile.write(() => [for (final repository in repositories) repository.toJson()]);
+
+  Future<void> _saveInstalled() async {
+    final root = (await AniyomiPaths.root()).path;
+    await _installedFile.write(() => [for (final plugin in installed.values) plugin.toJson(root)]);
+  }
+
+  /// Switches Aniyomi's providers on or off: the screen's global toggle. Off
+  /// unpublishes them from Home, search and the provider list; the installed
+  /// `.jar`s stay on disk and come back when it is switched on again.
+  void setEnabled(bool value) {
+    if (enabled == value) return;
+    enabled = value;
+    publishInstalled();
+    unawaited(_configFile.write(() => {'enabled': enabled}));
   }
 
   /// Sets what is installed on this device: repositories' plugin lists and each `.jar`
@@ -139,33 +290,100 @@ class AniyomiRepository {
     this.downloads
       ..clear()
       ..addAll(downloads);
+    _channels.clear();
     publishInstalled();
   }
 
   /// Publishes every installed `.jar` to the extension manager as [SkyStreamProvider]s
   /// so the app can list, enable, disable and run them like CloudStream plugins.
+  /// Nothing is published while [enabled] is off.
   void publishInstalled() {
     final next = <SkyStreamProvider>[];
-    for (final entry in installed.entries) {
-      final plugin = entry.value;
-      if (plugin.loadError != null) continue;
-      for (final provider in plugin.providers) {
-        next.add(AniyomiProvider(
-          plugin: plugin,
-          provider: provider,
-          host: _host,
-        ));
+    final seen = <String>{};
+    if (enabled) {
+      for (final entry in installed.entries) {
+        final plugin = entry.value;
+        if (plugin.loadError != null) continue;
+        for (final provider in plugin.providers) {
+          final id =
+              '${entry.key}|${plugin.info.version}|${plugin.filePath}|${provider.name}';
+          seen.add(id);
+          final cached = _providers[id];
+          if (cached != null && jsonEncode(cached.info.toJson()) == jsonEncode(provider.toJson())) {
+            next.add(cached.provider);
+          } else {
+            final built = AniyomiProvider(
+              plugin: plugin,
+              provider: provider,
+              host: _host,
+              ensureLoaded: ensureLoaded,
+            );
+            _providers[id] = (info: provider, provider: built);
+            next.add(built);
+          }
+        }
       }
     }
+    _providers.removeWhere((id, _) => !seen.contains(id));
     _ref.read(extensionManagerProvider.notifier).setExternalProviders(_aniyomiSource, next);
   }
 
+  /// The channel the plugin's jar is loaded on, loading it the first time one
+  /// of its providers is used: the engine only starts, and the plugin only
+  /// loads, when the provider is first asked for anything.
+  Future<int> ensureLoaded(AnInstalledPlugin plugin) async {
+    final name = plugin.info.internalName;
+    final known = _channels[name];
+    if (known != null) return known;
+    // An engine-side download or an earlier session's event may hold it already.
+    for (final jar in loadedJars.values) {
+      if (jar.jarUrl == plugin.info.url) return _channels[name] = jar.channelId;
+    }
+    final channelId = await _host.loadJar(plugin.info.url);
+    _channels[name] = channelId;
+    loadedJars.putIfAbsent(
+      channelId,
+      () => AniyomiLoadedJar(channelId: channelId, jarUrl: plugin.info.url),
+    );
+    try {
+      final listed = await _host.listProviders(plugin.info.url);
+      if (listed.isNotEmpty) {
+        await _adoptProviders(plugin, [for (final entry in listed) AnProviderInfo.fromJson(entry)]);
+      }
+    } catch (error) {
+      talker.warning('[Aniyomi] ${plugin.info.name} listed no providers: $error');
+    }
+    return channelId;
+  }
+
+  /// Replaces what a plugin registered with what [providers] the engine listed,
+  /// when they differ, and publishes the change.
+  Future<void> _adoptProviders(AnInstalledPlugin plugin, List<AnProviderInfo> providers) async {
+    if (_sameProviders(plugin.providers, providers)) return;
+    final name = plugin.info.internalName;
+    installed[name] = plugin.withProviders(providers);
+    await _saveInstalled();
+    publishInstalled();
+  }
+
+  static bool _sameProviders(List<AnProviderInfo> a, List<AnProviderInfo> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (jsonEncode(a[i].toJson()) != jsonEncode(b[i].toJson())) return false;
+    }
+    return true;
+  }
+
   /// Adds [url] as a repository, checks its manifest and lists its plugins.
+  /// Rethrows a failed check after keeping the repository (with its error) in
+  /// the list, so the screen can say what went wrong.
   Future<void> addRepository(String url) async {
+    await _loaded;
     final trimmed = url.trim();
     if (trimmed.isEmpty) return;
     // Remove any existing entry for this URL so re-adding refreshes it instead of duplicating.
     repositories.removeWhere((r) => r.url == trimmed);
+    Object? failure;
     try {
       final plugins = await _fetchIndexPlugins(trimmed);
       final uri = Uri.tryParse(trimmed);
@@ -179,6 +397,7 @@ class AniyomiRepository {
       repositories.add(repository);
       _pluginLists[trimmed] = plugins;
     } catch (e) {
+      failure = e;
       final repository = AnRepository(
         url: trimmed,
         name: trimmed,
@@ -186,11 +405,16 @@ class AniyomiRepository {
       );
       repositories.add(repository);
     }
+    await _saveRepositories();
     publishInstalled();
+    if (failure != null) {
+      throw Exception('Could not add $trimmed: $failure');
+    }
   }
 
   /// Re-checks every added repository for new plugin lists.
   Future<void> fetchRepositories() async {
+    await _loaded;
     for (var i = 0; i < repositories.length; i++) {
       final repository = repositories[i];
       try {
@@ -207,33 +431,28 @@ class AniyomiRepository {
         repositories[i] = repository.withError('$e');
       }
     }
+    await _saveRepositories();
     publishInstalled();
   }
 
   /// Fetches an Aniyomi `index.min.json` / `index.json` over HTTP and parses its plugins.
   Future<List<AnPluginInfo>> _fetchIndexPlugins(String repoUrl) async {
-    final dio = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(seconds: 20),
-        headers: const {
-          'User-Agent': 'SkyStream/1.0',
-          'Accept': 'application/json, text/plain, */*',
-        },
-      ),
-    );
+    const headers = {
+      'User-Agent': 'SkyStream/1.0',
+      'Accept': 'application/json, text/plain, */*',
+    };
     Response<String> response;
     try {
-      response = await dio.get<String>(
+      response = await _dio.get<String>(
         repoUrl,
-        options: Options(responseType: ResponseType.plain),
+        options: Options(responseType: ResponseType.plain, headers: headers),
       );
     } on DioException {
       final mirror = _rawGithubToJsDelivr(repoUrl);
       if (mirror == null) rethrow;
-      response = await dio.get<String>(
+      response = await _dio.get<String>(
         mirror,
-        options: Options(responseType: ResponseType.plain),
+        options: Options(responseType: ResponseType.plain, headers: headers),
       );
     }
     final raw = response.data;
@@ -311,74 +530,117 @@ class AniyomiRepository {
     return 'https://cdn.jsdelivr.net/gh/$owner/$repo@$branch/$rest';
   }
 
-  /// Downloads [plugin]'s `.apk`/`.jar` over HTTP and marks it installed.
+  /// Downloads [plugin]'s `.apk`/`.jar` over HTTP, saves it to this device's
+  /// Aniyomi folder and marks it installed.  What the jar registers is learned
+  /// when one of its providers is first used (see [ensureLoaded]); until then
+  /// the plugin carries one placeholder provider so it shows up as installed.
   Future<void> installPluginFromUrl(AnPluginInfo plugin) async {
-    final dio = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 15),
+    await _loaded;
+    final response = await _dio.get<List<int>>(
+      plugin.url,
+      options: Options(
+        responseType: ResponseType.bytes,
         receiveTimeout: const Duration(seconds: 60),
       ),
     );
-    await dio.get<List<int>>(
-      plugin.url,
-      options: Options(responseType: ResponseType.bytes),
-    );
+    final bytes = response.data ?? const <int>[];
+    if (bytes.isEmpty) throw StateError('The download of ${plugin.name} was empty');
+    final folder = AniyomiDiskFolder(await AniyomiPaths.root());
+    final file = '${folder.folder}/${plugin.internalName}.jar';
+    await folder.writeFile(file, bytes);
     installed[plugin.internalName] = AnInstalledPlugin(
       info: plugin,
-      filePath: plugin.url,
-      providers: [
-        AnProviderInfo(
-          name: plugin.name,
-          lang: plugin.languages.isNotEmpty ? plugin.languages.first : 'en',
-        ),
-      ],
+      filePath: file,
+      providers: [_placeholderProvider(plugin)],
     );
+    await _saveInstalled();
     publishInstalled();
   }
 
   /// Downloads [plugin]'s `.jar` to this device's Aniyomi folder and installs it.
   Future<void> installPlugin(AnPluginInfo plugin, AniyomiFolder folder) async {
-    final host = _host;
-    await host.download(plugin.url, {
+    await _loaded;
+    await _host.download(plugin.url, {
       'internalName': plugin.internalName,
       'name': plugin.name,
       'version': plugin.version,
       'jarUrl': plugin.url,
     });
     final file = '${folder.folder}/${plugin.internalName}.jar';
-    await folder.readFile(file);
+    if (await folder.readFile(file) == null) {
+      throw StateError('${plugin.name} did not save to $file');
+    }
+    var providers = const <AnProviderInfo>[];
+    try {
+      final listed = await _host.listProviders(plugin.url);
+      providers = [for (final entry in listed) AnProviderInfo.fromJson(entry)];
+    } catch (error) {
+      talker.warning('[Aniyomi] ${plugin.name} listed no providers: $error');
+    }
     installed[plugin.internalName] = AnInstalledPlugin(
       info: plugin,
       filePath: file,
-      providers: [],
+      providers: providers.isEmpty ? [_placeholderProvider(plugin)] : providers,
     );
+    await _saveInstalled();
     publishInstalled();
   }
 
+  /// The one provider a plugin shows with before the engine has said what it
+  /// really registers: its own name, so it lists as installed and can be run.
+  static AnProviderInfo _placeholderProvider(AnPluginInfo plugin) => AnProviderInfo(
+    name: plugin.name,
+    lang: plugin.languages.isNotEmpty ? plugin.languages.first : 'en',
+  );
+
   /// Removes [plugin]'s `.jar` from this device and from the extension manager.
   Future<void> removePlugin(String internalName) async {
-    installed.remove(internalName);
+    await _loaded;
+    final plugin = installed.remove(internalName);
+    _channels.remove(internalName);
+    if (plugin != null) {
+      try {
+        await _host.unloadJar(plugin.info.url);
+      } catch (error) {
+        talker.warning('[Aniyomi] unloading ${plugin.info.name} failed: $error');
+      }
+      try {
+        final folder = AniyomiDiskFolder(await AniyomiPaths.root());
+        await folder.deleteFile(plugin.filePath);
+      } catch (error) {
+        talker.warning('[Aniyomi] deleting ${plugin.info.name} failed: $error');
+      }
+    }
+    await _saveInstalled();
     publishInstalled();
   }
 
   void _onEvent(Map<String, dynamic> event) {
     switch (event['event']) {
       case 'jarLoaded':
-        final channelId = event['channelId'] as int;
-        final jarUrl = event['jarUrl'] as String;
+        final channelId = (event['channelId'] as num?)?.toInt() ?? -1;
+        final jarUrl = event['jarUrl'] as String? ?? '';
         loadedJars[channelId] = AniyomiLoadedJar(
           channelId: channelId,
           jarUrl: jarUrl,
           providers: [],
         );
+        // The engine loaded a jar by its URL: its providers address it from
+        // now on without loading it again.
+        for (final entry in installed.entries) {
+          if (entry.value.info.url == jarUrl) _channels[entry.key] = channelId;
+        }
       case 'providersListed':
-        final channelId = event['channelId'];
+        final channelId = (event['channelId'] as num?)?.toInt() ?? -1;
         final jar = loadedJars[channelId];
         if (jar != null) {
-          jar.providers = (event['providers'] as List?)
-              ?.cast<Map<String, dynamic>>()
-              .toList() ??
-              const [];
+          // Codec maps are `Map<Object?, Object?>`; the cast this carried
+          // threw on the first read of a provider.
+          jar.providers = [
+            for (final entry in (event['providers'] as List?) ?? const [])
+              if (entry is Map) Map<String, dynamic>.from(entry),
+          ];
+          _adoptFromJar(jar);
         }
       case 'downloadProgress':
       case 'downloadFinished':
@@ -391,8 +653,21 @@ class AniyomiRepository {
     }
   }
 
+  /// Takes what [jar] registered as what the installed plugin it came from
+  /// registers, when they differ.
+  void _adoptFromJar(AniyomiLoadedJar jar) {
+    if (jar.providers.isEmpty) return;
+    final providers = [for (final entry in jar.providers) AnProviderInfo.fromJson(entry)];
+    for (final entry in installed.entries) {
+      if (entry.value.info.url == jar.jarUrl) {
+        unawaited(_adoptProviders(entry.value, providers));
+        return;
+      }
+    }
+  }
+
   void _onDownloadEvent(Map<String, dynamic> event) {
-    final id = event['id'] as int?;
+    final id = (event['id'] as num?)?.toInt();
     if (id == null) return;
     switch (event['event']) {
       case 'downloadProgress':
@@ -400,7 +675,7 @@ class AniyomiRepository {
           id: id,
           jarUrl: event['jarUrl'] as String? ?? '',
           file: event['file'] as String? ?? '',
-          size: event['size'] as int? ?? 0,
+          size: (event['size'] as num?)?.toInt() ?? 0,
           status: 'downloading',
         );
       case 'downloadFinished':
@@ -408,7 +683,7 @@ class AniyomiRepository {
           id: id,
           jarUrl: event['jarUrl'] as String? ?? '',
           file: event['file'] as String? ?? '',
-          size: event['size'] as int? ?? 0,
+          size: (event['size'] as num?)?.toInt() ?? 0,
           status: 'done',
         );
       case 'downloadFailed':
@@ -416,7 +691,7 @@ class AniyomiRepository {
           id: id,
           jarUrl: event['jarUrl'] as String? ?? '',
           file: event['file'] as String? ?? '',
-          size: event['size'] as int? ?? 0,
+          size: (event['size'] as num?)?.toInt() ?? 0,
           status: 'failed',
         );
         loadError = event['error'] as String?;
@@ -426,13 +701,15 @@ class AniyomiRepository {
   void _onUiEvent(Map<String, dynamic> event) {
     switch (event['event']) {
       case 'uiOpened':
-        final session = event['session'] as int;
+        final session = (event['session'] as num?)?.toInt();
+        if (session == null) return;
         sessions[session] = {
           'jarUrl': event['jarUrl'] as String?,
           'provider': event['provider'] as String?,
         };
       case 'uiClosed':
-        sessions.remove(event['session'] as int);
+        final session = (event['session'] as num?)?.toInt();
+        if (session != null) sessions.remove(session);
       case 'restartRequested':
         break;
     }
@@ -455,7 +732,9 @@ class AniyomiProvider extends SkyStreamProvider {
     required this.plugin,
     required this.provider,
     required AniyomiEngineHost host,
-  }) : _host = host;
+    required Future<int> Function(AnInstalledPlugin plugin) ensureLoaded,
+  }) : _host = host,
+       _ensureLoaded = ensureLoaded;
 
   static const String idPrefix = 'aniyomi:';
 
@@ -467,6 +746,10 @@ class AniyomiProvider extends SkyStreamProvider {
   final AnInstalledPlugin plugin;
   final AnProviderInfo provider;
   final AniyomiEngineHost _host;
+
+  /// The channel the plugin's jar is loaded on, loading it on first use; see
+  /// [AniyomiRepository.ensureLoaded].
+  final Future<int> Function(AnInstalledPlugin plugin) _ensureLoaded;
 
   @override
   String get packageName => idFor(plugin.info.internalName, provider.name);
@@ -492,14 +775,16 @@ class AniyomiProvider extends SkyStreamProvider {
     return types.isEmpty ? {ProviderType.other} : types;
   }
 
-  /// Runs [call] with the plugin loaded; see [AniyomiEngineHost]. [kind] is the provider
-  /// call it makes.
+  /// Runs [call] with the plugin's jar loaded, handing the engine the channel
+  /// its screens and provider calls address — not a per-launch hash that means
+  /// nothing to the engine. [kind] is the provider call it makes.
   Future<Map<String, dynamic>> _call(
-    Future<Map<String, dynamic>> Function(AniyomiEngineHost engine) call, {
+    Future<Map<String, dynamic>> Function(AniyomiEngineHost engine, int channel) call, {
     String kind = 'call',
   }) async {
     try {
-      return await call(_host);
+      final channel = await _ensureLoaded(plugin);
+      return await call(_host, channel);
     } catch (error) {
       talker.warning('[Aniyomi] $name $kind failed: $error');
       rethrow;
@@ -509,19 +794,15 @@ class AniyomiProvider extends SkyStreamProvider {
   @override
   Future<List<MultimediaItem>> search(String query, {CancelToken? cancelToken}) async {
     try {
-      final result = await _call((e) async {
-        return await _searchCall(e, query);
-      }, kind: 'search');
+      final result = await _call(
+        (e, channel) => e.uiAction(channel, 0, 'search', query),
+        kind: 'search',
+      );
       return _searchItems(_list(result['items']), provider: packageName);
     } catch (error) {
       talker.warning('[Aniyomi] $name search failed: $error');
       return const [];
     }
-  }
-
-  Future<Map<String, dynamic>> _searchCall(AniyomiEngineHost engine, String query) async {
-    final sessionId = plugin.info.hashCode;
-    return await engine.uiAction(sessionId, 0, 'search', query);
   }
 
   @override
@@ -535,10 +816,10 @@ class AniyomiProvider extends SkyStreamProvider {
       while (next < sections.length) {
         final index = next++;
         try {
-          final result = await _call((e) async {
-            final sessionId = plugin.info.hashCode;
-            return await e.uiAction(sessionId, 0, 'home', sections[index]);
-          }, kind: 'home');
+          final result = await _call(
+            (e, channel) => e.uiAction(channel, 0, 'home', sections[index]),
+            kind: 'home',
+          );
           pages[index] = {
             for (final section in _list(result['sections']))
               if (section['error'] == null && _list(section['items']).isNotEmpty)
@@ -559,10 +840,10 @@ class AniyomiProvider extends SkyStreamProvider {
 
   @override
   Future<MultimediaItem> getDetails(String url) async {
-    final result = await _call((e) async {
-      final sessionId = plugin.info.hashCode;
-      return await e.uiAction(sessionId, 0, 'details', url);
-    }, kind: 'load');
+    final result = await _call(
+      (e, channel) => e.uiAction(channel, 0, 'details', url),
+      kind: 'load',
+    );
     return _details(result, url: url, packageName: packageName, providerName: provider.name);
   }
 
@@ -718,10 +999,10 @@ class AniyomiProvider extends SkyStreamProvider {
     final (:data, :torrent) = _decodeToken(url);
     if (torrent) return [StreamResult(url: data, source: 'Torrent', providerName: provider.name)];
 
-    final result = await _call((e) async {
-      final sessionId = plugin.info.hashCode;
-      return await e.uiAction(sessionId, 0, 'loadStreams', data);
-    }, kind: 'loadLinks');
+    final result = await _call(
+      (e, channel) => e.uiAction(channel, 0, 'loadStreams', data),
+      kind: 'loadLinks',
+    );
 
     final links = _list(result['links']);
     if (links.isEmpty && result['fullScreen'] == true) throw const ExtensionScreenEnded();
@@ -779,6 +1060,8 @@ class AniyomiProvider extends SkyStreamProvider {
 
   static String label(Map<String, dynamic> link) => _label(link);
 
+  static int? adaptiveQuality(Map<String, dynamic> link) => _adaptiveQuality(link);
+
   static MultimediaContentType contentType(String? type) => _contentType(type);
 
   static String _token(String data, {bool torrent = false}) =>
@@ -805,7 +1088,10 @@ class AniyomiProvider extends SkyStreamProvider {
     final quality = link['quality'];
     final height = quality is num ? quality.toInt() : 0;
     final known = height > 0 && height != 400;
-    return !known && link['type'] == 'M3U8' && !_labelStatesQuality(_label(link)) ? 0 : null;
+    // The height the plugin gave is the stream's quality; only an M3U8 that
+    // names none is the player's adaptive `0`.
+    if (known) return height;
+    return link['type'] == 'M3U8' && !_labelStatesQuality(_label(link)) ? 0 : null;
   }
 
   static bool _labelStatesQuality(String label) {
@@ -826,13 +1112,10 @@ class AniyomiProvider extends SkyStreamProvider {
     for (final sub in raw) {
       final address = sub['url'];
       if (address is! String || address.isEmpty) continue;
-      final url = address;
-      final headers = (sub['headers'] as Map?)?.map((k, v) => MapEntry('$k', '$v'));
-      if (headers != null && headers.isNotEmpty) {
-        // Subtitles with headers go through the local proxy, same as CloudStream.
-      }
+      // A subtitle's own headers have nowhere to ride yet: SubtitleFile carries
+      // only the address, so the player fetches it as it is.
       final lang = _text(sub['lang']) ?? 'Unknown';
-      files.add(SubtitleFile(url: url, label: lang, lang: lang));
+      files.add(SubtitleFile(url: address, label: lang, lang: lang));
     }
     return files;
   }
@@ -841,11 +1124,14 @@ class AniyomiProvider extends SkyStreamProvider {
     for (final entry in (value as List?) ?? const []) if (entry is Map) Map<String, dynamic>.from(entry),
   ];
 
-  static MultimediaContentType _contentType(String? type) => switch (type) {
-    'TvSeries' || 'Cartoon' || 'AsianDrama' || 'Documentary' => MultimediaContentType.series,
-    'Anime' || 'OVA' => MultimediaContentType.anime,
-    'Live' => MultimediaContentType.livestream,
-    'Movie' || 'AnimeMovie' || 'Torrent' || 'NSFW' || 'Video' => MultimediaContentType.movie,
+  /// The type [type] names, whichever way it is spelled: items carry
+  /// CloudStream's names (`Anime`, `Movie`), sources their own (`ANIME`,
+  /// `LIVE`), and neither should read as `other` because of its case.
+  static MultimediaContentType _contentType(String? type) => switch (type?.toLowerCase()) {
+    'tvseries' || 'cartoon' || 'asiandrama' || 'documentary' => MultimediaContentType.series,
+    'anime' || 'ova' => MultimediaContentType.anime,
+    'live' => MultimediaContentType.livestream,
+    'movie' || 'animemovie' || 'torrent' || 'nsfw' || 'video' => MultimediaContentType.movie,
     _ => MultimediaContentType.other,
   };
 
@@ -859,3 +1145,38 @@ class AniyomiProvider extends SkyStreamProvider {
 }
 
 final _unescape = HtmlUnescape();
+
+/// One of Aniyomi's saved JSON files under [AniyomiPaths.root]: written
+/// through a temp file and a rename, so a save never leaves half a file, and
+/// one write at a time, so two saves cannot interleave.
+class _AnJsonFile {
+  _AnJsonFile(this.name);
+
+  final String name;
+  Future<void> _writing = Future<void>.value();
+
+  Future<File> _file() async => File('${(await AniyomiPaths.root()).path}/$name');
+
+  /// The file's content, or null if there is none or it does not read.
+  Future<Object?> read() async {
+    try {
+      final file = await _file();
+      if (!await file.exists()) return null;
+      return jsonDecode(await file.readAsString());
+    } catch (error) {
+      talker.warning('[Aniyomi] $name does not read: $error');
+      return null;
+    }
+  }
+
+  Future<void> write(Object? Function() content) => _writing = _writing.then((_) async {
+    try {
+      final file = await _file();
+      final temp = File('${file.path}.tmp');
+      await temp.writeAsString(jsonEncode(content()), flush: true);
+      await temp.rename(file.path);
+    } catch (error) {
+      talker.warning('[Aniyomi] saving $name failed: $error');
+    }
+  });
+}

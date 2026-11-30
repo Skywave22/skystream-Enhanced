@@ -315,7 +315,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get pressSearchOrEnter => 'ಪ್ರಾರಂಭಿಸಲು ಸರ್ಚ್ ಕೀ ಅಥವಾ ಎಂಟರ್ ಒತ್ತಿ';
 
   @override
-  String get recentSearches => 'Recent searches';
+  String get recentSearches => 'ಇತ್ತೀಚಿನ ಹುಡುಕಾಟಗಳು';
 
   @override
   String removeFromSearchHistory(String query) {
@@ -997,10 +997,10 @@ class AppLocalizationsKn extends AppLocalizations {
   String get volume => 'ಧ್ವನಿ';
 
   @override
-  String get decrease => 'Decrease';
+  String get decrease => 'ಕಡಿಮೆ ಮಾಡಿ';
 
   @override
-  String get increase => 'Increase';
+  String get increase => 'ಹೆಚ್ಚಿಸಿ';
 
   @override
   String get brightness => 'ಪ್ರಕಾಶಮಾನ';
@@ -1149,7 +1149,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get next => 'ಮುಂದಿನದು';
 
   @override
-  String get previous => 'Previous';
+  String get previous => 'ಹಿಂದಿನ';
 
   @override
   String get pip => 'ಪಿಐಪಿ';
@@ -1465,10 +1465,10 @@ class AppLocalizationsKn extends AppLocalizations {
   String get showEpisodeNavigation => 'ಹಿಂದಿನ / ಮುಂದಿನ ಸಂಚಿಕೆಯ ಬಟನ್‌ಗಳು';
 
   @override
-  String get playerNoProviderSelected => 'No provider selected.';
+  String get playerNoProviderSelected => 'ಯಾವುದೇ ಪ್ರೊವೈಡರ್ ಆಯ್ಕೆ ಮಾಡಲಾಗಿಲ್ಲ.';
 
   @override
-  String get playerNothingToPlay => 'Nothing to play.';
+  String get playerNothingToPlay => 'ಪ್ಲೇ ಮಾಡಲು ಏನೂ ಇಲ್ಲ.';
 
   @override
   String playerCouldNotLoadSources(String error) {
@@ -1476,10 +1476,10 @@ class AppLocalizationsKn extends AppLocalizations {
   }
 
   @override
-  String get playerResolutionCancelled => 'Cancelled.';
+  String get playerResolutionCancelled => 'ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.';
 
   @override
-  String get playerNoStreamsFound => 'No streams found.';
+  String get playerNoStreamsFound => 'ಯಾವುದೇ ಸ್ಟ್ರೀಮ್ ಸಿಗಲಿಲ್ಲ.';
 
   @override
   String get playerDrmWidevine =>
@@ -1587,13 +1587,13 @@ class AppLocalizationsKn extends AppLocalizations {
   String get playerWaitingForNetwork => 'ನೆಟ್‌ವರ್ಕ್‌ಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ…';
 
   @override
-  String get playerSpeedNormal => 'Normal';
+  String get playerSpeedNormal => 'ಸಾಮಾನ್ಯ';
 
   @override
   String get torrentStats => 'Torrent stats';
 
   @override
-  String get original => 'Original';
+  String get original => 'ಮೂಲ';
 
   @override
   String playerCouldNotReadTracks(String error) {
@@ -1655,7 +1655,7 @@ class AppLocalizationsKn extends AppLocalizations {
       'ಯಾವುದೇ ಉಪಶೀರ್ಷಿಕೆಗಳು ಕಂಡುಬಂದಿಲ್ಲ. ಬೇರೆ ಶೀರ್ಷಿಕೆ ಅಥವಾ ಭಾಷೆಯನ್ನು ಪ್ರಯತ್ನಿಸಿ.';
 
   @override
-  String get seedsPeers => 'Seeds / Peers';
+  String get seedsPeers => 'ಸೀಡ್ಸ್ / ಪೀಯರ್ಸ್';
 
   @override
   String get subtitleAppearanceNote =>
@@ -1958,7 +1958,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get playerSourceNotVideo => 'ವೀಡಿಯೊ ಅಲ್ಲ';
 
   @override
-  String get nuvioPlugins => 'Nuvio plugins';
+  String get nuvioPlugins => 'ನುವಿಯೋ ಪ್ಲಗಿನ್‌ಗಳು';
 
   @override
   String get nuvioSearchForStreams => 'Search for streams';

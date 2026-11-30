@@ -313,7 +313,7 @@ class AppLocalizationsHi extends AppLocalizations {
       ' शुरू करने के लिए सर्च की (Search key) या एंटर दबाएं';
 
   @override
-  String get recentSearches => 'Recent searches';
+  String get recentSearches => 'हाल की खोजें';
 
   @override
   String removeFromSearchHistory(String query) {
@@ -986,10 +986,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get volume => 'आवाज़';
 
   @override
-  String get decrease => 'Decrease';
+  String get decrease => 'कम करें';
 
   @override
-  String get increase => 'Increase';
+  String get increase => 'बढ़ाएँ';
 
   @override
   String get brightness => 'ब्राइटनेस';
@@ -1138,7 +1138,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get next => 'अगला';
 
   @override
-  String get previous => 'Previous';
+  String get previous => 'पिछला';
 
   @override
   String get pip => 'पीआईपी';
@@ -1455,10 +1455,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get showEpisodeNavigation => 'पिछले / अगले एपिसोड के बटन';
 
   @override
-  String get playerNoProviderSelected => 'No provider selected.';
+  String get playerNoProviderSelected => 'कोई प्रोवाइडर चयनित नहीं है।';
 
   @override
-  String get playerNothingToPlay => 'Nothing to play.';
+  String get playerNothingToPlay => 'चलाने के लिए कुछ नहीं है।';
 
   @override
   String playerCouldNotLoadSources(String error) {
@@ -1466,10 +1466,10 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get playerResolutionCancelled => 'Cancelled.';
+  String get playerResolutionCancelled => 'रद्द किया गया।';
 
   @override
-  String get playerNoStreamsFound => 'No streams found.';
+  String get playerNoStreamsFound => 'कोई स्ट्रीम नहीं मिली।';
 
   @override
   String get playerDrmWidevine =>
@@ -1577,13 +1577,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get playerWaitingForNetwork => 'नेटवर्क की प्रतीक्षा हो रही है…';
 
   @override
-  String get playerSpeedNormal => 'Normal';
+  String get playerSpeedNormal => 'सामान्य';
 
   @override
   String get torrentStats => 'Torrent stats';
 
   @override
-  String get original => 'Original';
+  String get original => 'मूल';
 
   @override
   String playerCouldNotReadTracks(String error) {
@@ -1644,7 +1644,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'कोई उपशीर्षक नहीं मिला। कोई और शीर्षक या भाषा आज़माएँ।';
 
   @override
-  String get seedsPeers => 'Seeds / Peers';
+  String get seedsPeers => 'सीड्स / पीयर्स';
 
   @override
   String get subtitleAppearanceNote =>
@@ -1947,7 +1947,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get playerSourceNotVideo => 'वीडियो नहीं';
 
   @override
-  String get nuvioPlugins => 'Nuvio plugins';
+  String get nuvioPlugins => 'नुवियो प्लगइन';
 
   @override
   String get nuvioSearchForStreams => 'Search for streams';

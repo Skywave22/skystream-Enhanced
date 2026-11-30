@@ -661,5 +661,17 @@
   "devQoeLog": "QoE ಲಾಗ್",
   "devQoeLogSubtitle": "ಪ್ಲೇಬ್ಯಾಕ್ ಸಮಯಗಳನ್ನು ಆ್ಯಪ್ ಲಾಗ್‌ಗೆ ಬರೆಯುತ್ತದೆ",
   "playerGoLive": "ಲೈವ್‌ಗೆ ಹೋಗಿ",
-  "playerBehindLive": "ಲೈವ್‌ಗಿಂತ {time} ಹಿಂದೆ"
+  "playerBehindLive": "ಲೈವ್‌ಗಿಂತ {time} ಹಿಂದೆ",
+  "decrease": "ಕಡಿಮೆ ಮಾಡಿ",
+  "increase": "ಹೆಚ್ಚಿಸಿ",
+  "original": "ಮೂಲ",
+  "previous": "ಹಿಂದಿನ",
+  "recentSearches": "ಇತ್ತೀಚಿನ ಹುಡುಕಾಟಗಳು",
+  "nuvioPlugins": "ನುವಿಯೋ ಪ್ಲಗಿನ್‌ಗಳು",
+  "playerNoProviderSelected": "ಯಾವುದೇ ಪ್ರೊವೈಡರ್ ಆಯ್ಕೆ ಮಾಡಲಾಗಿಲ್ಲ.",
+  "playerNoStreamsFound": "ಯಾವುದೇ ಸ್ಟ್ರೀಮ್ ಸಿಗಲಿಲ್ಲ.",
+  "playerNothingToPlay": "ಪ್ಲೇ ಮಾಡಲು ಏನೂ ಇಲ್ಲ.",
+  "playerSpeedNormal": "ಸಾಮಾನ್ಯ",
+  "playerResolutionCancelled": "ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.",
+  "seedsPeers": "ಸೀಡ್ಸ್ / ಪೀಯರ್ಸ್"
 }

@@ -149,6 +149,9 @@ class AnPluginInfo {
     if (url is! String || url.isEmpty) throw const FormatException('A plugin needs its address');
     final name = _anText(json['name']);
     final internalName = _anText(json['internalName']) ?? name ?? _anFileName(url);
+    // Neither a name nor a file to take one from: the entry does not read,
+    // and is left out of its repository rather than listed as an empty plugin.
+    if (internalName.isEmpty) throw const FormatException('A plugin needs a name or a file');
     return AnPluginInfo(
       internalName: internalName,
       name: name ?? internalName,
@@ -237,6 +240,16 @@ class AnInstalledPlugin {
     loadError: loadError,
     loadErrorVersion: loadErrorVersion,
     hasSettings: value,
+  );
+
+  /// What the engine said it registers, when a load has listed them.
+  AnInstalledPlugin withProviders(List<AnProviderInfo> value) => AnInstalledPlugin(
+    info: info,
+    filePath: filePath,
+    providers: value,
+    loadError: loadError,
+    loadErrorVersion: loadErrorVersion,
+    hasSettings: hasSettings,
   );
 
   /// Its file, relative to [root] (Aniyomi's folder).
