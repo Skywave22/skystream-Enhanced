@@ -253,7 +253,7 @@ class AniyomiRepository {
         String? description;
         if (sources is List && sources.isNotEmpty) {
           final names = sources
-              .whereType<Map>()
+              .whereType<Map<Object?, Object?>>()
               .map((s) => s['name'])
               .whereType<String>()
               .toList();

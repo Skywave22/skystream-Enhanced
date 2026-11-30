@@ -70,9 +70,9 @@ class AndroidAniyomiEngineHost implements AniyomiEngineHost {
   @override
   Future<List<Map<String, dynamic>>> listProviders(String jarUrl) async {
     try {
-      final result = await _channel.invokeMethod<List>('listProviders', {'jarUrl': jarUrl});
+      final result = await _channel.invokeMethod<List<Object?>>('listProviders', {'jarUrl': jarUrl});
       return (result ?? const [])
-          .whereType<Map>()
+          .whereType<Map<Object?, Object?>>()
           .map((e) => Map<String, dynamic>.from(e.cast<Object?, Object?>()))
           .toList();
     } on PlatformException catch (e) {
@@ -100,7 +100,7 @@ class AndroidAniyomiEngineHost implements AniyomiEngineHost {
     Object? value,
   ]) async {
     try {
-      final result = await _channel.invokeMethod<Map>('uiAction', {
+      final result = await _channel.invokeMethod<Map<Object?, Object?>>('uiAction', {
         'session': session,
         'node': node,
         'action': action,

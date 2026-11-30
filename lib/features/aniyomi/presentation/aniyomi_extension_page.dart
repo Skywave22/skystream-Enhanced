@@ -29,6 +29,7 @@ class _AniyomiExtensionPageState extends ConsumerState<AniyomiExtensionPage> {
       title: 'Add Aniyomi Repository',
       message: 'Enter an Aniyomi repository index URL (index.min.json).',
       hintText: 'https://raw.githubusercontent.com/.../index.min.json',
+      confirmLabel: 'Add',
       keyboardType: TextInputType.url,
     );
     if (url == null || url.trim().isEmpty || !mounted) return;
