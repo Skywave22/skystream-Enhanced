@@ -365,9 +365,13 @@ class AniyomiRepository {
       channelId = await _host.loadJar(plugin.info.url);
     } on Exception catch (error) {
       // The channel's own words are for the log; the person picking this
-      // provider on Home gets one line that says what is wrong.
+      // provider on Home gets one line that says what is wrong — with the
+      // cause appended, so a screenshot of Error Details is enough to tell
+      // a missing engine from a failing one.
       talker.warning('[Aniyomi] ${plugin.info.name} failed to load: $error');
-      throw Exception('Aniyomi engine unavailable: ${plugin.info.name} could not be loaded.');
+      throw Exception(
+        'Aniyomi engine unavailable: ${plugin.info.name} could not be loaded. ($error)',
+      );
     }
     _channels[name] = channelId;
     loadedJars.putIfAbsent(
