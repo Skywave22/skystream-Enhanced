@@ -299,6 +299,18 @@ class AniyomiRepository {
     throw const FormatException('Unsupported repository JSON format');
   }
 
+  static String? _rawGithubToJsDelivr(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.host != 'raw.githubusercontent.com') return null;
+    final parts = uri.pathSegments;
+    if (parts.length < 4) return null;
+    final owner = parts[0];
+    final repo = parts[1];
+    final branch = parts[2];
+    final rest = parts.sublist(3).join('/');
+    return 'https://cdn.jsdelivr.net/gh/$owner/$repo@$branch/$rest';
+  }
+
   /// Downloads [plugin]'s `.apk`/`.jar` over HTTP and marks it installed.
   Future<void> installPluginFromUrl(AnPluginInfo plugin) async {
     final dio = Dio(
