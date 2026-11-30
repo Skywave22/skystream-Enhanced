@@ -16,7 +16,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:html_unescape/html_unescape.dart';
 
@@ -93,8 +92,6 @@ class AniyomiRepository {
   final Ref _ref;
   final AniyomiEngineHost _host;
 
-  StreamSubscription<Map<String, dynamic>>? _events;
-
   /// Every repository the person added, in the order added.
   final List<AnRepository> repositories = [];
 
@@ -118,7 +115,7 @@ class AniyomiRepository {
 
   void start() {
     _ref.read(extensionManagerProvider.notifier).expectExternalSource(_aniyomiSource);
-    _events = _host.events.listen(_onEvent);
+    _host.events.listen(_onEvent);
   }
 
   /// Sets what is installed on this device: repositories' plugin lists and each `.jar`
@@ -181,7 +178,7 @@ class AniyomiRepository {
     for (final repository in repositories) {
       try {
         final manifest = await _host.listProviders(repository.url);
-        _pluginLists[repository.url] = repository.plugins;
+        _pluginLists[repository.url] = manifest;
       } catch (e) {
         repository.withError('$e');
       }
@@ -199,7 +196,7 @@ class AniyomiRepository {
       'jarUrl': plugin.url,
     });
     final file = '${folder.folder}/${plugin.internalName}.jar';
-    final got = await folder.readFile(file);
+    await folder.readFile(file);
     installed[plugin.internalName] = AnInstalledPlugin(
       info: plugin,
       filePath: file,
@@ -245,7 +242,7 @@ class AniyomiRepository {
   }
 
   void _onDownloadEvent(Map<String, dynamic> event) {
-    final id = event['id'] as int;
+    final id = event['id'] as int?;
     if (id == null) return;
     switch (event['event']) {
       case 'downloadProgress':
@@ -679,7 +676,7 @@ class AniyomiProvider extends SkyStreamProvider {
     for (final sub in raw) {
       final address = sub['url'];
       if (address is! String || address.isEmpty) continue;
-      var url = address;
+      final url = address;
       final headers = (sub['headers'] as Map?)?.map((k, v) => MapEntry('$k', '$v'));
       if (headers != null && headers.isNotEmpty) {
         // Subtitles with headers go through the local proxy, same as CloudStream.

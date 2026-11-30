@@ -9,7 +9,6 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/aniyomi/aniyomi_models.dart';
 import '../../../core/aniyomi/aniyomi_repository.dart';
 
 /// The Aniyomi extension page: repositories on the left, plugins on the right.
@@ -118,7 +117,7 @@ class AniyomiExtensionPage extends ConsumerWidget {
 
 void _addRepositoryDialog(BuildContext context, WidgetRef ref) {
   final controller = TextEditingController();
-  showDialog(
+  showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: const Text('Add Aniyomi Repository'),
