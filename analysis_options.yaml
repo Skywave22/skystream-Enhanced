@@ -33,6 +33,7 @@ analyzer:
   exclude:
     - "**/*.g.dart"
     - "**/*.freezed.dart"
+    - "lib/l10n/generated/**"
     - "packages/**"
     - build/**
     - android/**
