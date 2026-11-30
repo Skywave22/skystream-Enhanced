@@ -326,7 +326,14 @@ class AniyomiRepository {
     installed[plugin.internalName] = AnInstalledPlugin(
       info: plugin,
       filePath: plugin.url,
-      providers: const [],
+      providers: [
+        AnProviderInfo(
+          name: plugin.name,
+          id: plugin.internalName,
+          lang: plugin.languages.isNotEmpty ? plugin.languages.first : 'en',
+          iconUrl: plugin.iconUrl,
+        ),
+      ],
     );
     publishInstalled();
   }

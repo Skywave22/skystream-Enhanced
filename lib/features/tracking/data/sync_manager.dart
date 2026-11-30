@@ -326,10 +326,10 @@ SyncManager syncManager(Ref ref) {
   ref.onDispose(outbox.dispose);
 
   return SyncManager([
-    ref.watch(simklServiceProvider),
-    ref.watch(traktServiceProvider),
-    ref.watch(aniListServiceProvider),
-    ref.watch(malServiceProvider),
+    ref.read(simklServiceProvider),
+    ref.read(traktServiceProvider),
+    ref.read(aniListServiceProvider),
+    ref.read(malServiceProvider),
   ], outbox: outbox);
 }
 
