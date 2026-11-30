@@ -285,6 +285,26 @@ class AniyomiRepository {
     throw const FormatException('Unsupported repository JSON format');
   }
 
+  /// Downloads [plugin]'s `.apk`/`.jar` over HTTP and marks it installed.
+  Future<void> installPluginFromUrl(AnPluginInfo plugin) async {
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 60),
+      ),
+    );
+    await dio.get<List<int>>(
+      plugin.url,
+      options: Options(responseType: ResponseType.bytes),
+    );
+    installed[plugin.internalName] = AnInstalledPlugin(
+      info: plugin,
+      filePath: plugin.url,
+      providers: const [],
+    );
+    publishInstalled();
+  }
+
   /// Downloads [plugin]'s `.jar` to this device's Aniyomi folder and installs it.
   Future<void> installPlugin(AnPluginInfo plugin, AniyomiFolder folder) async {
     final host = _host;

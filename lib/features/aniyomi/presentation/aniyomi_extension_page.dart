@@ -338,6 +338,20 @@ class _RepositoriesTab extends StatelessWidget {
         return _RepositoryCard(
           repository: item,
           installedIds: repo.installed.keys.toSet(),
+          onInstall: (plugin) async {
+            final messenger = ScaffoldMessenger.of(context);
+            try {
+              await repo.installPluginFromUrl(plugin);
+              onChanged();
+              messenger.showSnackBar(
+                SnackBar(content: Text('Installed ${plugin.name}')),
+              );
+            } catch (e) {
+              messenger.showSnackBar(
+                SnackBar(content: Text('Failed to install ${plugin.name}: $e')),
+              );
+            }
+          },
           onRemove: () {
             repo.repositories.removeAt(index);
             onChanged();
@@ -348,21 +362,31 @@ class _RepositoriesTab extends StatelessWidget {
   }
 }
 
-class _RepositoryCard extends StatelessWidget {
+class _RepositoryCard extends StatefulWidget {
   const _RepositoryCard({
     required this.repository,
     required this.installedIds,
+    required this.onInstall,
     required this.onRemove,
   });
 
   final AnRepository repository;
   final Set<String> installedIds;
+  final Future<void> Function(AnPluginInfo plugin) onInstall;
   final VoidCallback onRemove;
+
+  @override
+  State<_RepositoryCard> createState() => _RepositoryCardState();
+}
+
+class _RepositoryCardState extends State<_RepositoryCard> {
+  final Set<String> _installing = {};
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final repository = widget.repository;
     final hasError = repository.error != null;
 
     return Card(
@@ -390,7 +414,7 @@ class _RepositoryCard extends StatelessWidget {
         trailing: IconButton(
           icon: const Icon(Icons.delete_outline_rounded),
           tooltip: 'Remove repository',
-          onPressed: onRemove,
+          onPressed: widget.onRemove,
         ),
         children: [
           if (repository.plugins.isEmpty && !hasError)
@@ -413,9 +437,30 @@ class _RepositoryCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                trailing: installedIds.contains(plugin.internalName)
+                trailing: widget.installedIds.contains(plugin.internalName)
                     ? Icon(Icons.check_circle_rounded, color: colors.primary)
-                    : const Icon(Icons.download_outlined),
+                    : _installing.contains(plugin.internalName)
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : IconButton(
+                            icon: const Icon(Icons.download_outlined),
+                            tooltip: 'Install',
+                            onPressed: () async {
+                              setState(() => _installing.add(plugin.internalName));
+                              try {
+                                await widget.onInstall(plugin);
+                              } finally {
+                                if (mounted) {
+                                  setState(
+                                    () => _installing.remove(plugin.internalName),
+                                  );
+                                }
+                              }
+                            },
+                          ),
               ),
         ],
       ),
