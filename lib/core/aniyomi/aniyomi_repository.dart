@@ -178,7 +178,9 @@ class AniyomiRepository {
     for (final repository in repositories) {
       try {
         final manifest = await _host.listProviders(repository.url);
-        _pluginLists[repository.url] = manifest;
+        _pluginLists[repository.url] = manifest
+            .map((json) => AnPluginInfo.fromJson(json, repository.url))
+            .toList();
       } catch (e) {
         repository.withError('$e');
       }
