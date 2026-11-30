@@ -217,8 +217,8 @@ class AniyomiRepository {
   void _onEvent(Map<String, dynamic> event) {
     switch (event['event']) {
       case 'jarLoaded':
-        final channelId = event['channelId'];
-        final jarUrl = event['jarUrl'];
+        final channelId = event['channelId'] as int;
+        final jarUrl = event['jarUrl'] as String;
         loadedJars[channelId] = AniyomiLoadedJar(
           channelId: channelId,
           jarUrl: jarUrl,
@@ -245,46 +245,47 @@ class AniyomiRepository {
   }
 
   void _onDownloadEvent(Map<String, dynamic> event) {
-    final id = event['id'];
+    final id = event['id'] as int;
     if (id == null) return;
     switch (event['event']) {
       case 'downloadProgress':
         downloads[id] = AnDownload(
           id: id,
-          jarUrl: event['jarUrl'] ?? '',
-          file: event['file'] ?? '',
-          size: event['size'] ?? 0,
+          jarUrl: event['jarUrl'] as String? ?? '',
+          file: event['file'] as String? ?? '',
+          size: event['size'] as int? ?? 0,
           status: 'downloading',
         );
       case 'downloadFinished':
         downloads[id] = AnDownload(
           id: id,
-          jarUrl: event['jarUrl'] ?? '',
-          file: event['file'] ?? '',
-          size: event['size'] ?? 0,
+          jarUrl: event['jarUrl'] as String? ?? '',
+          file: event['file'] as String? ?? '',
+          size: event['size'] as int? ?? 0,
           status: 'done',
         );
       case 'downloadFailed':
         downloads[id] = AnDownload(
           id: id,
-          jarUrl: event['jarUrl'] ?? '',
-          file: event['file'] ?? '',
-          size: event['size'] ?? 0,
+          jarUrl: event['jarUrl'] as String? ?? '',
+          file: event['file'] as String? ?? '',
+          size: event['size'] as int? ?? 0,
           status: 'failed',
         );
-        loadError = event['error'];
+        loadError = event['error'] as String?;
     }
   }
 
   void _onUiEvent(Map<String, dynamic> event) {
     switch (event['event']) {
       case 'uiOpened':
-        sessions[event['session']] = {
-          'jarUrl': event['jarUrl'],
-          'provider': event['provider'],
+        final session = event['session'] as int;
+        sessions[session] = {
+          'jarUrl': event['jarUrl'] as String?,
+          'provider': event['provider'] as String?,
         };
       case 'uiClosed':
-        sessions.remove(event['session']);
+        sessions.remove(event['session'] as int);
       case 'restartRequested':
         break;
     }
