@@ -216,12 +216,26 @@ class AniyomiRepository {
       BaseOptions(
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 20),
+        headers: const {
+          'User-Agent': 'SkyStream/1.0',
+          'Accept': 'application/json, text/plain, */*',
+        },
       ),
     );
-    final response = await dio.get<String>(
-      repoUrl,
-      options: Options(responseType: ResponseType.plain),
-    );
+    Response<String> response;
+    try {
+      response = await dio.get<String>(
+        repoUrl,
+        options: Options(responseType: ResponseType.plain),
+      );
+    } on DioException {
+      final mirror = _rawGithubToJsDelivr(repoUrl);
+      if (mirror == null) rethrow;
+      response = await dio.get<String>(
+        mirror,
+        options: Options(responseType: ResponseType.plain),
+      );
+    }
     final raw = response.data;
     if (raw == null || raw.isEmpty) {
       throw const FormatException('Empty repository response');
