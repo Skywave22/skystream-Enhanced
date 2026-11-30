@@ -162,19 +162,26 @@ class AniyomiRepository {
 
   /// Adds [url] as a repository, checks its manifest and lists its plugins.
   Future<void> addRepository(String url) async {
-    final host = _host;
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return;
+    // Remove any existing entry for this URL so re-adding refreshes it instead of duplicating.
+    repositories.removeWhere((r) => r.url == trimmed);
     try {
-      final manifest = await host.listProviders(url);
-      final repository = AnRepository.fromJson({
-        'url': url,
-        'plugins': manifest,
-      });
+      final plugins = await _fetchIndexPlugins(trimmed);
+      final uri = Uri.tryParse(trimmed);
+      final host = uri?.host ?? '';
+      final repoName = host.isNotEmpty ? host : trimmed;
+      final repository = AnRepository(
+        url: trimmed,
+        name: repoName,
+        plugins: plugins,
+      );
       repositories.add(repository);
-      _pluginLists[url] = repository.plugins;
+      _pluginLists[trimmed] = plugins;
     } catch (e) {
       final repository = AnRepository(
-        url: url,
-        name: url,
+        url: trimmed,
+        name: trimmed,
         error: '$e',
       );
       repositories.add(repository);
@@ -184,17 +191,98 @@ class AniyomiRepository {
 
   /// Re-checks every added repository for new plugin lists.
   Future<void> fetchRepositories() async {
-    for (final repository in repositories) {
+    for (var i = 0; i < repositories.length; i++) {
+      final repository = repositories[i];
       try {
-        final manifest = await _host.listProviders(repository.url);
-        _pluginLists[repository.url] = manifest
-            .map((json) => AnPluginInfo.fromJson(json, repository.url))
-            .toList();
+        final plugins = await _fetchIndexPlugins(repository.url);
+        _pluginLists[repository.url] = plugins;
+        repositories[i] = AnRepository(
+          url: repository.url,
+          name: repository.name,
+          description: repository.description,
+          iconUrl: repository.iconUrl,
+          plugins: plugins,
+        );
       } catch (e) {
-        repository.withError('$e');
+        repositories[i] = repository.withError('$e');
       }
     }
     publishInstalled();
+  }
+
+  /// Fetches an Aniyomi `index.min.json` / `index.json` over HTTP and parses its plugins.
+  Future<List<AnPluginInfo>> _fetchIndexPlugins(String repoUrl) async {
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 20),
+      ),
+    );
+    final response = await dio.get<String>(
+      repoUrl,
+      options: Options(responseType: ResponseType.plain),
+    );
+    final raw = response.data;
+    if (raw == null || raw.isEmpty) {
+      throw const FormatException('Empty repository response');
+    }
+    final decoded = jsonDecode(raw);
+    final baseUri = Uri.parse(repoUrl);
+
+    if (decoded is List) {
+      final out = <AnPluginInfo>[];
+      for (final entry in decoded) {
+        if (entry is! Map) continue;
+        final pkg = entry['pkg'] as String? ?? '';
+        final rawName = entry['name'] as String? ?? pkg;
+        final name = rawName.startsWith('Aniyomi: ')
+            ? rawName.substring('Aniyomi: '.length)
+            : rawName;
+        final apk = entry['apk'] as String? ?? '';
+        if (pkg.isEmpty && name.isEmpty) continue;
+        final pluginUrl = apk.isNotEmpty
+            ? baseUri.resolve('apk/$apk').toString()
+            : repoUrl;
+        final iconUrl = pkg.isNotEmpty
+            ? baseUri.resolve('icon/$pkg.png').toString()
+            : null;
+        final lang = entry['lang'] as String?;
+        final code = entry['code'];
+        final version = code is num ? code.toInt() : 0;
+        final sources = entry['sources'];
+        String? description;
+        if (sources is List && sources.isNotEmpty) {
+          final names = sources
+              .whereType<Map>()
+              .map((s) => s['name'])
+              .whereType<String>()
+              .toList();
+          if (names.isNotEmpty) {
+            description = names.join(', ');
+          }
+        }
+        out.add(
+          AnPluginInfo(
+            internalName: pkg.isNotEmpty ? pkg : name,
+            name: name,
+            url: pluginUrl,
+            repositoryUrl: repoUrl,
+            version: version,
+            languages: lang != null && lang.isNotEmpty ? [lang] : const [],
+            iconUrl: iconUrl,
+            description: description,
+          ),
+        );
+      }
+      return out;
+    }
+
+    if (decoded is Map<String, dynamic>) {
+      final repo = AnRepository.fromJson({'url': repoUrl, ...decoded});
+      return repo.plugins;
+    }
+
+    throw const FormatException('Unsupported repository JSON format');
   }
 
   /// Downloads [plugin]'s `.jar` to this device's Aniyomi folder and installs it.
