@@ -617,7 +617,10 @@ object AniyomiCore {
         }
 
         override fun loadClass(name: String, resolve: Boolean): Class<*> {
-            synchronized(getClassLoadingLock(name)) {
+            // Android's public SDK stubs omit getClassLoadingLock, so the
+            // loader itself is the monitor; loads through one loader are
+            // rare enough that the coarser lock costs nothing.
+            synchronized(this) {
                 findLoadedClass(name)?.let { return it }
                 // Framework and boot types are the host's, always: an APK that
                 // shaded a copy of androidx would otherwise shadow the real one.
