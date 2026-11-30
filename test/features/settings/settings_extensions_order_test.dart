@@ -109,6 +109,7 @@ void main() {
     expect(tiles.map((t) => t.title), [
       'SkyStream Providers',
       'CloudStream Extensions',
+      'Aniyomi Extensions',
       'Nuvio Plugins',
       'Stremio Add-ons',
     ]);

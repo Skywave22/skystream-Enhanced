@@ -1023,7 +1023,13 @@ class StorageService {
   /// Returns an empty map for null, empty, or invalid input.
   static Map<String, String> parseProviderAliases(String? raw) {
     if (raw == null || raw.isEmpty) return const {};
-    final decoded = jsonDecode(raw);
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } on FormatException {
+      // A corrupt preference must not take the settings screen down with it.
+      return const {};
+    }
     if (decoded is! Map) return const {};
     return {
       for (final entry in decoded.entries)
