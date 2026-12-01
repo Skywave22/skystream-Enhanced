@@ -548,8 +548,15 @@ object AniyomiCore {
 
     private fun fetchPackage(context: Context, jarUrl: String): File {
         val file = packageFile(context, jarUrl)
-        if (file.isFile && file.length() > 0) return file
-        downloadTo(jarUrl, file)
+        if (!(file.isFile && file.length() > 0)) {
+            downloadTo(jarUrl, file)
+        }
+        // ART refuses to open a dex file the app is allowed to write
+        // ("Writable dex file ... is not allowed", Android 10+). Aniyomi's
+        // loader marks its copies read-only for exactly this reason.
+        if (file.canWrite() && !file.setReadOnly()) {
+            throw IOException("cannot mark ${file.name} read-only for the dex loader")
+        }
         return file
     }
 
