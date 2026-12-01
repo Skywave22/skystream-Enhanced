@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.network
 
-import okhttp3.Call
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -47,55 +46,10 @@ fun OkHttpClient.get(url: String): Response {
     return newCall(request).execute()
 }
 
-/** rx bridge: emits the successful response, errors on a non-2xx. */
-fun Call.asObservable(): Observable<Response> = Observable.create { subscriber ->
-    val callback = object : okhttp3.Callback {
-        override fun onFailure(call: Call, e: java.io.IOException) {
-            if (!subscriber.isUnsubscribed) subscriber.onError(e)
-        }
-
-        override fun onResponse(call: Call, response: Response) {
-            if (!subscriber.isUnsubscribed) {
-                subscriber.onNext(response)
-                subscriber.onCompleted()
-            }
-        }
-    }
-    enqueue(callback)
-    subscriber.add(rx.subscriptions.Subscriptions.create { cancel() })
-}
-
-/** rx bridge used by every `fetch*` method: success response or error. */
-fun Call.asObservableSuccess(): Observable<Response> = asObservable().map { response ->
-    if (!response.isSuccessful) response.close().let {
-        throw eu.kanade.tachiyomi.network.HttpException(response)
-    }
-    response
-}
-
-/** suspend bridge used by the hoster/video chain. */
-suspend fun Call.awaitSuccess(): Response = suspendCancellableCoroutine { continuation ->
-    val callback = object : okhttp3.Callback {
-        override fun onFailure(call: Call, e: java.io.IOException) {
-            if (continuation.isActive) continuation.resumeWithException(e)
-        }
-
-        override fun onResponse(call: Call, response: Response) {
-            if (!continuation.isActive) {
-                response.close()
-                return
-            }
-            if (!response.isSuccessful) {
-                response.close()
-                continuation.resumeWithException(eu.kanade.tachiyomi.network.HttpException(response))
-            } else {
-                continuation.resume(response)
-            }
-        }
-    }
-    enqueue(callback)
-    continuation.invokeOnCancellation { cancel() }
-}
+// rx/await bridges (`asObservable`, `asObservableSuccess`, `awaitSuccess`)
+// live in OkHttpExtensions.kt: extension APKs link against the
+// `OkHttpExtensionsKt` facade by name, and duplicates here made every
+// call site an overload-resolution ambiguity.
 
 /** Mirrors Aniyomi's exception for non-2xx responses, carrying the code. */
 class HttpException(val response: Response) : Exception(
