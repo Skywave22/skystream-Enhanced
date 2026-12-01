@@ -562,6 +562,7 @@
   "cloudStream": "CloudStream",
   "searchNuvioSeriesFailed": "ಈ ಸರಣಿಯ ಸಂಚಿಕೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
   "searchTagSkyStream": "SkyStream",
+  "searchTagAniyomi": "Aniyomi",
   "searchTagStremio": "Stremio",
   "searchTagNuvio": "Nuvio",
   "cloudStreamExtensions": "CloudStream ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳು",

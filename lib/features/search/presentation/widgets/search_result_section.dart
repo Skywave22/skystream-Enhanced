@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skystream/core/utils/responsive_breakpoints.dart';
 
+import 'package:skystream/core/aniyomi/aniyomi_repository.dart';
 import 'package:skystream/core/extensions/extension_manager.dart';
 import 'package:skystream/core/domain/entity/multimedia_item.dart';
 import 'package:skystream/core/router/app_router.dart';
@@ -43,6 +44,8 @@ class SearchResultSection extends ConsumerStatefulWidget {
            kind ??
            (CloudStreamBadge.isCloudStream(providerId)
                ? SearchSourceKind.cloudstream
+               : AniyomiProvider.isAniyomiId(providerId)
+               ? SearchSourceKind.aniyomi
                : SearchSourceKind.skystream);
 
   @override

@@ -562,6 +562,7 @@
   "cloudStream": "CloudStream",
   "searchNuvioSeriesFailed": "इस सीरीज के एपिसोड लोड नहीं हो सके",
   "searchTagSkyStream": "SkyStream",
+  "searchTagAniyomi": "Aniyomi",
   "searchTagStremio": "Stremio",
   "searchTagNuvio": "Nuvio",
   "cloudStreamExtensions": "CloudStream एक्सटेंशन",

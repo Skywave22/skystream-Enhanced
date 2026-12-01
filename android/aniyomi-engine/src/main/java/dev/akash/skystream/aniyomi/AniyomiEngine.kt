@@ -423,8 +423,24 @@ object AniyomiCore {
         mapOf(
             "name" to name,
             "items" to emptyList<Any>(),
-            "error" to (error.message ?: error.javaClass.simpleName),
+            // NCDFE-style messages name the class, not the missing type
+            // underneath; carry two cause levels so the overlay is actionable.
+            "error" to describeError(error),
         )
+    }
+
+    private fun describeError(error: Throwable): String {
+        val parts = mutableListOf<String>()
+        var current: Throwable? = error
+        var depth = 0
+        while (current != null && depth < 3) {
+            val text = current.message?.takeIf { it.isNotBlank() }
+                ?: current.javaClass.simpleName
+            if (parts.isEmpty() || parts.last() != text) parts += text
+            current = current.cause?.takeIf { it !== current }
+            depth++
+        }
+        return parts.joinToString(" <- ")
     }
 
     private fun detailsResponse(source: AnimeSource, url: String): Map<String, Any?> {
@@ -462,9 +478,20 @@ object AniyomiCore {
     private fun streamsResponse(source: AnimeSource, dataUrl: String): Map<String, Any?> {
         if (dataUrl.isEmpty()) throw IllegalArgumentException("loadStreams needs a url")
         val episode = SEpisode.create().also { it.url = dataUrl }
-        val videos = fetchVideos(source, episode)
+        val failure = StringBuilder()
+        val videos = fetchVideos(source, episode, failure)
         if (videos.isEmpty()) {
-            throw IllegalStateException("${source.name} returned no streams for this episode")
+            // Carry the chain's own failures into the message: "no streams" with
+            // no cause sent the viewer hunting through logs for a 403 or an
+            // UnsupportedOperation underneath.
+            val cause = failure.toString().trim().trimEnd(';')
+            throw IllegalStateException(
+                buildString {
+                    append(source.name)
+                    append(" returned no streams for this episode")
+                    if (cause.isNotEmpty()) append(" (").append(cause).append(')')
+                },
+            )
         }
         return mapOf(
             "links" to videos.mapNotNull { it.toLinkMap() },
@@ -482,7 +509,11 @@ object AniyomiCore {
      * still serves. Both are allowed to fail: whichever the extension
      * actually overrides is the one that answers.
      */
-    private fun fetchVideos(source: AnimeSource, episode: SEpisode): List<Video> {
+    private fun fetchVideos(
+        source: AnimeSource,
+        episode: SEpisode,
+        failure: StringBuilder = StringBuilder(),
+    ): List<Video> {
         val fromHosters = try {
             val hosters = runBlockingCompat { source.getHosterList(episode) }
             hosters.flatMap { hoster ->
@@ -490,6 +521,7 @@ object AniyomiCore {
             }
         } catch (error: Throwable) {
             Log.d(TAG, "hoster chain unavailable for ${source.name}: $error")
+            failure.append("hoster: ").append(error.message ?: error.javaClass.simpleName).append("; ")
             emptyList()
         }
         if (fromHosters.isNotEmpty()) return fromHosters
@@ -497,6 +529,7 @@ object AniyomiCore {
             runBlockingCompat { source.getVideoList(episode) }
         } catch (error: Throwable) {
             Log.w(TAG, "video list failed for ${source.name}", error)
+            failure.append("videoList: ").append(error.message ?: error.javaClass.simpleName)
             emptyList()
         }
     }

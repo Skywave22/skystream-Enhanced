@@ -1520,6 +1520,10 @@
   "@searchTagSkyStream": {
     "description": "Search: tag on a section of SkyStream extensions' results; the app's name, never translated."
   },
+  "searchTagAniyomi": "Aniyomi",
+  "@searchTagAniyomi": {
+    "description": "Search: tag on a section of Aniyomi extension results; the extension system's name, never translated."
+  },
   "searchTagStremio": "Stremio",
   "@searchTagStremio": {
     "description": "Search: tag on a section of a Stremio add-on's results; a proper noun, never translated."

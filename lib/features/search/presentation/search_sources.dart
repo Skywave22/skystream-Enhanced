@@ -18,7 +18,7 @@ import '../../details/presentation/widgets/episode_picker_sheet.dart';
 import '../../sources/presentation/plugin_sources_sheet.dart';
 
 /// The system a search section comes from, which its tag names.
-enum SearchSourceKind { skystream, cloudstream, stremio, nuvio }
+enum SearchSourceKind { skystream, cloudstream, stremio, nuvio, aniyomi }
 
 /// A searcher whose results open in its own system's pages, not SkyStream's
 /// details page.

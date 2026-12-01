@@ -24,6 +24,7 @@ import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/no_scrollbar_behavior.dart';
 import '../../extensions/providers/extensions_controller.dart';
 import '../../../core/extensions/models/extension_plugin.dart';
+import '../../../core/aniyomi/aniyomi_repository.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 
@@ -998,11 +999,29 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                           final cloudStream = p is CloudStreamProvider ? p : null;
                           // A CloudStream extension can register several providers (one
                           // plugin, "Netflix" and "Prime Video"): then name the extension too.
+                          // Aniyomi jars register one provider per source the same
+                          // way, so their rows carry the extension's name as well.
+                          final isAniyomi = AniyomiProvider.isAniyomiId(
+                            p.packageName,
+                          );
                           final isSubprovider = p.packageName.contains('::') ||
+                              isAniyomi ||
                               (cloudStream != null && cloudStream.plugin.providers.length > 1);
                           String pluginTag = '';
                           if (cloudStream != null) {
                             pluginTag = cloudStream.pluginName;
+                          } else if (isAniyomi) {
+                            final internalName = p.packageName.substring(
+                              AniyomiProvider.idPrefix.length,
+                              p.packageName.indexOf(
+                                '/',
+                                AniyomiProvider.idPrefix.length,
+                              ),
+                            );
+                            final anPlugin = ref
+                                .read(aniyomiRepositoryProvider)
+                                .installed[internalName];
+                            pluginTag = anPlugin?.info.name ?? internalName;
                           } else if (isSubprovider) {
                             final parentPackageName = p.packageName.substring(
                               0,

@@ -29,6 +29,12 @@ class SearchSourceTag extends StatelessWidget {
         cs.primaryContainer,
         cs.onPrimaryContainer,
       ),
+      SearchSourceKind.aniyomi => (
+        Icons.extension_rounded,
+        l10n.searchTagAniyomi,
+        cs.surfaceContainerHighest,
+        cs.onSurfaceVariant,
+      ),
       _ => (
         Icons.extension_rounded,
         l10n.searchTagSkyStream,
