@@ -58,7 +58,10 @@ open class InjektScope(val registrar: InjektRegistrar) : InjektRegistrar by regi
     }
 }
 
-abstract class LocalScoped(protected val localScope: InjektScope) {
+// Public (upstream: protected): Kotlin forbids a public-API inline
+// function from touching a protected member, and these inject* helpers
+// are inline+reified.
+abstract class LocalScoped(val localScope: InjektScope) {
     inline fun <reified T: Any> injectLazy(): Lazy<T> {
         return localScope.injectLazy()
     }
