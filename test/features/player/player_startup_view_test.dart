@@ -109,7 +109,7 @@ void main() {
     expect(find.text('Select a link to play it'), findsNothing);
   });
 
-  testWidgets('a detail line sits under the status, on one line', (
+  testWidgets('a detail line sits under the status, with room to say it all', (
     tester,
   ) async {
     await pump(
@@ -123,7 +123,9 @@ void main() {
     final detail = find.text('12/80 peers · 1.4 MB/s · 24 MB loaded');
     expect(detail, findsOneWidget);
     expect(tester.getTopLeft(detail).dy, greaterThan(status.dy));
-    expect(tester.widget<Text>(detail).maxLines, 1);
+    // The detail is the failure text viewers screenshot back to us: it must
+    // have lines to grow into rather than ellipsising mid-exception.
+    expect(tester.widget<Text>(detail).maxLines, greaterThan(1));
   });
 
   testWidgets('selecting a row plays that row', (tester) async {
