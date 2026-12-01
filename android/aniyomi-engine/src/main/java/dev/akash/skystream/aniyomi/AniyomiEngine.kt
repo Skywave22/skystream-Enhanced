@@ -249,6 +249,16 @@ object AniyomiCore {
             val fallback = PathClassLoaderHolder(fileOf(loader), null, appContext!!.classLoader)
             try {
                 Class.forName(className, false, fallback).getDeclaredConstructor().newInstance()
+            } catch (second: LinkageError) {
+                // Keep the child-first cause: on a minified host the
+                // parent-first retry can fail differently (R8 short names
+                // collide with the host's), and only the first error
+                // explains the root cause.
+                throw IllegalStateException(
+                    "$className failed child-first and parent-first: " +
+                        "child-first=$first; parent-first=$second",
+                    second,
+                )
             } finally {
                 fallback.close()
             }
@@ -614,15 +624,11 @@ object AniyomiCore {
      * host. Mirrors Aniyomi's ChildFirstPathClassLoader.
      */
     private class ChildFirstClassLoader(
-        override val dexPath: String,
+        private val apkDexPath: String,
         librarySearchPath: String?,
         private val host: ClassLoader,
-    ) : ClassLoader(host), DexHolder {
-        // A subclass so the protected BaseDexClassLoader.findClass — the raw
-        // dex lookup with no parent delegation — is reachable from here.
-        private val dex = object : dalvik.system.PathClassLoader(dexPath, librarySearchPath, host) {
-            fun raw(name: String): Class<*> = findClass(name)
-        }
+    ) : dalvik.system.PathClassLoader(apkDexPath, librarySearchPath, host), DexHolder {
+        override val dexPath: String get() = apkDexPath
 
         override fun loadClass(name: String, resolve: Boolean): Class<*> {
             // Android's public SDK stubs omit getClassLoadingLock, so the
@@ -650,7 +656,20 @@ object AniyomiCore {
                     return host.loadClass(name)
                 }
                 val local = try {
-                    dex.raw(name)
+                    // The inherited BaseDexClassLoader.findClass is the raw
+                    // dex lookup with no parent delegation, and it DEFINES
+                    // the class with THIS loader as the defining loader.
+                    // That matters: verification resolves a class's
+                    // superclass and interfaces through its defining loader,
+                    // so they must come back through this child-first
+                    // loadClass. The previous design defined classes via an
+                    // inner PathClassLoader, making that inner — a plain
+                    // parent-first loader — the definer; the extension's
+                    // R8-short superclass chain (a1 → s → t) was then
+                    // resolved against the host, hit the host's own final
+                    // `a1`, and failed with "Superclass a1 … is declared
+                    // final" before anything could load.
+                    findClass(name)
                 } catch (_: ClassNotFoundException) {
                     null
                 }
@@ -662,10 +681,9 @@ object AniyomiCore {
             }
         }
 
-        override fun findClass(name: String): Class<*> = dex.raw(name)
-
         override fun close() {
-            (dex as? java.io.Closeable)?.close()
+            // PathClassLoader has no close() before API 26's DexClassLoader;
+            // the loader is dropped with its jar either way.
         }
     }
 
