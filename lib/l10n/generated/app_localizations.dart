@@ -3654,6 +3654,12 @@ abstract class AppLocalizations {
   /// **'SkyStream'**
   String get searchTagSkyStream;
 
+  /// Search: tag on a section of Aniyomi extension results; the extension system's name, never translated.
+  ///
+  /// In en, this message translates to:
+  /// **'Aniyomi'**
+  String get searchTagAniyomi;
+
   /// Search: tag on a section of a Stremio add-on's results; a proper noun, never translated.
   ///
   /// In en, this message translates to:

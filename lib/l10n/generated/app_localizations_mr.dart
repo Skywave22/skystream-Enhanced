@@ -2011,6 +2011,9 @@ class AppLocalizationsMr extends AppLocalizations {
   String get searchTagSkyStream => 'SkyStream';
 
   @override
+  String get searchTagAniyomi => 'Aniyomi';
+
+  @override
   String get searchTagStremio => 'Stremio';
 
   @override
