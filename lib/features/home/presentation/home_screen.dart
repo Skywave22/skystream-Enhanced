@@ -905,6 +905,13 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                       : providers
                             .where((p) => p.supportedTypes.contains(filter))
                             .toList();
+                  // Several sources can share one display name (a language
+                  // each, from a single Aniyomi jar); those rows show their
+                  // language so they can be told apart.
+                  final nameCounts = <String, int>{};
+                  for (final p in filteredProviders) {
+                    nameCounts[p.name] = (nameCounts[p.name] ?? 0) + 1;
+                  }
 
                   // Auto-scroll to selected provider on initial show
                   int targetIndex = -1;
@@ -1019,7 +1026,10 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                                   children: [
                                     Flexible(
                                       child: Text(
-                                        p.name,
+                                        (nameCounts[p.name] ?? 0) > 1 &&
+                                                p.languages.isNotEmpty
+                                            ? '${p.name} (${p.languages.join(', ')})'
+                                            : p.name,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),

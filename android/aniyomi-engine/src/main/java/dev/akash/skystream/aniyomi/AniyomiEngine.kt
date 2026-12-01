@@ -1,5 +1,6 @@
 package dev.akash.skystream.aniyomi
 
+import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -13,8 +14,10 @@ import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.network.NetworkHelper
 import java.io.File
 import java.io.IOException
+import java.lang.reflect.InvocationTargetException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -22,6 +25,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.addSingleton
+import uy.kohesive.injekt.api.hasFactory
 
 /**
  * The in-process JVM engine behind `dev.akash.skystream/aniyomi`.
@@ -171,6 +177,16 @@ object AniyomiCore {
             }
 
             val loader = ChildFirstClassLoader(file.absolutePath, null, context.classLoader)
+            // Multisrc themes (AnimeStream and friends) build their
+            // SharedPreferences in the constructor via Injekt.get<Application>();
+            // extensions-lib compiles that against the app's Injekt graph, so
+            // the host must provide the same singletons Aniyomi registers.
+            if (!Injekt.hasFactory<Application>()) {
+                Injekt.addSingleton<Application>(context.applicationContext as Application)
+            }
+            if (!Injekt.hasFactory<NetworkHelper>()) {
+                Injekt.addSingleton<NetworkHelper>(NetworkHelper())
+            }
             val sources = sourceClasses.flatMap { className -> instantiate(className, loader) }
                 .filterIsInstance<AnimeSource>()
             if (sources.isEmpty()) {
@@ -243,21 +259,41 @@ object AniyomiCore {
     private fun instantiate(className: String, loader: ClassLoader): List<Any> {
         val instance = try {
             Class.forName(className, false, loader).getDeclaredConstructor().newInstance()
-        } catch (first: LinkageError) {
+        } catch (first: Throwable) {
+            // Reflection wraps whatever the constructor threw, so the raw
+            // error reads only "InvocationTargetException"; unwrap so Error
+            // Details shows the real cause (a missing class, a failed check…).
+            val cause = when (first) {
+                is InvocationTargetException -> first.cause ?: first
+                is ExceptionInInitializerError -> first.cause ?: first
+                else -> first
+            }
+            if (cause is ClassNotFoundException) throw cause
+            if (cause !is LinkageError && cause !is RuntimeException && cause !is Exception) {
+                throw first // an Error we shouldn't reinterpret (OOM…): keep it
+            }
+            if (cause !is LinkageError) {
+                throw IllegalStateException("$className constructor threw: $cause", cause)
+            }
             // Child-first broke a shared type: parent-first, as Aniyomi does.
-            Log.w(TAG, "child-first load failed for $className, retrying parent-first", first)
+            Log.w(TAG, "child-first load failed for $className, retrying parent-first", cause)
             val fallback = PathClassLoaderHolder(fileOf(loader), null, appContext!!.classLoader)
             try {
                 Class.forName(className, false, fallback).getDeclaredConstructor().newInstance()
-            } catch (second: LinkageError) {
+            } catch (second: Throwable) {
+                val secondCause = when (second) {
+                    is InvocationTargetException -> second.cause ?: second
+                    is ExceptionInInitializerError -> second.cause ?: second
+                    else -> second
+                }
                 // Keep the child-first cause: on a minified host the
                 // parent-first retry can fail differently (R8 short names
                 // collide with the host's), and only the first error
                 // explains the root cause.
                 throw IllegalStateException(
                     "$className failed child-first and parent-first: " +
-                        "child-first=$first; parent-first=$second",
-                    second,
+                        "child-first=$cause; parent-first=$secondCause",
+                    secondCause,
                 )
             } finally {
                 fallback.close()

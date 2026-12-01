@@ -623,7 +623,10 @@ class AniyomiRepository {
   /// really registers: its own name, so it lists as installed and can be run.
   static AnProviderInfo _placeholderProvider(AnPluginInfo plugin) => AnProviderInfo(
     name: plugin.name,
-    lang: plugin.languages.isNotEmpty ? plugin.languages.first : 'en',
+    // No language of its own: the placeholder stands for the whole plugin,
+    // and [AniyomiProvider.packageName] appends the language to keep sources
+    // that share a name apart — a language here would suffix every id.
+    lang: null,
     // Until the engine speaks: claim every category, so the install lists
     // under any Home filter, and offer a home page, so picking it attempts a
     // load and Home reports the engine instead of rendering an empty screen.
@@ -799,7 +802,16 @@ class AniyomiProvider extends SkyStreamProvider {
   final Future<int> Function(AnInstalledPlugin plugin) _ensureLoaded;
 
   @override
-  String get packageName => idFor(plugin.info.internalName, provider.name);
+  // One jar can register several sources under the same display name (a
+  // language each: "AnimeWorld India" × bn/en/hi/…). The id carries the
+  // language so every source is its own provider: a unique radio in the
+  // selector and a restorable active-provider id.
+  String get packageName => idFor(
+    plugin.info.internalName,
+    provider.lang == null || provider.lang!.isEmpty
+        ? provider.name
+        : '${provider.name} (${provider.lang})',
+  );
 
   @override
   String get name => provider.name;
@@ -867,13 +879,26 @@ class AniyomiProvider extends SkyStreamProvider {
             (e, channel) => e.uiAction(channel, 0, 'home', sections[index]),
             kind: 'home',
           );
-          pages[index] = {
-            for (final section in _list(result['sections']))
-              if (section['error'] == null && _list(section['items']).isNotEmpty)
-                (_text(section['name']) ?? provider.name): _searchItems(_list(section['items'])),
-          };
+          final page = <String, List<MultimediaItem>>{};
+          for (final section in _list(result['sections'])) {
+            final items = _list(section['items']);
+            final sectionName = _text(section['name']) ?? provider.name;
+            final error = section['error'];
+            if (error != null) {
+              // A failed section is why Home would render nothing; keep it
+              // so an empty result reports the reason instead of silently
+              // showing a blank screen.
+              failure ??= Exception('$sectionName: $error');
+              talker.warning('[Aniyomi] $name home section $sectionName failed: $error');
+              continue;
+            }
+            if (items.isNotEmpty) {
+              page[sectionName] = _searchItems(items);
+            }
+          }
+          pages[index] = page;
         } catch (error) {
-          failure = error;
+          failure ??= error;
           talker.warning('[Aniyomi] $name home section ${sections[index]} failed: $error');
         }
       }
@@ -881,7 +906,11 @@ class AniyomiProvider extends SkyStreamProvider {
 
     await Future.wait([for (var i = 0; i < sections.length; i++) worker()]);
     final home = {for (final page in pages) ...page};
-    if (home.isEmpty && failure != null) throw failure!;
+    if (home.isEmpty) {
+      // HomeSuccess with nothing in it draws a blank screen; every empty
+      // path must surface as the error state instead.
+      throw failure ?? Exception('$name returned no home content');
+    }
     return home;
   }
 
