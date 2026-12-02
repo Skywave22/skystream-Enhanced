@@ -33,12 +33,28 @@ class Cs3Engine {
   /// is the `java` executable to run it with (17 or newer); without it, the `CS3_JAVA`
   /// environment variable, then the Java runtime the build bundles (see tool/build_runtime.dart),
   /// then the machine's Java.
-  static Future<Cs3Engine> start({required String dataDir, String? java}) async {
+  static Future<Cs3Engine> start({
+    required String dataDir,
+    String? java,
+  }) async {
     final transport = Platform.isAndroid || Platform.isIOS
         ? _ChannelTransport(dataDir)
         : await _SidecarTransport.start(dataDir, java);
     return Cs3Engine._(transport);
   }
+
+  /// The `java` executable a desktop sidecar should run with: [java], then the `CS3_JAVA`
+  /// environment variable, then the Java runtime the build bundles (see tool/build_runtime.dart,
+  /// unpacked on first use beside [dataDir]'s parent), then the machine's Java.
+  static Future<String> desktopJava(String dataDir, {String? java}) =>
+      _SidecarTransport.resolveJava(
+        dataDir,
+        java,
+      ).then((resolved) => resolved.$1);
+
+  /// This package's engine jars, inside the app bundle: the classpath root desktop sidecars
+  /// (CloudStream's own and Aniyomi's) launch with.
+  static String get engineAssetsDir => _SidecarTransport.assetsDir;
 
   /// False once the engine has stopped: disposed, or (desktop) the `java` process exited. The
   /// plugins it had loaded are gone with it; start another engine to go on.
@@ -46,13 +62,23 @@ class Cs3Engine {
 
   /// Sends one request; returns its `result` or throws [Cs3EngineException]. Throws a
   /// [StateError] if the engine has stopped.
-  Future<Map<String, dynamic>> call(String method, [Map<String, Object?> params = const {}]) async {
+  Future<Map<String, dynamic>> call(
+    String method, [
+    Map<String, Object?> params = const {},
+  ]) async {
     final id = ++_nextId;
-    final raw = await _transport.send(id, jsonEncode({'id': id, 'method': method, 'params': params}));
+    final raw = await _transport.send(
+      id,
+      jsonEncode({'id': id, 'method': method, 'params': params}),
+    );
     final response = jsonDecode(raw) as Map<String, dynamic>;
     final error = response['error'] as Map<String, dynamic>?;
     if (error != null) {
-      throw Cs3EngineException(error['type'] as String, error['message'] as String, error['trace'] as String?);
+      throw Cs3EngineException(
+        error['type'] as String,
+        error['message'] as String,
+        error['trace'] as String?,
+      );
     }
     final result = response['result'];
     return result is Map<String, dynamic> ? result : {'value': result};
@@ -65,31 +91,65 @@ class Cs3Engine {
   Future<Map<String, dynamic>> loadPlugin(String path, {String? url}) =>
       call('loadPlugin', {'path': path, 'url': ?url});
 
-  Future<Map<String, dynamic>> unloadPlugin(String path) => call('unloadPlugin', {'path': path});
+  Future<Map<String, dynamic>> unloadPlugin(String path) =>
+      call('unloadPlugin', {'path': path});
 
-  Future<List<dynamic>> providers() async => (await call('providers'))['value'] as List<dynamic>;
+  Future<List<dynamic>> providers() async =>
+      (await call('providers'))['value'] as List<dynamic>;
 
   // [plugin] (the extension's path) picks between providers that share a name.
 
-  Future<Map<String, dynamic>> mainPage(String provider, {int page = 1, String? section, String? plugin}) =>
-      call('mainPage', {'provider': provider, 'page': page, 'section': ?section, 'plugin': ?plugin});
+  Future<Map<String, dynamic>> mainPage(
+    String provider, {
+    int page = 1,
+    String? section,
+    String? plugin,
+  }) => call('mainPage', {
+    'provider': provider,
+    'page': page,
+    'section': ?section,
+    'plugin': ?plugin,
+  });
 
-  Future<Map<String, dynamic>> search(String provider, String query, {int page = 1, String? plugin}) =>
-      call('search', {'provider': provider, 'query': query, 'page': page, 'plugin': ?plugin});
+  Future<Map<String, dynamic>> search(
+    String provider,
+    String query, {
+    int page = 1,
+    String? plugin,
+  }) => call('search', {
+    'provider': provider,
+    'query': query,
+    'page': page,
+    'plugin': ?plugin,
+  });
 
-  Future<Map<String, dynamic>> load(String provider, String url, {String? plugin}) =>
-      call('load', {'provider': provider, 'url': url, 'plugin': ?plugin});
+  Future<Map<String, dynamic>> load(
+    String provider,
+    String url, {
+    String? plugin,
+  }) => call('load', {'provider': provider, 'url': url, 'plugin': ?plugin});
 
-  Future<Map<String, dynamic>> loadLinks(String provider, String data, {int timeoutMs = 30000, String? plugin}) =>
-      call('loadLinks', {'provider': provider, 'data': data, 'timeoutMs': timeoutMs, 'plugin': ?plugin});
+  Future<Map<String, dynamic>> loadLinks(
+    String provider,
+    String data, {
+    int timeoutMs = 30000,
+    String? plugin,
+  }) => call('loadLinks', {
+    'provider': provider,
+    'data': data,
+    'timeoutMs': timeoutMs,
+    'plugin': ?plugin,
+  });
 
   /// The app's repositories, each `{url, name, iconUrl?}`: what plugins see as CloudStream's list.
-  Future<Map<String, dynamic>> setRepositories(List<Map<String, Object?>> repositories) =>
-      call('setRepositories', {'repositories': repositories});
+  Future<Map<String, dynamic>> setRepositories(
+    List<Map<String, Object?>> repositories,
+  ) => call('setRepositories', {'repositories': repositories});
 
   /// The app's language, as a language tag (`hi`, `pt-BR`): extensions' resources loaded from then on
   /// use their strings in it, where they ship them.
-  Future<Map<String, dynamic>> setLanguage(String language) => call('setLanguage', {'language': language});
+  Future<Map<String, dynamic>> setLanguage(String language) =>
+      call('setLanguage', {'language': language});
 
   /// Bot-check clearances for every request extensions make: each `{site, cookies: {name: value},
   /// userAgent}`, `site` a registrable domain covering its subdomains. Replaces the previous set.
@@ -104,24 +164,41 @@ class Cs3Engine {
   /// when the check wasn't cleared. [earned]: the browser got it in this solve or moments before,
   /// rather than the app holding it from before; only an earned one meeting the check again tells
   /// the engine the site lets only the browser through.
-  Future<Map<String, dynamic>> webReply(int rid, {Map<String, String>? cookies, String? userAgent, bool? earned}) =>
-      call('webReply', {'rid': rid, 'cookies': ?cookies, 'userAgent': ?userAgent, 'earned': ?earned});
+  Future<Map<String, dynamic>> webReply(
+    int rid, {
+    Map<String, String>? cookies,
+    String? userAgent,
+    bool? earned,
+  }) => call('webReply', {
+    'rid': rid,
+    'cookies': ?cookies,
+    'userAgent': ?userAgent,
+    'earned': ?earned,
+  });
 
   /// Answers a `webRequest` event whose `op` is `fetch` or `resolve`:
   /// - for a fetch, the page's `status`, `url`, `headers` and `body`;
   /// - for a resolve, nothing, once the app is done with its page.
   ///
   /// Empty means the app couldn't.
-  Future<Map<String, dynamic>> webAnswer(int rid, [Map<String, Object?> answer = const {}]) =>
-      call('webReply', {...answer, 'rid': rid});
+  Future<Map<String, dynamic>> webAnswer(
+    int rid, [
+    Map<String, Object?> answer = const {},
+  ]) => call('webReply', {...answer, 'rid': rid});
 
   /// A request the page of resolve [rid] made. True when the engine has what it needed, or the
   /// resolve has ended: close the page.
   Future<bool> webCaptured(int rid, String url, {String? method}) async =>
-      (await call('webCaptured', {'rid': rid, 'url': url, 'method': ?method}))['value'] == true;
+      (await call('webCaptured', {
+        'rid': rid,
+        'url': url,
+        'method': ?method,
+      }))['value'] ==
+      true;
 
   /// What the script of resolve [rid] returned in its page.
-  Future<void> webScript(int rid, String result) => call('webScript', {'rid': rid, 'result': result});
+  Future<void> webScript(int rid, String result) =>
+      call('webScript', {'rid': rid, 'result': result});
 
   /// What page [rid] did (a `webRequest` whose `op` is `page`): [type] is `started`, `finished`, `failed`, `message`,
   /// `request` or `closed`, and [fields] what it carries (`url`, `cookies`, `title`, `code`, `text`, `mainFrame`,
@@ -130,8 +207,11 @@ class Cs3Engine {
   ///   (undefined, also after 30 s);
   /// - `dialog` (`kind`: `alert`, `confirm` or `prompt`; `message`, `defaultText`, `url`): `{accept, text?}`, or
   ///   `{show: true}` when the extension's chrome client leaves it to the app.
-  Future<Map<String, dynamic>> webPage(int rid, String type, [Map<String, Object?> fields = const {}]) =>
-      call('webPage', {...fields, 'rid': rid, 'type': type});
+  Future<Map<String, dynamic>> webPage(
+    int rid,
+    String type, [
+    Map<String, Object?> fields = const {},
+  ]) => call('webPage', {...fields, 'rid': rid, 'type': type});
 
   /// Opens the extension's own settings screen ([path] must be loaded) and returns its session. Its
   /// windows arrive as `ui` events, which can come before this returns; `uiClosed` ends it. Throws when
@@ -144,15 +224,26 @@ class Cs3Engine {
   /// page node (Android's lent WebView: not the person's actions), or `close` (the window holding
   /// [node]: as Back, or with `'force'` as [value], dismissed). Answers `{restarted: true}` when the
   /// extension asked to restart the app instead.
-  Future<Map<String, dynamic>> uiAction(int session, int node, String action, [Object? value]) =>
-      call('uiAction', {'session': session, 'node': node, 'action': action, 'value': ?value});
+  Future<Map<String, dynamic>> uiAction(
+    int session,
+    int node,
+    String action, [
+    Object? value,
+  ]) => call('uiAction', {
+    'session': session,
+    'node': node,
+    'action': action,
+    'value': ?value,
+  });
 
   /// Closes screen [session]'s windows, top first, as Back would; [force] dismisses them at once.
-  Future<void> closeUi(int session, {bool force = false}) => call('closeUi', {'session': session, 'force': force});
+  Future<void> closeUi(int session, {bool force = false}) =>
+      call('closeUi', {'session': session, 'force': force});
 
   /// Opens the extension's kept pop-ups ([path] must be loaded) as a screen, as its Support button does, and
   /// returns its session; they're no longer kept, and closing one dismisses it. Throws when it has none.
-  Future<int> openPopups(String path) async => ((await call('openPopups', {'path': path}))['session'] as num).toInt();
+  Future<int> openPopups(String path) async =>
+      ((await call('openPopups', {'path': path}))['session'] as num).toInt();
 
   /// Unloads [path] and loads it again, so its load runs anew and what its settings screen saved applies.
   /// [loadPlugin] keeps a plugin it has loaded as it is.
@@ -194,7 +285,9 @@ class Cs3Engine {
   ///
   /// `{"event": "pageFocusExit", "session", "node", "direction"}`: keyboard or D-pad focus left the page at that node
   /// (Android), towards `forward`, `backward`, `up`, `down`, `left` or `right`.
-  Stream<Map<String, dynamic>> get events => _transport.events.map((event) => jsonDecode(event) as Map<String, dynamic>);
+  Stream<Map<String, dynamic>> get events => _transport.events.map(
+    (event) => jsonDecode(event) as Map<String, dynamic>,
+  );
 
   /// Stops the engine. On desktop the `java` process exits, releasing the files it held, before
   /// this completes. Android and iOS engines live in the app process; this only detaches.
@@ -212,7 +305,8 @@ abstract class _Transport {
 class _ChannelTransport implements _Transport {
   _ChannelTransport(this._dataDir) {
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'event' && !_events.isClosed) _events.add(call.arguments as String);
+      if (call.method == 'event' && !_events.isClosed)
+        _events.add(call.arguments as String);
     });
   }
 
@@ -226,7 +320,10 @@ class _ChannelTransport implements _Transport {
   @override
   Future<String> send(int id, String request) async {
     if (!isRunning) throw StateError('the engine was disposed');
-    return (await _channel.invokeMethod<String>('call', {'dataDir': _dataDir, 'request': request}))!;
+    return (await _channel.invokeMethod<String>('call', {
+      'dataDir': _dataDir,
+      'request': request,
+    }))!;
   }
 
   @override
@@ -249,7 +346,9 @@ class _SidecarTransport implements _Transport {
         .transform(const Utf8Decoder(allowMalformed: true))
         .transform(const LineSplitter())
         .listen(_onLine, onDone: output.complete);
-    _process.stderr.transform(const Utf8Decoder(allowMalformed: true)).listen((text) {
+    _process.stderr.transform(const Utf8Decoder(allowMalformed: true)).listen((
+      text,
+    ) {
       // Keep only the tail for error reports; plugins log a lot over a long session.
       if (_stderr.length > 64 * 1024) {
         final tail = _stderr.toString().substring(_stderr.length - 16 * 1024);
@@ -262,10 +361,21 @@ class _SidecarTransport implements _Transport {
     // Write failures on a dead process surface here; the exit handler below reports them.
     _process.stdin.done.catchError((Object _) {});
     // A detached engine has no exit code: its output closing is its end.
-    _gone = detached ? output.future.then((_) => null) : _process.exitCode.then<int?>((code) => code);
+    _gone = detached
+        ? output.future.then((_) => null)
+        : _process.exitCode.then<int?>((code) => code);
     _gone.then((code) {
-      final tail = _stderr.toString().split('\n').reversed.take(20).toList().reversed.join('\n');
-      final error = _exitError = StateError('engine exited${code == null ? '' : ' with code $code'}:\n$tail');
+      final tail = _stderr
+          .toString()
+          .split('\n')
+          .reversed
+          .take(20)
+          .toList()
+          .reversed
+          .join('\n');
+      final error = _exitError = StateError(
+        'engine exited${code == null ? '' : ' with code $code'}:\n$tail',
+      );
       for (final pending in _pending.values) {
         pending.completeError(error);
       }
@@ -283,7 +393,12 @@ class _SidecarTransport implements _Transport {
   StateError? _exitError;
   bool _closing = false;
 
-  static Future<_SidecarTransport> start(String dataDir, String? java) async {
+  /// The `java` executable for sidecar processes, plus why the bundled runtime did not unpack
+  /// when one was tried (appended to the "Java 17 or newer" error if starting then fails).
+  static Future<(String, String?)> resolveJava(
+    String dataDir,
+    String? java,
+  ) async {
     String? unpackError;
     var executable = java ?? Platform.environment['CS3_JAVA'];
     if (executable == null) {
@@ -294,15 +409,29 @@ class _SidecarTransport implements _Transport {
       }
     }
     executable ??= await _machineJava();
+    return (executable, unpackError);
+  }
+
+  /// This package's assets directory inside the app bundle.
+  static String get assetsDir => _assetsDir();
+
+  static Future<_SidecarTransport> start(String dataDir, String? java) async {
+    final (executable, unpackError) = await resolveJava(dataDir, java);
     final classpath = '${_assetsDir()}${_sep}engine$_sep*';
     try {
-      final process = await Process.start(executable, [
-        '-cp',
-        classpath,
-        'dev.akash.cs3engine.jvm.MainKt',
-        '--stdio',
-        dataDir,
-      ], mode: _detached ? ProcessStartMode.detachedWithStdio : ProcessStartMode.normal);
+      final process = await Process.start(
+        executable,
+        [
+          '-cp',
+          classpath,
+          'dev.akash.cs3engine.jvm.MainKt',
+          '--stdio',
+          dataDir,
+        ],
+        mode: _detached
+            ? ProcessStartMode.detachedWithStdio
+            : ProcessStartMode.normal,
+      );
       return _SidecarTransport._(process, detached: _detached);
     } on ProcessException catch (e) {
       throw Cs3EngineException(
@@ -334,21 +463,34 @@ class _SidecarTransport implements _Transport {
   /// The Java runtime bundled with this build for this platform, unpacked on first use (and after
   /// an update brings a new one) into a `runtime` folder beside [dataDir]. Null without one.
   static Future<String?> _bundledJava(String dataDir) async {
-    final os = Platform.isMacOS ? 'macos' : (Platform.isWindows ? 'windows' : (Platform.isLinux ? 'linux' : null));
+    final os = Platform.isMacOS
+        ? 'macos'
+        : (Platform.isWindows
+              ? 'windows'
+              : (Platform.isLinux ? 'linux' : null));
     final arch = switch (Abi.current()) {
       Abi.macosArm64 || Abi.linuxArm64 || Abi.windowsArm64 => 'arm64',
       Abi.macosX64 || Abi.linuxX64 || Abi.windowsX64 => 'x64',
       _ => null,
     };
     if (os == null || arch == null) return null;
-    final archive = File('${_assetsDir()}${_sep}runtime${_sep}runtime-$os-$arch.tar.gz');
-    final info = File('${_assetsDir()}${_sep}runtime${_sep}runtime-$os-$arch.json');
+    final archive = File(
+      '${_assetsDir()}${_sep}runtime${_sep}runtime-$os-$arch.tar.gz',
+    );
+    final info = File(
+      '${_assetsDir()}${_sep}runtime${_sep}runtime-$os-$arch.json',
+    );
     if (!archive.existsSync() || !info.existsSync()) return null;
 
-    final sha256 = (jsonDecode(await info.readAsString()) as Map<String, dynamic>)['sha256'] as String;
+    final sha256 =
+        (jsonDecode(await info.readAsString())
+                as Map<String, dynamic>)['sha256']
+            as String;
     final root = Directory('${Directory(dataDir).parent.path}${_sep}runtime');
     final home = Directory('${root.path}$_sep${sha256.substring(0, 16)}');
-    final java = File('${home.path}${_sep}bin${_sep}java${Platform.isWindows ? '.exe' : ''}');
+    final java = File(
+      '${home.path}${_sep}bin${_sep}java${Platform.isWindows ? '.exe' : ''}',
+    );
     if (await java.exists()) return java.path;
 
     // Unpacked beside and moved into place, so a half-unpacked runtime is never used.
@@ -357,9 +499,19 @@ class _SidecarTransport implements _Transport {
     try {
       // Windows 10 and later ship bsdtar; with it, tar keeps modes and needs no unpacking in Dart.
       final windows = Platform.environment['SystemRoot'] ?? r'C:\Windows';
-      final tar = Platform.isWindows ? '$windows${_sep}System32${_sep}tar.exe' : 'tar';
-      final result = await Process.run(tar, ['-xzf', archive.path, '-C', unpacking.path]);
-      if (result.exitCode != 0) throw StateError('tar exited with ${result.exitCode}: ${result.stderr}');
+      final tar = Platform.isWindows
+          ? '$windows${_sep}System32${_sep}tar.exe'
+          : 'tar';
+      final result = await Process.run(tar, [
+        '-xzf',
+        archive.path,
+        '-C',
+        unpacking.path,
+      ]);
+      if (result.exitCode != 0)
+        throw StateError(
+          'tar exited with ${result.exitCode}: ${result.stderr}',
+        );
       await unpacking.rename(home.path);
     } finally {
       if (await unpacking.exists()) await unpacking.delete(recursive: true);
@@ -381,13 +533,17 @@ class _SidecarTransport implements _Transport {
   static Future<String> _machineJava() async {
     if (Platform.isMacOS) {
       final home = await Process.run('/usr/libexec/java_home', ['-v', '17+']);
-      if (home.exitCode == 0) return '${(home.stdout as String).trim()}/bin/java';
+      if (home.exitCode == 0)
+        return '${(home.stdout as String).trim()}/bin/java';
     }
     final javaHome = Platform.environment['JAVA_HOME'];
-    if (javaHome != null && javaHome.isNotEmpty) return '$javaHome${_sep}bin${_sep}java';
-    final userHome = Platform.environment[Platform.isWindows ? 'USERPROFILE' : 'HOME'] ?? '';
+    if (javaHome != null && javaHome.isNotEmpty)
+      return '$javaHome${_sep}bin${_sep}java';
+    final userHome =
+        Platform.environment[Platform.isWindows ? 'USERPROFILE' : 'HOME'] ?? '';
     final androidStudio = [
-      if (Platform.isMacOS) '/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java',
+      if (Platform.isMacOS)
+        '/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java',
       if (Platform.isWindows) ...[
         r'C:\Program Files\Android\Android Studio\jbr\bin\java.exe',
         '$userHome\\AppData\\Local\\Programs\\Android Studio\\jbr\\bin\\java.exe',
@@ -438,7 +594,9 @@ class _SidecarTransport implements _Transport {
       _process.stdin.writeln(request);
     } catch (e) {
       _pending.remove(id);
-      completer.completeError(StateError('engine is not accepting requests: $e'));
+      completer.completeError(
+        StateError('engine is not accepting requests: $e'),
+      );
     }
     return completer.future;
   }
