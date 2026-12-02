@@ -546,7 +546,7 @@ class AniyomiRepository {
         plugins: fetched.plugins,
       );
       repositories.add(repository);
-      _pluginLists[trimmed] = plugins;
+      _pluginLists[trimmed] = fetched.plugins;
     } catch (e) {
       failure = e;
       repository = AnRepository(url: trimmed, name: trimmed, error: '$e');
