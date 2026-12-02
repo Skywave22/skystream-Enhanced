@@ -74,7 +74,14 @@ class _FakeHost implements AniyomiEngineHost {
   final _events = StreamController<Map<String, dynamic>>.broadcast();
   final loaded = <String>[];
   final unloaded = <String>[];
-  final actions = <({int session, int node, String action, Object? value})>[];
+  final actions = <({
+    int session,
+    int node,
+    String action,
+    Object? value,
+    String? sourceName,
+    String? sourceLang,
+  })>[];
 
   /// What [listProviders] answers.
   List<Map<String, Object?>> providers = const [];
@@ -105,8 +112,22 @@ class _FakeHost implements AniyomiEngineHost {
   Future<List<Map<String, dynamic>>> listProviders(String jarUrl) async => providers;
 
   @override
-  Future<Map<String, dynamic>> uiAction(int session, int node, String action, [Object? value]) async {
-    actions.add((session: session, node: node, action: action, value: value));
+  Future<Map<String, dynamic>> uiAction(
+    int session,
+    int node,
+    String action, [
+    Object? value,
+    String? sourceName,
+    String? sourceLang,
+  ]) async {
+    actions.add((
+      session: session,
+      node: node,
+      action: action,
+      value: value,
+      sourceName: sourceName,
+      sourceLang: sourceLang,
+    ));
     return answer;
   }
 
@@ -412,6 +433,89 @@ void main() {
     final (:container, :repo) = await launch();
     expect(repo.installed[_internalName]!.providers.single.name, 'RealSource');
     expect(container.read(extensionManagerProvider).single.name, 'RealSource');
+  });
+
+  test('a selection follows the placeholder onto the real sources', () async {
+    final first = await launch();
+    final plugin = await addPlugin(first.repo);
+    await first.repo.installPluginFromUrl(plugin);
+
+    // The install published the placeholder the engine had not answered for
+    // yet; that is what Home lands on.
+    final placeholder = first.container.read(extensionManagerProvider).single;
+    expect(placeholder.name, 'Test Ext');
+    await first.container.read(activeProviderProvider.notifier).set(placeholder);
+    await pumpEventQueue();
+
+    host.send({'event': 'jarLoaded', 'channelId': 42, 'jarUrl': plugin.url});
+    host.send({
+      'event': 'providersListed',
+      'channelId': 42,
+      'providers': [
+        {
+          'name': 'RealSource',
+          'mainUrl': 'https://real.test',
+          'lang': 'en',
+          'types': ['ANIME'],
+          'hasMainPage': true,
+          'sections': <String>[],
+        },
+      ],
+    });
+
+    SkyStreamProvider? active() => first.container.read(activeProviderProvider);
+    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    while (active()?.name != 'RealSource' && DateTime.now().isBefore(deadline)) {
+      await pumpEventQueue(times: 2);
+    }
+
+    final selected = first.container.read(activeProviderProvider);
+    expect(selected, isNotNull, reason: 'the selection survives the rename');
+    expect(selected!.name, 'RealSource');
+    expect(selected.mainUrl, 'https://real.test');
+  });
+
+  test("a plugin's settings read and write through the engine", () async {
+    final first = await launch();
+    final plugin = await addPlugin(first.repo);
+    await first.repo.installPluginFromUrl(plugin);
+    final installed = first.repo.installed[_internalName]!;
+
+    host.answer = {
+      'preferences': [
+        {
+          'key': 'drivePath',
+          'title': 'Drive path',
+          'type': 'editText',
+          'value': '/old',
+          'summary': '',
+          'enabled': true,
+        },
+      ],
+    };
+    final prefs = await first.repo.fetchPreferences(installed);
+    expect(prefs.single['key'], 'drivePath');
+    expect(host.actions.last.action, 'preferences');
+
+    host.answer = {
+      'ok': true,
+      'preferences': [
+        {
+          'key': 'drivePath',
+          'title': 'Drive path',
+          'type': 'editText',
+          'value': '/new',
+          'summary': '',
+          'enabled': true,
+        },
+      ],
+    };
+    final after = await first.repo.setPluginPreference(installed, 'drivePath', '/new');
+    expect(after.single['value'], '/new');
+    final write = host.actions.last;
+    expect(write.action, 'setPreference');
+    expect((write.value as Map)['key'], 'drivePath');
+    expect((write.value as Map)['value'], '/new');
   });
 
   test('a provider call loads the jar once and addresses it by its channel', () async {

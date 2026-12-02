@@ -109,6 +109,8 @@ class AndroidAniyomiEngineHost implements AniyomiEngineHost {
     int node,
     String action, [
     Object? value,
+    String? sourceName,
+    String? sourceLang,
   ]) async {
     try {
       final result = await _channel.invokeMethod<Map<Object?, Object?>>('uiAction', {
@@ -116,6 +118,8 @@ class AndroidAniyomiEngineHost implements AniyomiEngineHost {
         'node': node,
         'action': action,
         'value': value,
+        'sourceName': sourceName,
+        'sourceLang': sourceLang,
       });
       return Map<String, dynamic>.from(result?.cast<Object?, Object?>() ?? const {});
     } on Exception catch (e) {

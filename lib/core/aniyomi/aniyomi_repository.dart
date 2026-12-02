@@ -394,6 +394,24 @@ class AniyomiRepository {
   Future<void> _adoptProviders(AnInstalledPlugin plugin, List<AnProviderInfo> providers) async {
     if (_sameProviders(plugin.providers, providers)) return;
     final name = plugin.info.internalName;
+    // The list is being renamed — a placeholder replaced by the real sources
+    // on first load. Follow a selection across the rename instead of dropping
+    // Home back to "Select Provider" the first time the extension is used.
+    if (providers.isNotEmpty) {
+      try {
+        final surviving = {
+          for (final p in providers) AniyomiProvider.packageNameFor(plugin.info, p),
+        };
+        final target = AniyomiProvider.packageNameFor(plugin.info, providers.first);
+        for (final old in plugin.providers) {
+          final oldId = AniyomiProvider.packageNameFor(plugin.info, old);
+          if (oldId == target || surviving.contains(oldId)) continue;
+          _ref.read(activeProviderProvider.notifier).migrateId(oldId, target);
+        }
+      } catch (_) {
+        // Following the rename is a courtesy: adoption itself must proceed.
+      }
+    }
     installed[name] = plugin.withProviders(providers);
     await _saveInstalled();
     publishInstalled();
@@ -406,6 +424,35 @@ class AniyomiRepository {
     }
     return true;
   }
+
+  /// The extension's own settings screen: what `setupPreferenceScreen`
+  /// declares, serialized by the engine from the same prefs file the source
+  /// reads at runtime (a Google Drive path, a preferred quality, …).
+  Future<List<Map<String, dynamic>>> fetchPreferences(AnInstalledPlugin plugin) async {
+    final channel = await ensureLoaded(plugin);
+    final result = await _host.uiAction(channel, 0, 'preferences');
+    return _preferenceList(result);
+  }
+
+  /// Writes one setting through the preference's own change pipeline (so an
+  /// extension's listener runs) and returns the screen as it stands.
+  Future<List<Map<String, dynamic>>> setPluginPreference(
+    AnInstalledPlugin plugin,
+    String key,
+    Object? value,
+  ) async {
+    final channel = await ensureLoaded(plugin);
+    final result = await _host.uiAction(channel, 0, 'setPreference', {
+      'key': key,
+      'value': value,
+    });
+    return _preferenceList(result);
+  }
+
+  static List<Map<String, dynamic>> _preferenceList(Map<String, dynamic> result) => [
+    for (final entry in (result['preferences'] as List?) ?? const [])
+      if (entry is Map) Map<String, dynamic>.from(entry),
+  ];
 
   /// Adds [url] as a repository, checks its manifest and lists its plugins.
   /// Rethrows a failed check after keeping the repository (with its error) in
@@ -665,6 +712,7 @@ class AniyomiRepository {
       info: plugin,
       filePath: file,
       providers: providers.isEmpty ? [_placeholderProvider(plugin)] : providers,
+      hasSettings: providers.any((p) => p.hasSettings),
     );
     await _saveInstalled();
     publishInstalled();
@@ -842,6 +890,17 @@ class AniyomiProvider extends SkyStreamProvider {
   static String idFor(String internalName, String providerName) =>
       '$idPrefix$internalName/$providerName';
 
+  /// The id of [provider] under [info]'s extension — the same computation
+  /// [packageName] does, callable without an instance so ids can be matched
+  /// across provider-list rebuilds (placeholder replaced by real sources).
+  static String packageNameFor(AnPluginInfo info, AnProviderInfo provider) =>
+      idFor(
+        info.internalName,
+        provider.lang == null || provider.lang!.isEmpty
+            ? provider.name
+            : '${provider.name} (${provider.lang})',
+      );
+
   static bool isAniyomiId(String? id) => id != null && id.startsWith(idPrefix);
 
   final AnInstalledPlugin plugin;
@@ -857,12 +916,7 @@ class AniyomiProvider extends SkyStreamProvider {
   // language each: "AnimeWorld India" × bn/en/hi/…). The id carries the
   // language so every source is its own provider: a unique radio in the
   // selector and a restorable active-provider id.
-  String get packageName => idFor(
-    plugin.info.internalName,
-    provider.lang == null || provider.lang!.isEmpty
-        ? provider.name
-        : '${provider.name} (${provider.lang})',
-  );
+  String get packageName => packageNameFor(plugin.info, provider);
 
   @override
   String get name => provider.name;
@@ -905,7 +959,8 @@ class AniyomiProvider extends SkyStreamProvider {
   Future<List<MultimediaItem>> search(String query, {CancelToken? cancelToken}) async {
     try {
       final result = await _call(
-        (e, channel) => e.uiAction(channel, 0, 'search', query),
+        (e, channel) =>
+            e.uiAction(channel, 0, 'search', query, provider.name, provider.lang),
         kind: 'search',
       );
       return _searchItems(_list(result['items']), provider: packageName);
@@ -927,7 +982,14 @@ class AniyomiProvider extends SkyStreamProvider {
         final index = next++;
         try {
           final result = await _call(
-            (e, channel) => e.uiAction(channel, 0, 'home', sections[index]),
+            (e, channel) => e.uiAction(
+              channel,
+              0,
+              'home',
+              sections[index],
+              provider.name,
+              provider.lang,
+            ),
             kind: 'home',
           );
           final page = <String, List<MultimediaItem>>{};
@@ -968,7 +1030,8 @@ class AniyomiProvider extends SkyStreamProvider {
   @override
   Future<MultimediaItem> getDetails(String url) async {
     final result = await _call(
-      (e, channel) => e.uiAction(channel, 0, 'details', url),
+      (e, channel) =>
+          e.uiAction(channel, 0, 'details', url, provider.name, provider.lang),
       kind: 'load',
     );
     return _details(result, url: url, packageName: packageName, providerName: provider.name);
@@ -1128,7 +1191,8 @@ class AniyomiProvider extends SkyStreamProvider {
     if (torrent) return [StreamResult(url: data, source: 'Torrent', providerName: provider.name)];
 
     final result = await _call(
-      (e, channel) => e.uiAction(channel, 0, 'loadStreams', data),
+      (e, channel) =>
+          e.uiAction(channel, 0, 'loadStreams', data, provider.name, provider.lang),
       kind: 'loadLinks',
     );
 

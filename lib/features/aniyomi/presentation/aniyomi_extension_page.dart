@@ -13,6 +13,7 @@ import '../../../shared/widgets/custom_widgets.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/text_input_dialog.dart';
 import '../../home/presentation/home_provider.dart';
+import 'aniyomi_settings_dialog.dart';
 
 /// Settings → Aniyomi Extensions: matches CloudStream Extensions layout with
 /// Installed / Repositories tabs, global toggle, and Add Repository button.
@@ -25,14 +26,19 @@ class AniyomiExtensionPage extends ConsumerStatefulWidget {
 }
 
 class _AniyomiExtensionPageState extends ConsumerState<AniyomiExtensionPage> {
-  /// Lands Home on what was just installed. Without this the provider picker
-  /// keeps the person on whatever they had — which may show nothing — and a
-  /// successful install looks like it did not take.
+  /// Lands Home on what was just installed. Matched by the extension itself,
+  /// not by a computed id: the registered provider's name carries the source's
+  /// own name and language ("AnimeOnsen (en)"), which the extension's display
+  /// name never equals — an exact-id match found nothing and Home stayed on
+  /// "Select Provider" after every install.
   void _onInstalled(AnPluginInfo plugin) {
-    final id = AniyomiProvider.idFor(plugin.internalName, plugin.name);
     final matches = ref
         .read(extensionManagerProvider)
-        .where((p) => p.packageName == id)
+        .where(
+          (p) =>
+              p is AniyomiProvider &&
+              p.plugin.info.internalName == plugin.internalName,
+        )
         .toList();
     if (matches.isEmpty) return;
     ref.read(activeProviderProvider.notifier).set(matches.first);
@@ -774,6 +780,17 @@ class _PluginTileState extends State<_PluginTile> {
                     onPressed: () => unawaited(_install(info, isUpdate: false)),
                   )
                 else ...[
+                  if (installed.hasSettings == true)
+                    Semantics(
+                      identifier: 'cs3-aniyomi-settings-${info.internalName}',
+                      child: IconButton(
+                        key: ValueKey('cs3_aniyomi_settings_${info.internalName}'),
+                        tooltip: l10n.cloudStreamSettings,
+                        icon: const Icon(Icons.tune_rounded),
+                        onPressed: () =>
+                            unawaited(showAniyomiSettingsDialog(context, installed)),
+                      ),
+                    ),
                   if (newer != null)
                     IconButton(
                       tooltip: l10n.cloudStreamUpdate,

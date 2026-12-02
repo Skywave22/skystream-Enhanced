@@ -4,9 +4,20 @@ import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.util.Log
+import androidx.preference.CheckBoxPreference
+import androidx.preference.EditTextPreference
+import androidx.preference.ListPreference
+import androidx.preference.MultiSelectListPreference
+import androidx.preference.Preference
+import androidx.preference.PreferenceGroup
+import androidx.preference.PreferenceManager
+import androidx.preference.PreferenceScreen
+import androidx.preference.SwitchPreferenceCompat
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.AnimeSourceFactory
+import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
 import eu.kanade.tachiyomi.animesource.model.Hoster
@@ -116,7 +127,15 @@ object AniyomiCore {
                 val action = args["action"] as? String
                     ?: throw IllegalArgumentException("uiAction needs an action")
                 // channelId rides in session; pass it as both ids.
-                uiAction(session, session, node, action, args["value"])
+                uiAction(
+                    session,
+                    session,
+                    node,
+                    action,
+                    args["value"],
+                    args["sourceName"] as? String,
+                    args["sourceLang"] as? String,
+                )
             }
 
             "download" -> {
@@ -132,6 +151,7 @@ object AniyomiCore {
                 val jarUrl = args["jarUrl"] as? String ?: ""
                 jars.remove(jarUrl)?.let { jar ->
                     byChannel.remove(jar.channelId)
+                    preferenceScreens.remove(jar.channelId)
                     rebuildUrlIndex()
                     (jar.loader as? DexHolder)?.close()
                 }
@@ -322,6 +342,9 @@ object AniyomiCore {
                 "types" to listOf("ANIME"),
                 "hasMainPage" to true,
                 "sections" to homeSections(source),
+                // Configurable sources get a Settings screen (Google Drive's
+                // path and the like); the tile shows the gear only for these.
+                "hasSettings" to (source is ConfigurableAnimeSource),
             )
         }
 
@@ -344,10 +367,15 @@ object AniyomiCore {
         node: Int,
         action: String,
         value: Any?,
+        sourceName: String? = null,
+        sourceLang: String? = null,
     ): Map<String, Any?> {
         val jar = byChannel[channelId]
             ?: throw IllegalStateException("unknown channel $channelId")
-        val source = resolveSource(jar, action, value)
+        // Settings address the jar itself: any configurable source in it.
+        if (action == "preferences") return preferencesResponse(jar)
+        if (action == "setPreference") return setPreferenceResponse(jar, value)
+        val source = resolveSource(jar, action, value, sourceName, sourceLang)
         return when (action) {
             "search" -> {
                 val query = value as? String ?: ""
@@ -367,7 +395,182 @@ object AniyomiCore {
         }
     }
 
-    private fun resolveSource(jar: LoadedJar, action: String, value: Any?): AnimeSource {
+    /** Live preference screens, by channel: reopened on each read, held for writes. */
+    private val preferenceScreens = ConcurrentHashMap<Int, PreferenceScreen>()
+
+    /**
+     * The extension's own settings, declared through
+     * [ConfigurableAnimeSource.setupPreferenceScreen] and read back from the
+     * same [SharedPreferences] file the source reads at runtime
+     * (`source_<id>`), serialized for the Dart settings dialog.
+     */
+    private fun preferencesResponse(jar: LoadedJar): Map<String, Any?> {
+        val source = jar.sources.firstOrNull { it is ConfigurableAnimeSource }
+            as? ConfigurableAnimeSource
+            ?: return mapOf("preferences" to emptyList<Map<String, Any?>>())
+        val context = AniyomiEnv.requireApplication()
+        val manager = PreferenceManager(context)
+        manager.setSharedPreferencesName("source_${source.id}")
+        val screen = manager.createPreferenceScreen(context)
+        try {
+            source.setupPreferenceScreen(screen)
+        } catch (error: Throwable) {
+            Log.w(TAG, "preference screen failed for ${source.name}", error)
+            throw IllegalStateException(
+                "Could not open ${source.name} settings: ${describeError(error)}",
+            )
+        }
+        preferenceScreens[jar.channelId] = screen
+        return mapOf("preferences" to preferenceMaps(screen))
+    }
+
+    /** Applies one written value through the preference's own change pipeline. */
+    private fun setPreferenceResponse(jar: LoadedJar, value: Any?): Map<String, Any?> {
+        @Suppress("UNCHECKED_CAST")
+        val args = value as? Map<String, Any?>
+            ?: throw IllegalArgumentException("setPreference needs a map")
+        val key = args["key"] as? String
+            ?: throw IllegalArgumentException("setPreference needs a key")
+        if (preferenceScreens[jar.channelId] == null) preferencesResponse(jar)
+        val screen = preferenceScreens[jar.channelId]
+            ?: throw IllegalStateException("settings are unavailable for this extension")
+        val pref = findPreference(screen, key)
+            ?: throw IllegalArgumentException("unknown setting '$key'")
+        val raw = args["value"]
+        val accepted = when (pref) {
+            is EditTextPreference -> {
+                val next = raw?.toString().orEmpty()
+                pref.callChangeListener(next).also { if (it) pref.text = next }
+            }
+            is ListPreference -> {
+                val next = raw?.toString().orEmpty()
+                pref.callChangeListener(next).also { if (it) pref.value = next }
+            }
+            is MultiSelectListPreference -> {
+                val next = (raw as? List<*>)?.map { it.toString() }?.toSet() ?: emptySet()
+                pref.callChangeListener(next).also { if (it) pref.values = next }
+            }
+            is SwitchPreferenceCompat -> {
+                val next = raw as? Boolean ?: raw?.toString().toBoolean()
+                pref.callChangeListener(next).also { if (it) pref.isChecked = next }
+            }
+            is CheckBoxPreference -> {
+                val next = raw as? Boolean ?: raw?.toString().toBoolean()
+                pref.callChangeListener(next).also { if (it) pref.isChecked = next }
+            }
+            else -> false
+        }
+        return mapOf(
+            "ok" to accepted,
+            "preferences" to preferenceMaps(screen),
+        )
+    }
+
+    private fun preferenceMaps(group: PreferenceGroup): List<Map<String, Any?>> {
+        val out = mutableListOf<Map<String, Any?>>()
+        for (i in 0 until group.preferenceCount) {
+            val pref = group.getPreference(i)
+            if (pref is PreferenceGroup) {
+                if (pref.preferenceCount == 0) continue
+                out += mapOf(
+                    "type" to "category",
+                    "key" to pref.key,
+                    "title" to pref.title?.toString().orEmpty(),
+                )
+                out += preferenceMaps(pref)
+            } else {
+                out += preferenceMap(pref)
+            }
+        }
+        return out
+    }
+
+    private fun preferenceMap(pref: Preference): Map<String, Any?> {
+        val base = mutableMapOf<String, Any?>(
+            "key" to pref.key,
+            "title" to pref.title?.toString().orEmpty(),
+            "enabled" to pref.isEnabled,
+        )
+        when (pref) {
+            is EditTextPreference -> {
+                base["type"] = "editText"
+                base["value"] = pref.text.orEmpty()
+                base["summary"] = pref.summary?.toString().orEmpty()
+            }
+            is ListPreference -> {
+                base["type"] = "list"
+                base["value"] = pref.value
+                base["entries"] = preferenceEntries(pref.entries, pref.entryValues)
+                base["summary"] = resolvedSummary(pref.summary, pref.entry)
+            }
+            is MultiSelectListPreference -> {
+                base["type"] = "multiSelect"
+                base["value"] = pref.values?.toList().orEmpty()
+                base["entries"] = preferenceEntries(pref.entries, pref.entryValues)
+                base["summary"] = pref.summary?.toString().orEmpty()
+            }
+            is SwitchPreferenceCompat -> {
+                base["type"] = "switch"
+                base["value"] = pref.isChecked
+                base["summary"] = pref.summary?.toString().orEmpty()
+            }
+            is CheckBoxPreference -> {
+                base["type"] = "switch"
+                base["value"] = pref.isChecked
+                base["summary"] = pref.summary?.toString().orEmpty()
+            }
+            else -> {
+                base["type"] = "plain"
+                base["summary"] = pref.summary?.toString().orEmpty()
+            }
+        }
+        return base
+    }
+
+    private fun preferenceEntries(
+        entries: Array<out CharSequence>?,
+        values: Array<out CharSequence>?,
+    ): List<Map<String, Any?>> {
+        if (entries == null) return emptyList()
+        return entries.mapIndexed { index, entry ->
+            mapOf(
+                "title" to entry.toString(),
+                "value" to (values?.getOrNull(index)?.toString() ?: entry.toString()),
+            )
+        }
+    }
+
+    /** A `%s` summary shows the current choice, the way the preference would. */
+    private fun resolvedSummary(summary: CharSequence?, current: CharSequence?): String {
+        val text = summary?.toString().orEmpty()
+        return if (text.contains("%s")) text.replace("%s", current?.toString().orEmpty()) else text
+    }
+
+    private fun findPreference(group: PreferenceGroup, key: String): Preference? {
+        for (i in 0 until group.preferenceCount) {
+            val pref = group.getPreference(i)
+            if (pref.key == key) return pref
+            if (pref is PreferenceGroup) findPreference(pref, key)?.let { return it }
+        }
+        return null
+    }
+
+    private fun resolveSource(
+        jar: LoadedJar,
+        action: String,
+        value: Any?,
+        sourceName: String? = null,
+        sourceLang: String? = null,
+    ): AnimeSource {
+        // Dart names the provider's own source: the right language variant of
+        // a multi-source jar, instead of whatever the jar lists first.
+        if (sourceName != null) {
+            jar.sources.firstOrNull {
+                it.name == sourceName &&
+                    (sourceLang.isNullOrEmpty() || it.lang == sourceLang)
+            }?.let { return it }
+            jar.sources.firstOrNull { it.name == sourceName }?.let { return it }
+        }
         if ((action == "details" || action == "loadStreams") && value is String) {
             val match = urlIndex.firstOrNull { value.startsWith(it.first) }
             if (match != null && jar.sources.contains(match.second)) return match.second
@@ -375,6 +578,14 @@ object AniyomiCore {
             jar.sources.filterIsInstance<AnimeHttpSource>().firstOrNull {
                 value.startsWith(it.baseUrl.trimEnd('/'))
             }?.let { return it }
+            // A relative or rewritten URL: same host as the source's own base
+            // still names it (multi-source jars otherwise get the wrong one).
+            val host = runCatching { Uri.parse(value).host }.getOrNull()
+            if (host != null) {
+                jar.sources.filterIsInstance<AnimeHttpSource>().firstOrNull {
+                    runCatching { Uri.parse(it.baseUrl).host }.getOrNull() == host
+                }?.let { return it }
+            }
         }
         // A jar from an Aniyomi index is normally one source; multi-source
         // factories answer from their first source until Dart names one.
@@ -429,6 +640,18 @@ object AniyomiCore {
         )
     }
 
+    /** The error and its causes, innermost last: for spotting an rx UOE. */
+    private fun Throwable.causeChain(): List<Throwable> {
+        val chain = mutableListOf<Throwable>()
+        var current: Throwable? = this
+        while (current != null && chain.size < 8) {
+            chain += current
+            val next = current.cause
+            current = next?.takeIf { it !== current && !chain.contains(it) }
+        }
+        return chain
+    }
+
     private fun describeError(error: Throwable): String {
         val parts = mutableListOf<String>()
         var current: Throwable? = error
@@ -455,16 +678,41 @@ object AniyomiCore {
             it.url = url
             it.initialized = false
         }
-        val full = runBlockingCompat { source.getAnimeDetails(anime) }
+        val full = try {
+            runBlockingCompat { source.getAnimeDetails(anime) }
+        } catch (error: Throwable) {
+            // Sources that only implement the rx entry point: give it a turn
+            // before calling the title unopenable.
+            if (error.causeChain().none { it is UnsupportedOperationException }) throw error
+            try {
+                @Suppress("DEPRECATION")
+                source.fetchAnimeDetails(anime).toBlocking().first()
+            } catch (fallback: Throwable) {
+                throw error
+            }
+        }
         var episodesError: String? = null
         val episodes = try {
             runBlockingCompat { source.getEpisodeList(full) }
         } catch (error: Throwable) {
-            Log.w(TAG, "episode list failed for ${source.name}: $url", error)
-            // Carried to the details screen: an empty list under a greyed-out
-            // Play button says nothing on its own.
-            episodesError = describeError(error)
-            emptyList()
+            val bridged = if (error.causeChain().any { it is UnsupportedOperationException }) {
+                // Older extensions only implement the rx entry point.
+                try {
+                    @Suppress("DEPRECATION")
+                    source.fetchEpisodeList(full).toBlocking().first()
+                } catch (fallback: Throwable) {
+                    Log.w(TAG, "episode list failed for ${source.name}: $url", fallback)
+                    episodesError = describeError(fallback)
+                    null
+                }
+            } else {
+                Log.w(TAG, "episode list failed for ${source.name}: $url", error)
+                // Carried to the details screen: an empty list under a greyed-out
+                // Play button says nothing on its own.
+                episodesError = describeError(error)
+                null
+            }
+            bridged ?: emptyList()
         }
         val result = mutableMapOf<String, Any?>(
             "type" to "ANIME",
@@ -539,6 +787,18 @@ object AniyomiCore {
         return try {
             runBlockingCompat { source.getVideoList(episode) }
         } catch (error: Throwable) {
+            if (error.causeChain().any { it is UnsupportedOperationException }) {
+                // Legacy sources only implement the rx entry point.
+                try {
+                    @Suppress("DEPRECATION")
+                    return source.fetchVideoList(episode).toBlocking().first()
+                } catch (fallback: Throwable) {
+                    Log.w(TAG, "video list failed for ${source.name}", fallback)
+                    failure.append("videoList: ")
+                        .append(fallback.message ?: fallback.javaClass.simpleName)
+                    return emptyList()
+                }
+            }
             Log.w(TAG, "video list failed for ${source.name}", error)
             failure.append("videoList: ").append(error.message ?: error.javaClass.simpleName)
             emptyList()

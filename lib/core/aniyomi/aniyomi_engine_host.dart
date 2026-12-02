@@ -47,7 +47,16 @@ abstract interface class AniyomiEngineHost {
 
   /// Answers a UI action the person sent: [session] ids the screen, [node] ids the
   /// control, [action] is what it does, [value] is its payload if any.
-  Future<Map<String, dynamic>> uiAction(int session, int node, String action, [Object? value]);
+  /// [sourceName]/[sourceLang] name the jar's own source when it registers
+  /// several, so the call reaches that variant rather than the first one.
+  Future<Map<String, dynamic>> uiAction(
+    int session,
+    int node,
+    String action, [
+    Object? value,
+    String? sourceName,
+    String? sourceLang,
+  ]);
 
   /// Answers a navigation: [page] is the page the person chose, [details] what it
   /// needs to keep showing.
@@ -146,6 +155,8 @@ class MockAniyomiEngineHost implements AniyomiEngineHost {
     int node,
     String action, [
     Object? value,
+    String? sourceName,
+    String? sourceLang,
   ]) async =>
       const {};
 

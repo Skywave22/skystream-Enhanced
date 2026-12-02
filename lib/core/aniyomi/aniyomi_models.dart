@@ -177,6 +177,7 @@ class AnProviderInfo {
     this.types = const [],
     this.hasMainPage = false,
     this.sections = const [],
+    this.hasSettings = false,
   });
 
   final String name;
@@ -190,6 +191,10 @@ class AnProviderInfo {
   /// Home page section names, in the source's order.
   final List<String> sections;
 
+  /// The source implements `ConfigurableAnimeSource`: it declares its own
+  /// settings screen (a Google Drive path and the like).
+  final bool hasSettings;
+
   Map<String, dynamic> toJson() => {
     'name': name,
     'mainUrl': mainUrl,
@@ -197,6 +202,7 @@ class AnProviderInfo {
     'types': types,
     'hasMainPage': hasMainPage,
     'sections': sections,
+    'hasSettings': hasSettings,
   };
 
   factory AnProviderInfo.fromJson(Map<String, dynamic> json) => AnProviderInfo(
@@ -206,6 +212,7 @@ class AnProviderInfo {
     types: [...?(json['types'] as List?)?.whereType<String>()],
     hasMainPage: json['hasMainPage'] == true,
     sections: [...?(json['sections'] as List?)?.whereType<String>()],
+    hasSettings: json['hasSettings'] == true,
   );
 }
 
@@ -249,7 +256,8 @@ class AnInstalledPlugin {
     providers: value,
     loadError: loadError,
     loadErrorVersion: loadErrorVersion,
-    hasSettings: hasSettings,
+    // Recomputed: the engine's answer (or a placeholder) may change it.
+    hasSettings: value.any((p) => p.hasSettings),
   );
 
   /// Its file, relative to [root] (Aniyomi's folder).
