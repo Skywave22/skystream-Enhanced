@@ -46,13 +46,10 @@ class IosAniyomiEngineHost implements AniyomiEngineHost {
     if (event is! Map) return;
     try {
       _eventController.add(
-        event is Map<String, dynamic>
-            ? event
-            : Map<String, dynamic>.from(event),
+        event is Map<String, dynamic> ? event : Map<String, dynamic>.from(event),
       );
     } catch (error) {
-      if (kDebugMode)
-        debugPrint('[Aniyomi] discarding a malformed event: $error');
+      if (kDebugMode) debugPrint('[Aniyomi] discarding a malformed event: $error');
     }
   }
 
@@ -77,14 +74,9 @@ class IosAniyomiEngineHost implements AniyomiEngineHost {
   @override
   Future<int> loadJar(String jarUrl) async {
     try {
-      final result = await _channel.invokeMethod<int>('loadJar', {
-        'jarUrl': jarUrl,
-      });
+      final result = await _channel.invokeMethod<int>('loadJar', {'jarUrl': jarUrl});
       if (result == null) {
-        _fail(
-          StateError('the engine returned no channel for $jarUrl'),
-          'loadJar',
-        );
+        _fail(StateError('the engine returned no channel for $jarUrl'), 'loadJar');
       }
       return result;
     } on Exception catch (e) {
@@ -95,10 +87,7 @@ class IosAniyomiEngineHost implements AniyomiEngineHost {
   @override
   Future<List<Map<String, dynamic>>> listProviders(String jarUrl) async {
     try {
-      final result = await _channel.invokeMethod<List<Object?>>(
-        'listProviders',
-        {'jarUrl': jarUrl},
-      );
+      final result = await _channel.invokeMethod<List<Object?>>('listProviders', {'jarUrl': jarUrl});
       return (result ?? const [])
           .whereType<Map<Object?, Object?>>()
           .map((e) => Map<String, dynamic>.from(e.cast<Object?, Object?>()))
@@ -130,20 +119,15 @@ class IosAniyomiEngineHost implements AniyomiEngineHost {
     String? sourceLang,
   ]) async {
     try {
-      final result = await _channel.invokeMethod<Map<Object?, Object?>>(
-        'uiAction',
-        {
-          'session': session,
-          'node': node,
-          'action': action,
-          'value': value,
-          'sourceName': sourceName,
-          'sourceLang': sourceLang,
-        },
-      );
-      return Map<String, dynamic>.from(
-        result?.cast<Object?, Object?>() ?? const {},
-      );
+      final result = await _channel.invokeMethod<Map<Object?, Object?>>('uiAction', {
+        'session': session,
+        'node': node,
+        'action': action,
+        'value': value,
+        'sourceName': sourceName,
+        'sourceLang': sourceLang,
+      });
+      return Map<String, dynamic>.from(result?.cast<Object?, Object?>() ?? const {});
     } on Exception catch (e) {
       _fail(e, 'uiAction');
     }
