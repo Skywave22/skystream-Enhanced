@@ -727,6 +727,8 @@ class SearchFilterNotifier extends _$SearchFilterNotifier {
 class _SearchSourceScope extends Notifier<SearchSourceKind?> {
   @override
   SearchSourceKind? build() => null;
+
+  void set(SearchSourceKind? scope) => state = scope;
 }
 
 /// Which system's sections the results list shows; null is all of them.

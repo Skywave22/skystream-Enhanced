@@ -369,7 +369,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: PopupMenuButton<SearchSourceKind?>(
               tooltip: 'Search source',
               onSelected: (value) {
-                ref.read(searchSourceScopeProvider.notifier).state = value;
+                ref.read(searchSourceScopeProvider.notifier).set(value);
               },
               offset: const Offset(0, 48),
               itemBuilder: (_) => [
