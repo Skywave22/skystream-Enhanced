@@ -878,7 +878,7 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                 onChanged: (value) => setState(() => _query = value),
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Search providers',
+                  hintText: l10n.providerSearchHint,
                   prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),

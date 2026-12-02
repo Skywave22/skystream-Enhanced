@@ -115,11 +115,19 @@ void main() {
     ]);
     expect(tiles.where((t) => t.isBeta).map((t) => t.title), [
       'CloudStream Extensions',
+      'Aniyomi Extensions',
     ]);
     expect(tiles.last.isLast, isTrue, reason: 'the card closes on Stremio');
     expect(
       find.descendant(
         of: find.widgetWithText(SettingsTile, 'CloudStream Extensions'),
+        matching: find.text('BETA'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.widgetWithText(SettingsTile, 'Aniyomi Extensions'),
         matching: find.text('BETA'),
       ),
       findsOneWidget,

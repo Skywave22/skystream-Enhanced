@@ -173,6 +173,12 @@ void main() {
 
   setUp(() {
     support = Directory.systemTemp.createTempSync('aniyomi_repository_test');
+    // A launch with no repositories file seeds the default index, and this
+    // suite adds its own; write the file the way a launch that has run once
+    // before leaves it, so load() reads it instead of seeding.
+    Directory('${support.path}/extensions/aniyomi').createSync(recursive: true);
+    File('${support.path}/extensions/aniyomi/repositories.json')
+        .writeAsStringSync('[]');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('plugins.flutter.io/path_provider'),
       (call) async => support.path,

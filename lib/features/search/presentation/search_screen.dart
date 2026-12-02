@@ -367,7 +367,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 4),
             child: PopupMenuButton<SearchSourceKind?>(
-              tooltip: 'Search source',
+              tooltip: l10n.searchSource,
               onSelected: (value) {
                 ref.read(searchSourceScopeProvider.notifier).set(value);
               },
@@ -379,7 +379,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     children: [
                       const Text('🌐', style: TextStyle(fontSize: 16)),
                       const SizedBox(width: 12),
-                      const Expanded(child: Text('All')),
+                      Expanded(child: Text(l10n.all)),
                       if (ref.watch(searchSourceScopeProvider) == null)
                         Icon(
                           Icons.check,

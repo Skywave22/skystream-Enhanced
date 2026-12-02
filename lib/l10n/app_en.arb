@@ -1532,6 +1532,10 @@
   "@cloudStream": {
     "description": "Name of CloudStream, the app whose extensions SkyStream runs; a proper noun, never translated. Shown on the CloudStream screen and on badges marking its providers."
   },
+  "searchSource": "Search source",
+  "@searchSource": {
+    "description": "Search: the app-bar menu that narrows the results to one system's sections."
+  },
   "searchTagSkyStream": "SkyStream",
   "@searchTagSkyStream": {
     "description": "Search: tag on a section of SkyStream extensions' results; the app's name, never translated."
