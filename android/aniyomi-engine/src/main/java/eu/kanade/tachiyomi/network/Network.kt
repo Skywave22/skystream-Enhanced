@@ -1,11 +1,15 @@
 package eu.kanade.tachiyomi.network
 
+import okhttp3.Cookie
+import okhttp3.CookieJar
 import okhttp3.Headers
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import rx.Observable
 import rx.Subscriber
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -21,6 +25,7 @@ class NetworkHelper {
     val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .followRedirects(true)
+            .cookieJar(SESSION_COOKIES)
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)
             // Slow scrapers need longer than OkHttp's 10s defaults: a slow but
@@ -54,6 +59,29 @@ class NetworkHelper {
             "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
     }
+}
+
+/**
+ * Session cookies shared by every client derived from [NetworkHelper]'s:
+ * a CloudFlare clearance picked up while fetching an OAuth token (AnimeOnsen)
+ * or an embed page (AnimeStream's mirrors) must reach the next request, or
+ * every follow-up is challenged into an empty list. Aniyomi's real stack
+ * persists these through the WebView cookie manager; an in-process host
+ * keeps them for the session instead.
+ */
+private val SESSION_COOKIES = object : CookieJar {
+    private val store = ConcurrentHashMap<String, ConcurrentHashMap<String, Cookie>>()
+
+    override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+        val now = System.currentTimeMillis()
+        val host = store.getOrPut(url.host) { ConcurrentHashMap() }
+        for (cookie in cookies) {
+            if (cookie.expiresAt > now) host[cookie.name] = cookie else host.remove(cookie.name)
+        }
+    }
+
+    override fun loadForRequest(url: HttpUrl): List<Cookie> =
+        store[url.host]?.values?.filter { it.matches(url) }?.toList() ?: emptyList()
 }
 
 /** Builds a GET [Request]; the shape every source's `*Request` hook returns. */

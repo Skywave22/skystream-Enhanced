@@ -7,6 +7,7 @@ import '../../features/settings/presentation/general_settings_provider.dart';
 import 'cards_wrapper.dart';
 import 'shimmer_placeholder.dart';
 import 'thumbnail_error_placeholder.dart';
+import 'artwork_headers.dart';
 
 class MultimediaCard extends ConsumerWidget {
   final String? imageUrl;
@@ -62,6 +63,7 @@ class MultimediaCard extends ConsumerWidget {
             borderRadius: BorderRadius.circular(12),
             child: CachedNetworkImage(
               imageUrl: imageUrl ?? '',
+              httpHeaders: artworkHeadersFor(imageUrl),
               fit: BoxFit.cover,
               width: double.infinity,
               // Without this the source decodes whole: a `w780` TV/desktop

@@ -14,6 +14,7 @@ import 'package:skystream/l10n/generated/app_localizations.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import 'details_layout_widgets.dart';
+import '../../../../shared/widgets/artwork_headers.dart';
 
 class MetadataBar extends ConsumerWidget {
   final MultimediaItem item;
@@ -695,8 +696,15 @@ class RecommendationsCarousel extends StatelessWidget {
 /// poster headers (a Referer, say). Other sources' `headers` aren't defined
 /// for images (a plugin can keep API headers there), so their art goes
 /// without, as everywhere else in the app.
-Map<String, String>? artworkHeaders(MultimediaItem item) =>
-    CloudStreamProvider.isCloudStreamId(item.provider) ? item.headers : null;
+Map<String, String>? artworkHeaders(MultimediaItem item) {
+  if (CloudStreamProvider.isCloudStreamId(item.provider)) return item.headers;
+  // Aniyomi art is hotlink-protected at some sources (AnimeXin answers 403
+  // without a Referer): send the image's own origin, the same headers the
+  // home grids use.
+  return artworkHeadersFor(
+    item.posterUrl.isNotEmpty ? item.posterUrl : item.bannerUrl,
+  );
+}
 
 /// Whether [item]'s next episode is still to come. One that has passed is not
 /// shown: CloudStream hides it, where the countdown used to say "Airing now"

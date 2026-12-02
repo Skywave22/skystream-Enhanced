@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/widgets/thumbnail_error_placeholder.dart';
 import '../../../../core/domain/entity/multimedia_item.dart';
+import '../../../../shared/widgets/artwork_headers.dart';
 
 /// Lightweight controller for the hero carousel.
 /// API-compatible with the old CarouselSliderController (nextPage/previousPage).
@@ -577,6 +578,7 @@ class _ExploreCarouselState extends ConsumerState<ExploreCarousel>
             child: LayoutBuilder(
               builder: (context, constraints) => CachedNetworkImage(
                 imageUrl: imageUrl,
+                httpHeaders: artworkHeadersFor(imageUrl),
                 fit: BoxFit.cover,
                 // TV and desktop fetch `original` backdrops (tmdb_config.dart
                 // :78-80) — 1920x1080 at best, 3840x2160 for popular titles,
@@ -789,6 +791,7 @@ class _ExploreCarouselState extends ConsumerState<ExploreCarousel>
     }
     return CachedNetworkImage(
       imageUrl: logoUrl,
+      httpHeaders: artworkHeadersFor(logoUrl),
       height: 140,
       width: 300,
       fit: BoxFit.contain,

@@ -26,6 +26,8 @@ import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.network.NetworkHelper
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.protobuf.ProtoBuf
 import java.io.File
 import java.io.IOException
 import java.lang.reflect.InvocationTargetException
@@ -38,6 +40,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.addSingleton
+import uy.kohesive.injekt.api.addSingletonFactory
 import uy.kohesive.injekt.api.hasFactory
 
 /**
@@ -206,6 +209,19 @@ object AniyomiCore {
             }
             if (!Injekt.hasFactory<NetworkHelper>()) {
                 Injekt.addSingleton<NetworkHelper>(NetworkHelper())
+            }
+            // Aniyomi's AppModule registers these for extensions that
+            // `Injekt.get()` them (AniZone's JSON parsing died without Json).
+            if (!Injekt.hasFactory<Json>()) {
+                Injekt.addSingletonFactory {
+                    Json {
+                        ignoreUnknownKeys = true
+                        explicitNulls = false
+                    }
+                }
+            }
+            if (!Injekt.hasFactory<ProtoBuf>()) {
+                Injekt.addSingletonFactory<ProtoBuf> { ProtoBuf }
             }
             val sources = sourceClasses.flatMap { className -> instantiate(className, loader) }
                 .filterIsInstance<AnimeSource>()
