@@ -381,7 +381,7 @@ object AniyomiCore {
 
     // -- the provider protocol ---------------------------------------------
 
-    private fun uiAction(
+    private suspend fun uiAction(
         channelId: Int,
         session: Int,
         node: Int,
