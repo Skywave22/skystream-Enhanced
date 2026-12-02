@@ -792,8 +792,9 @@ class AniyomiRepository {
         if (plugin != null) out.add(plugin);
       }
     }
-    if (out.isEmpty)
+    if (out.isEmpty) {
       throw const FormatException('The repository lists no extensions');
+    }
     return (plugins: out, name: name, description: description);
   }
 
