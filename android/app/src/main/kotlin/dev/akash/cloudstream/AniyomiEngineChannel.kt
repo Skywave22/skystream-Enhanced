@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import dev.akash.skystream.aniyomi.AniyomiCore
+import dev.akash.skystream.aniyomi.AndroidExtensionLoaders
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
@@ -28,6 +29,8 @@ object AniyomiEngineChannel {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     fun register(messenger: BinaryMessenger, context: Context) {
+        // Android's loader factory: the APK to PathClassLoader, dex built in.
+        AniyomiCore.setLoaderFactory(AndroidExtensionLoaders)
         AniyomiCore.init(context)
 
         var sink: EventChannel.EventSink? = null

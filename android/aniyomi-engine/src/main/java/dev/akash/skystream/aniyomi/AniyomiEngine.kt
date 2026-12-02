@@ -80,7 +80,10 @@ object AniyomiCore {
         val channelId: Int,
         val jarUrl: String,
         val sources: List<AnimeSource>,
-        val loader: ClassLoader,
+        val loader: ExtensionPackage,
+        /** Parent-first retries a child-first LinkageError fell back to:
+         *  they must stay open while the sources run and close on unload. */
+        val extraLoaders: List<ExtensionPackage> = emptyList(),
     )
 
     private val jars = ConcurrentHashMap<String, LoadedJar>()
@@ -160,12 +163,17 @@ object AniyomiCore {
                     byChannel.remove(jar.channelId)
                     preferenceScreens.remove(jar.channelId)
                     rebuildUrlIndex()
-                    (jar.loader as? DexHolder)?.close()
+                    jar.extraLoaders.forEach { runCatching { it.close() } }
+                    jar.loader.close()
                 }
                 null
             }
 
             "dispose" -> {
+                jars.values.forEach { jar ->
+                    jar.extraLoaders.forEach { runCatching { it.close() } }
+                    runCatching { jar.loader.close() }
+                }
                 jars.clear()
                 byChannel.clear()
                 urlIndex = emptyList()
@@ -203,7 +211,7 @@ object AniyomiCore {
                 }
             }
 
-            val loader = ChildFirstClassLoader(file.absolutePath, null, context.classLoader)
+            val loader = newChildFirst(file.absolutePath, context.classLoader)
             // Multisrc themes (AnimeStream and friends) build their
             // SharedPreferences in the constructor via Injekt.get<Application>();
             // extensions-lib compiles that against the app's Injekt graph, so
@@ -227,7 +235,10 @@ object AniyomiCore {
             if (!Injekt.hasFactory<ProtoBuf>()) {
                 Injekt.addSingletonFactory<ProtoBuf> { ProtoBuf }
             }
-            val sources = sourceClasses.flatMap { className -> instantiate(className, loader) }
+            val fallbacks = mutableListOf<ExtensionPackage>()
+            val sources = sourceClasses.flatMap { className ->
+                instantiate(className, loader, fallbacks)
+            }
                 .filterIsInstance<AnimeSource>()
             if (sources.isEmpty()) {
                 throw IllegalStateException("${manifest.label} provides no anime sources")
@@ -238,6 +249,7 @@ object AniyomiCore {
                 jarUrl = jarUrl,
                 sources = sources,
                 loader = loader,
+                extraLoaders = fallbacks,
             )
             jars[jarUrl] = jar
             byChannel[jar.channelId] = jar
@@ -296,9 +308,13 @@ object AniyomiCore {
         return ManifestInfo(label, classes, lib)
     }
 
-    private fun instantiate(className: String, loader: ClassLoader): List<Any> {
+    private fun instantiate(
+        className: String,
+        loader: ExtensionPackage,
+        fallbacks: MutableList<ExtensionPackage>,
+    ): List<Any> {
         val instance = try {
-            Class.forName(className, false, loader).getDeclaredConstructor().newInstance()
+            Class.forName(className, false, loader.classLoader).getDeclaredConstructor().newInstance()
         } catch (first: Throwable) {
             // Reflection wraps whatever the constructor threw, so the raw
             // error reads only "InvocationTargetException"; unwrap so Error
@@ -317,9 +333,14 @@ object AniyomiCore {
             }
             // Child-first broke a shared type: parent-first, as Aniyomi does.
             Log.w(TAG, "child-first load failed for $className, retrying parent-first", cause)
-            val fallback = PathClassLoaderHolder(fileOf(loader), null, appContext!!.classLoader)
+            val fallback = newParentFirst(loader.packagePath, appContext!!.classLoader)
+            // Keep it: the instance's classes live in this loader, and a
+            // closed URLClassLoader cannot resolve anything it has not yet
+            // loaded (AnimeStreamFilters died exactly that way — CNFE from a
+            // jar that contained the class). Closed on unloadJar/dispose.
+            fallbacks += fallback
             try {
-                Class.forName(className, false, fallback).getDeclaredConstructor().newInstance()
+                Class.forName(className, false, fallback.classLoader).getDeclaredConstructor().newInstance()
             } catch (second: Throwable) {
                 val secondCause = when (second) {
                     is InvocationTargetException -> second.cause ?: second
@@ -335,8 +356,6 @@ object AniyomiCore {
                         "child-first=$cause; parent-first=$secondCause",
                     secondCause,
                 )
-            } finally {
-                fallback.close()
             }
         }
         return when (instance) {
@@ -347,11 +366,6 @@ object AniyomiCore {
             )
         }
     }
-
-    // The child-first loader is constructed from the apk path it was given.
-    private fun fileOf(loader: ClassLoader): String =
-        (loader as? DexHolder)?.dexPath
-            ?: throw IllegalStateException("cannot recover extension path")
 
     private fun providerMaps(jar: LoadedJar): List<Map<String, Any?>> =
         jar.sources.map { source ->
@@ -1026,93 +1040,41 @@ object AniyomiCore {
 
     // -- classloaders -------------------------------------------------------
 
-    /** Marker so unload can recover the dex path and close the loader. */
-    private interface DexHolder {
-        val dexPath: String
+    /**
+     * One loaded extension package: the loader that defines its classes, the
+     * package path a parent-first retry is rebuilt from, and the release
+     * unload calls.
+     */
+    interface ExtensionPackage {
+        val classLoader: ClassLoader
+        val packagePath: String
         fun close()
     }
 
     /**
-     * Child-first loader: the extension's own classes win over the app's, so a
-     * bundled dependency inside the APK shadows ours, while everything the APK
-     * left `compileOnly` (the source-api, okhttp, jsoup, rx…) resolves from the
-     * host. Mirrors Aniyomi's ChildFirstPathClassLoader.
+     * Builds extension loaders for the platform underneath. Android hands the
+     * APK to PathClassLoader (dex built in); the desktop sidecar converts DEX
+     * to a jar first and loads that. The platform registers one before any
+     * jar is loaded.
      */
-    private class ChildFirstClassLoader(
-        private val apkDexPath: String,
-        librarySearchPath: String?,
-        private val host: ClassLoader,
-    ) : dalvik.system.PathClassLoader(apkDexPath, librarySearchPath, host), DexHolder {
-        override val dexPath: String get() = apkDexPath
-
-        override fun loadClass(name: String, resolve: Boolean): Class<*> {
-            // Android's public SDK stubs omit getClassLoadingLock, so the
-            // loader itself is the monitor; loads through one loader are
-            // rare enough that the coarser lock costs nothing.
-            synchronized(this) {
-                findLoadedClass(name)?.let { return it }
-                // Framework and boot types are the host's, always: an APK that
-                // shaded a copy of androidx would otherwise shadow the real one.
-                // Everything else is child-first with a parent fallback, so a
-                // bundled extractor under eu.kanade.tachiyomi.lib wins while
-                // the compileOnly source-api, okhttp, jsoup… fall through.
-                if (name.startsWith("java.") ||
-                    name.startsWith("javax.") ||
-                    name.startsWith("jdk.") ||
-                    name.startsWith("sun.") ||
-                    name.startsWith("android.") ||
-                    name.startsWith("androidx.") ||
-                    name.startsWith("com.android.") ||
-                    name.startsWith("dalvik.") ||
-                    name.startsWith("org.json.") ||
-                    name.startsWith("org.w3c.") ||
-                    name.startsWith("org.xml.")
-                ) {
-                    return host.loadClass(name)
-                }
-                val local = try {
-                    // The inherited BaseDexClassLoader.findClass is the raw
-                    // dex lookup with no parent delegation, and it DEFINES
-                    // the class with THIS loader as the defining loader.
-                    // That matters: verification resolves a class's
-                    // superclass and interfaces through its defining loader,
-                    // so they must come back through this child-first
-                    // loadClass. The previous design defined classes via an
-                    // inner PathClassLoader, making that inner — a plain
-                    // parent-first loader — the definer; the extension's
-                    // R8-short superclass chain (a1 → s → t) was then
-                    // resolved against the host, hit the host's own final
-                    // `a1`, and failed with "Superclass a1 … is declared
-                    // final" before anything could load.
-                    findClass(name)
-                } catch (_: ClassNotFoundException) {
-                    null
-                }
-                if (local != null) {
-                    if (resolve) resolveClass(local)
-                    return local
-                }
-                return host.loadClass(name)
-            }
-        }
-
-        override fun close() {
-            // PathClassLoader has no close() before API 26's DexClassLoader;
-            // the loader is dropped with its jar either way.
-        }
+    interface LoaderFactory {
+        fun childFirst(packagePath: String, host: ClassLoader): ExtensionPackage
+        fun parentFirst(packagePath: String, host: ClassLoader): ExtensionPackage
     }
 
-    /** Parent-first fallback when child-first linkage fails, as Aniyomi does. */
-    private class PathClassLoaderHolder(
-        override val dexPath: String,
-        librarySearchPath: String?,
-        host: ClassLoader,
-    ) : dalvik.system.PathClassLoader(dexPath, librarySearchPath, host), DexHolder {
-        override fun close() {
-            // PathClassLoader has no close before API 26's DexClassLoader;
-            // the loader is dropped with its jar either way.
-        }
+    private var loaderFactory: LoaderFactory? = null
+
+    fun setLoaderFactory(factory: LoaderFactory) {
+        loaderFactory = factory
     }
+
+    private fun newChildFirst(packagePath: String, host: ClassLoader): ExtensionPackage =
+        loaderFactory?.childFirst(packagePath, host)
+            ?: throw IllegalStateException("extension loader factory is not registered")
+
+    private fun newParentFirst(packagePath: String, host: ClassLoader): ExtensionPackage =
+        loaderFactory?.parentFirst(packagePath, host)
+            ?: throw IllegalStateException("extension loader factory is not registered")
 
     /** The lib versions Aniyomi's loader accepts; older ones are attempted too. */
     private const val MIN_LIB_VERSION = 13.0

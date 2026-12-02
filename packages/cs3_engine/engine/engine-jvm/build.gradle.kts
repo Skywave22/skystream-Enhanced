@@ -2,6 +2,7 @@
 // protocol over stdio (desktop) or JNI (iOS, see EmbeddedEntry).
 plugins {
     kotlin("jvm")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 // Android's and the libraries' real classes, which framework-gen reads at build time (no runtime part):
@@ -23,6 +24,21 @@ dependencies {
     // Android's own org.json, in place of the one NiceHttp brings: plugins rely on its behaviour
     // (getString() turns any value into a string, where org.json's throws).
     runtimeOnly("com.vaadin.external.google:android-json:0.0.20131108.vaadin1")
+
+    // The Aniyomi engine (shared sources above). Serialization pins match the
+    // jars already in assets/engine (1.11.0); the okio bridges artifact is the
+    // one AnimeOnsen's parseAs resolves at runtime.
+    implementation("com.squareup.okhttp3:okhttp:5.3.2")
+    implementation("org.jsoup:jsoup:1.18.3")
+    implementation("io.reactivex:rxjava:1.3.8")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json-okio:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.11.0")
+    implementation("org.nanohttpd:nanohttpd:2.3.1")
+    // Extensions unpack obfuscated players through QuickJS; the JVM variant of
+    // the same API the Android app ships as quickjs-android.
+    runtimeOnly("app.cash.quickjs:quickjs-jvm:0.9.2")
     testImplementation(kotlin("test"))
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
@@ -51,6 +67,15 @@ dependencies {
 sourceSets.test {
     // The test extension (tool/build_test_extension.sh).
     resources.srcDir("../test-fixtures")
+}
+
+// The Aniyomi extension engine, shared verbatim with the Android app module
+// (../../../../android/aniyomi-engine): vendored source-api, network, Injekt,
+// AniyomiCore. Android's dalvik loader stays behind on Android
+// (AndroidExtensionLoaders.kt is excluded); the JVM registers JvmLoaders.
+sourceSets.main {
+    kotlin.srcDir("../../../../android/aniyomi-engine/src/main/java")
+    kotlin.exclude("**/AndroidExtensionLoaders.kt")
 }
 
 /** android.jar for API 36, from the Android SDK: ANDROID_HOME, ANDROID_SDK_ROOT, or the macOS default. */
