@@ -73,6 +73,7 @@ class SettingsScreen extends ConsumerWidget {
                     SettingsTile(
                       icon: Icons.extension_rounded,
                       title: l10n.aniyomiExtensions,
+                      isBeta: true,
                       subtitle: l10n.aniyomiExtensionsSubtitle,
                       onTap: () => const AniyomiRoute().go(context),
                     ),

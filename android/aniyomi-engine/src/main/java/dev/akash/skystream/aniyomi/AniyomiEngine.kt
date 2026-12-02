@@ -18,6 +18,7 @@ import androidx.preference.SwitchPreferenceCompat
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.AnimeSourceFactory
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
+import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
 import eu.kanade.tachiyomi.animesource.model.Hoster
@@ -87,6 +88,14 @@ object AniyomiCore {
     )
 
     private val jars = ConcurrentHashMap<String, LoadedJar>()
+
+    /**
+     * Titles seen on list items, keyed by the url they came with. A details
+     * parse that leaves the lateinit `title` unset (a page the selector did
+     * not recognise) still shows the name the list knew the item by instead
+     * of failing the whole screen.
+     */
+    private val recentTitles = ConcurrentHashMap<String, String>()
     private val byChannel = ConcurrentHashMap<Int, LoadedJar>()
 
     /** Longest-prefix index so a details/streams URL finds its source. */
@@ -382,8 +391,33 @@ object AniyomiCore {
             )
         }
 
-    private fun homeSections(source: AnimeSource): List<String> =
-        if (source.supportsLatest) listOf("Popular", "Latest") else listOf("Popular")
+    private fun homeSections(source: AnimeSource): List<String> {
+        val sections = mutableListOf("Popular")
+        if (source.supportsLatest) sections += "Latest"
+        sections += genreSectionNames(source).take(5)
+        return sections
+    }
+
+    /**
+     * Rows past Popular/Latest, from the extension's own filter groups: the
+     * ones that read as genres ("Genres", "Gêneros", …) contribute their
+     * first few check boxes as sections — "Action", "Comedy" — the way a
+     * CloudStream main page lists them.
+     */
+    private fun genreSectionNames(source: AnimeSource): List<String> =
+        runCatching { source.getFilterList() }
+            .getOrDefault(AnimeFilterList())
+            .list
+            .filterIsInstance<AnimeFilter.Group<*>>()
+            .filter { it.name.contains("genr", ignoreCase = true) }
+            .flatMap { group -> group.state.filterIsInstance<AnimeFilter.CheckBox>() }
+            .map { it.name }
+            .filter { name ->
+                name.isNotBlank() &&
+                    !name.equals("Popular", ignoreCase = true) &&
+                    !name.equals("Latest", ignoreCase = true)
+            }
+            .distinct()
 
     private fun rebuildUrlIndex() {
         urlIndex = jars.values
@@ -631,6 +665,20 @@ object AniyomiCore {
 
     private suspend fun homeResponse(source: AnimeSource, section: String?): Map<String, Any?> {
         val wanted = section?.trim().orEmpty()
+        if (wanted.isNotEmpty() &&
+            !wanted.contains("popular", ignoreCase = true) &&
+            !wanted.contains("latest", ignoreCase = true)
+        ) {
+            // A genre row: one filtered first page through the extension's own
+            // search path, failing alone if the filter is not there.
+            return mapOf(
+                "sections" to listOf(
+                    homeSection(source, wanted) {
+                        runBlockingCompat { genrePage(source, wanted) }
+                    },
+                ),
+            )
+        }
         val wantsPopular = wanted.isEmpty() || wanted.contains("popular", ignoreCase = true)
         val wantsLatest = wanted.isEmpty() || wanted.contains("latest", ignoreCase = true)
         val fetchPopular = wantsPopular || !wantsLatest
@@ -671,6 +719,25 @@ object AniyomiCore {
             }
         }
         return mapOf("sections" to sections)
+    }
+
+    /** First page of [genre]: its filter group checked alone, then a normal filtered search. */
+    private suspend fun genrePage(source: AnimeSource, genre: String): AnimesPage {
+        val filters = source.getFilterList()
+        var found = false
+        for (filter in filters.list) {
+            if (filter !is AnimeFilter.Group<*>) continue
+            if (!filter.name.contains("genr", ignoreCase = true)) continue
+            val members = filter.state.filterIsInstance<AnimeFilter.CheckBox>()
+            val target = members.firstOrNull { it.name.equals(genre, ignoreCase = true) }
+                ?: continue
+            for (member in members) member.state = false
+            target.state = true
+            found = true
+            break
+        }
+        if (!found) throw IllegalArgumentException("no '$genre' filter on ${source.name}")
+        return source.getSearchAnime(1, "", filters)
     }
 
     private inline fun homeSection(
@@ -756,9 +823,13 @@ object AniyomiCore {
         val full = try {
             runBlockingCompat { source.getAnimeDetails(anime) }
         } catch (error: Throwable) {
-            // Sources that only implement the rx entry point: give it a turn
-            // before calling the title unopenable.
-            if (error.causeChain().none { it is UnsupportedOperationException }) throw error
+            if (error.causeChain().any { it is UninitializedPropertyAccessException }) {
+                // The parse hit a lateinit it never set (a page the selector
+                // did not recognise). The url we came with still opens the
+                // episode list; the title falls back to the list's own.
+                Log.w(TAG, "details left fields unset for ${source.name}: $url", error)
+                anime
+            } else if (error.causeChain().none { it is UnsupportedOperationException }) throw error
             try {
                 @Suppress("DEPRECATION")
                 source.fetchAnimeDetails(anime).toBlocking().first()
@@ -796,9 +867,15 @@ object AniyomiCore {
             }
             bridged ?: emptyList()
         }
+        val listedTitle = recentTitles[url]
+        val title = (try {
+            full.title
+        } catch (_: UninitializedPropertyAccessException) {
+            ""
+        }).ifEmpty { listedTitle ?: "" }
         val result = mutableMapOf<String, Any?>(
             "type" to "ANIME",
-            "name" to full.title,
+            "name" to title,
             "posterUrl" to full.thumbnail_url,
             "backgroundPosterUrl" to full.background_url,
             "plot" to full.description,
@@ -896,22 +973,51 @@ object AniyomiCore {
 
     // -- mapping ------------------------------------------------------------
 
-    private fun SAnime.toItemMap(): Map<String, Any?> = mapOf(
-        "name" to title,
-        "url" to url,
-        "posterUrl" to thumbnail_url,
-        "type" to "ANIME",
-    )
+    private fun SAnime.toItemMap(): Map<String, Any?> {
+        // Both fields are lateinit on SAnimeImpl: a parse that skipped one
+        // must not take the whole list down with it.
+        val itemTitle = try {
+            title
+        } catch (_: UninitializedPropertyAccessException) {
+            ""
+        }
+        val itemUrl = try {
+            url
+        } catch (_: UninitializedPropertyAccessException) {
+            ""
+        }
+        if (itemUrl.isNotEmpty() && itemTitle.isNotEmpty()) recentTitles[itemUrl] = itemTitle
+        return mapOf(
+            "name" to itemTitle,
+            "url" to itemUrl,
+            "posterUrl" to thumbnail_url,
+            "type" to "ANIME",
+        )
+    }
 
-    private fun SEpisode.toEpisodeMap(): Map<String, Any?> = mapOf(
-        "data" to url,
-        "name" to name,
-        "episode" to episode_number.toDouble(),
-        "season" to 1,
-        "date" to date_upload.takeIf { it > 0L },
-        "description" to summary,
-        "posterUrl" to preview_url,
-    )
+    private fun SEpisode.toEpisodeMap(): Map<String, Any?> {
+        // lateinit on SEpisodeImpl too: one half-filled episode row becomes an
+        // empty field, not a failed details page.
+        val episodeUrl = try {
+            url
+        } catch (_: UninitializedPropertyAccessException) {
+            ""
+        }
+        val episodeName = try {
+            name
+        } catch (_: UninitializedPropertyAccessException) {
+            ""
+        }
+        return mapOf(
+            "data" to episodeUrl,
+            "name" to episodeName,
+            "episode" to episode_number.toDouble(),
+            "season" to 1,
+            "date" to date_upload.takeIf { it > 0L },
+            "description" to summary,
+            "posterUrl" to preview_url,
+        )
+    }
 
     private fun Video.toLinkMap(): Map<String, Any?>? {
         val target = videoUrl.takeIf { it.isNotBlank() && it != "null" }

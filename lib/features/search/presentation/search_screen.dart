@@ -9,6 +9,7 @@ import '../../../core/utils/layout_constants.dart';
 import '../../../core/utils/responsive_breakpoints.dart';
 import 'search_history_provider.dart';
 import 'search_provider.dart';
+import 'search_sources.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import 'widgets/search_result_section.dart';
 import 'widgets/search_header_bar.dart';
@@ -364,6 +365,62 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         titleSpacing: 16,
         actions: [
           Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: PopupMenuButton<SearchSourceKind?>(
+              tooltip: 'Search source',
+              onSelected: (value) {
+                ref.read(searchSourceScopeProvider.notifier).state = value;
+              },
+              offset: const Offset(0, 48),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: null,
+                  child: Row(
+                    children: [
+                      const Text('🌐', style: TextStyle(fontSize: 16)),
+                      const SizedBox(width: 12),
+                      const Expanded(child: Text('All')),
+                      if (ref.watch(searchSourceScopeProvider) == null)
+                        Icon(
+                          Icons.check,
+                          size: 18,
+                          color: theme.colorScheme.primary,
+                        ),
+                    ],
+                  ),
+                ),
+                for (final (kind, label) in [
+                  (SearchSourceKind.skystream, l10n.searchTagSkyStream),
+                  (SearchSourceKind.cloudstream, 'CloudStream'),
+                  (SearchSourceKind.aniyomi, l10n.searchTagAniyomi),
+                ])
+                  PopupMenuItem(
+                    value: kind,
+                    child: Row(
+                      children: [
+                        Icon(
+                          kind == SearchSourceKind.cloudstream
+                              ? Icons.cloud_rounded
+                              : kind == SearchSourceKind.aniyomi
+                              ? Icons.extension_rounded
+                              : Icons.movie_rounded,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(label)),
+                        if (ref.watch(searchSourceScopeProvider) == kind)
+                          Icon(
+                            Icons.check,
+                            size: 18,
+                            color: theme.colorScheme.primary,
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.only(right: 12),
             child: PopupMenuButton<SearchFilter>(
               tooltip: 'Search scope',
@@ -634,9 +691,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final searchResultsAsync = ref.watch(searchResultsProvider);
     final l10n = AppLocalizations.of(context)!;
 
+    final scope = ref.watch(searchSourceScopeProvider);
     return searchResultsAsync.when(
       data: (state) {
-        final allResults = state.results.expand((e) => e.results).toList();
+        // The source scope narrows what the list shows; the search itself
+        // still ran everywhere, so switching scope never re-queries.
+        final sections = [
+          for (final section in state.results)
+            if (scope == null || section.kind == scope) section,
+        ];
+        final allResults = sections.expand((e) => e.results).toList();
 
         if (allResults.isEmpty && !state.isLoading) {
           return _buildEmptyState(context);
@@ -652,9 +716,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             padding: EdgeInsets.only(
               bottom: LayoutConstants.shellBottomContentPadding(context),
             ),
-            itemCount: state.results.length,
+            itemCount: sections.length,
             itemBuilder: (context, index) {
-              final pResult = state.results[index];
+              final pResult = sections[index];
               return SearchResultSection(
                 key: ValueKey(pResult.providerId),
                 providerName: pResult.providerName,

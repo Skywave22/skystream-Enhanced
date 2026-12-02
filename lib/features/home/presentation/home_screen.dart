@@ -833,6 +833,9 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
   final ScrollController _chipsScrollController = ScrollController();
   bool _didInitialScroll = false;
 
+  /// What the search field narrows the list by; empty shows everything.
+  String _query = '';
+
   @override
   void dispose() {
     _scrollController.dispose();
@@ -869,6 +872,20 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: TextField(
+                onChanged: (value) => setState(() => _query = value),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: 'Search providers',
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
             Consumer(
               builder: (context, ref, _) {
                 final currentFilter = ref.watch(homeFilterProvider);
@@ -928,11 +945,21 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                   );
                   final installedPlugins = extensionsState.installedPlugins;
 
-                  final filteredProviders = filter == null
-                      ? providers
-                      : providers
-                            .where((p) => p.supportedTypes.contains(filter))
-                            .toList();
+                  final query = _query.trim().toLowerCase();
+                  final filteredProviders = [
+                    for (final p in providers)
+                      if ((filter == null ||
+                              p.supportedTypes.contains(filter)) &&
+                          (query.isEmpty ||
+                              p.name.toLowerCase().contains(query) ||
+                              p.packageName
+                                  .toLowerCase()
+                                  .contains(query)))
+                        p,
+                  ];
+                  // With a search running the "None" row is noise: the list
+                  // is already narrowed to matches.
+                  final showNone = filter == null && query.isEmpty;
                   // Several sources can share one display name (a language
                   // each, from a single Aniyomi jar); those rows show their
                   // language so they can be told apart.
@@ -944,7 +971,7 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                   // Auto-scroll to selected provider on initial show
                   int targetIndex = -1;
                   if (activeProvider == null) {
-                    if (filter == null) {
+                    if (showNone) {
                       targetIndex = 0;
                     }
                   } else {
@@ -952,7 +979,7 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                       (p) => p.packageName == activeProvider.packageName,
                     );
                     if (idx != -1) {
-                      targetIndex = filter == null ? idx + 1 : idx;
+                      targetIndex = showNone ? idx + 1 : idx;
                     } else {
                       targetIndex = 0;
                     }
@@ -996,9 +1023,9 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                         shrinkWrap: true,
                         padding: EdgeInsets.zero,
                         itemCount:
-                            (filter == null ? 1 : 0) + filteredProviders.length,
+                            (showNone ? 1 : 0) + filteredProviders.length,
                         itemBuilder: (context, index) {
-                          if (filter == null && index == 0) {
+                          if (showNone && index == 0) {
                             return SizedBox(
                               height: 56.0,
                               child: Center(
@@ -1019,7 +1046,7 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                           }
 
                           final p =
-                              filteredProviders[filter == null
+                              filteredProviders[showNone
                                   ? index - 1
                                   : index];
                           final isDebug = p.isDebug;

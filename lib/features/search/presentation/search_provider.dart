@@ -723,6 +723,10 @@ class SearchFilterNotifier extends _$SearchFilterNotifier {
   void set(SearchFilter filter) => state = filter;
 }
 
+/// Which system's sections the results list shows; null is all of them.
+/// A display filter only — the search itself still runs everywhere.
+final searchSourceScopeProvider = StateProvider<SearchSourceKind?>((ref) => null);
+
 @Riverpod(keepAlive: true)
 Stream<SearchAggregateState> searchResults(Ref ref) {
   final query = ref.watch(searchQueryProvider);

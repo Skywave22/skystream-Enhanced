@@ -1106,30 +1106,34 @@ class _PluginTileState extends ConsumerState<_PluginTile> {
                           installedPlugin.manifest['hasSettings'] == true;
                       final hasDomains =
                           installedPlugin.domains?.isNotEmpty ?? false;
-                      final hasStaticProviders =
-                          installedPlugin.providers?.isNotEmpty ?? false;
-
-                      final loadedProviders = ref.watch(
-                        extensionManagerProvider,
-                      );
-                      final hasLoadedSubProviders = loadedProviders.any(
-                        (provider) => provider.packageName.startsWith(
-                          '${installedPlugin.packageName}::',
-                        ),
-                      );
-                      final hasDynamicProviders = ref
+                      // A plugin with providers and nothing else has no
+                      // settings to open: the gear shows for the manifest's,
+                      // the script's, the mirror list, and multi-provider
+                      // plugins whose sub-providers can be switched off —
+                      // not for every extension that merely registers one.
+                      final staticCount =
+                          installedPlugin.providers?.length ?? 0;
+                      final dynamicCount = ref
                           .read(extensionManagerProvider.notifier)
                           .getProvidersForPlugin(installedPlugin)
-                          .isNotEmpty;
+                          .length;
+                      final loadedCount = ref
+                          .watch(extensionManagerProvider)
+                          .where(
+                            (provider) => provider.packageName.startsWith(
+                              '${installedPlugin.packageName}::',
+                            ),
+                          )
+                          .length;
 
                       final hasSettings =
                           hasManifestSettings ||
                           hasScriptSettings ||
                           declaresScriptSettings ||
                           hasDomains ||
-                          hasStaticProviders ||
-                          hasDynamicProviders ||
-                          hasLoadedSubProviders;
+                          staticCount > 1 ||
+                          dynamicCount > 1 ||
+                          loadedCount > 1;
 
                       if (!hasSettings) {
                         return const SizedBox.shrink();

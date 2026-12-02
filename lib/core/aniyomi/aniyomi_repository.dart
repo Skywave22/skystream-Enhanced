@@ -29,8 +29,17 @@ import '../network/dio_client_provider.dart';
 import 'aniyomi_engine_host.dart';
 import 'aniyomi_models.dart';
 
+/// The index the Secozzi fork publishes its Aniyomi extensions in — a gzipped
+/// protobuf rather than the JSON the older indexes use. Offered on the first
+/// run, so the page starts with something to install; removing it stays put.
+const defaultAniyomiRepositoryUrl =
+    'https://raw.githubusercontent.com/Secozzi/aniyomi-extensions/refs/heads/repo/index.pb';
+
 final aniyomiRepositoryProvider = Provider<AniyomiRepository>((ref) {
-  final repository = AniyomiRepository(ref, ref.read(aniyomiEngineHostProvider));
+  final repository = AniyomiRepository(
+    ref,
+    ref.read(aniyomiEngineHostProvider),
+  );
   // Registers as an external source, listens to the engine, and reads what is
   // installed from disk, so saved Aniyomi providers survive the launch until
   // publishInstalled() has published them.
@@ -59,7 +68,8 @@ abstract interface class AniyomiFolder {
 class AniyomiPaths {
   static Future<Directory> root() async {
     final support = await getApplicationSupportDirectory();
-    return Directory('${support.path}/extensions/aniyomi').create(recursive: true);
+    return Directory('${support.path}/extensions/aniyomi')
+        .create(recursive: true);
   }
 }
 
@@ -77,7 +87,9 @@ class AniyomiDiskFolder implements AniyomiFolder {
   String _path(String file) {
     final normalized = file.replaceAll('\\', '/');
     if (normalized == _root || normalized.startsWith('$_root/')) return normalized;
-    final trimmed = normalized.startsWith('/') ? normalized.substring(1) : normalized;
+    final trimmed = normalized.startsWith('/')
+        ? normalized.substring(1)
+        : normalized;
     return '$_root/$trimmed';
   }
 
@@ -180,7 +192,8 @@ class AniyomiRepository {
 
   /// The providers last published, reused while their plugin is unchanged: a
   /// new instance for the active provider would make Home load again.
-  final Map<String, ({AnProviderInfo info, AniyomiProvider provider})> _providers = {};
+  final Map<String, ({AnProviderInfo info, AniyomiProvider provider})>
+  _providers = {};
 
   final _repositoriesFile = _AnJsonFile('repositories.json');
   final _installedFile = _AnJsonFile('installed.json');
@@ -190,7 +203,9 @@ class AniyomiRepository {
   Dio get _dio => _ref.read(dioClientProvider);
 
   void start() {
-    _ref.read(extensionManagerProvider.notifier).expectExternalSource(_aniyomiSource);
+    _ref
+        .read(extensionManagerProvider.notifier)
+        .expectExternalSource(_aniyomiSource);
     _events ??= _host.events.listen(_onEvent);
     _loaded = Future.microtask(load);
   }
@@ -207,15 +222,25 @@ class AniyomiRepository {
   /// then publishes what is installed — always, so the external source that
   /// [start] declared is answered even when there is nothing to publish.
   Future<void> load() async {
+    // No repositories file yet is a first run: the default index is offered
+    // then, and only then — one the person removed stays removed.
+    var firstRun = false;
     try {
       final root = (await AniyomiPaths.root()).path;
-      final saved = _each(await _repositoriesFile.read(), AnRepository.fromJson);
+      final rawRepositories = await _repositoriesFile.read();
+      firstRun = rawRepositories == null;
+      final saved = _each(rawRepositories, AnRepository.fromJson);
       final installed = <String, AnInstalledPlugin>{};
-      for (final plugin in _each(await _installedFile.read(), (json) => AnInstalledPlugin.fromJson(json, root))) {
+      for (final plugin in _each(
+        await _installedFile.read(),
+        (json) => AnInstalledPlugin.fromJson(json, root),
+      )) {
         if (await File(plugin.filePath).exists()) {
           installed[plugin.info.internalName] = plugin;
         } else {
-          talker.warning('[Aniyomi] skipped ${plugin.info.name}: its file is gone');
+          talker.warning(
+            '[Aniyomi] skipped ${plugin.info.name}: its file is gone',
+          );
         }
       }
       // Present placeholders older builds saved the way a fresh install does,
@@ -244,7 +269,9 @@ class AniyomiRepository {
         ..addAll(saved);
       _pluginLists
         ..clear()
-        ..addAll({for (final repository in saved) repository.url: repository.plugins});
+        ..addAll({
+          for (final repository in saved) repository.url: repository.plugins,
+        });
       this.installed
         ..clear()
         ..addAll(installed);
@@ -255,11 +282,28 @@ class AniyomiRepository {
       talker.warning('[Aniyomi] load failed: $error');
     }
     publishInstalled();
+    if (firstRun) unawaited(_seedDefaultRepository());
+  }
+
+  /// Adds [defaultAniyomiRepositoryUrl] once, on a first run: the page opens
+  /// with Aniyomi's own extensions to install instead of an empty list.
+  Future<void> _seedDefaultRepository() async {
+    try {
+      final added = await addRepository(defaultAniyomiRepositoryUrl);
+      talker.info(
+        '[Aniyomi] added the default index (${added.plugins.length} extensions)',
+      );
+    } catch (error) {
+      talker.warning('[Aniyomi] the default index did not add: $error');
+    }
   }
 
   /// Each entry of [list] that reads; one that does not is skipped, not fatal
   /// to the rest.
-  static List<T> _each<T>(Object? list, T Function(Map<String, dynamic> json) read) {
+  static List<T> _each<T>(
+    Object? list,
+    T Function(Map<String, dynamic> json) read,
+  ) {
     final out = <T>[];
     for (final entry in list is List ? list : const <Object?>[]) {
       if (entry is! Map) continue;
@@ -272,12 +316,15 @@ class AniyomiRepository {
     return out;
   }
 
-  Future<void> _saveRepositories() =>
-      _repositoriesFile.write(() => [for (final repository in repositories) repository.toJson()]);
+  Future<void> _saveRepositories() => _repositoriesFile.write(
+    () => [for (final repository in repositories) repository.toJson()],
+  );
 
   Future<void> _saveInstalled() async {
     final root = (await AniyomiPaths.root()).path;
-    await _installedFile.write(() => [for (final plugin in installed.values) plugin.toJson(root)]);
+    await _installedFile.write(
+      () => [for (final plugin in installed.values) plugin.toJson(root)],
+    );
   }
 
   /// Switches Aniyomi's providers on or off: the screen's global toggle. Off
@@ -330,7 +377,9 @@ class AniyomiRepository {
               '${entry.key}|${plugin.info.version}|${plugin.filePath}|${provider.name}';
           seen.add(id);
           final cached = _providers[id];
-          if (cached != null && jsonEncode(cached.info.toJson()) == jsonEncode(provider.toJson())) {
+          if (cached != null &&
+              jsonEncode(cached.info.toJson()) ==
+                  jsonEncode(provider.toJson())) {
             next.add(cached.provider);
           } else {
             final built = AniyomiProvider(
@@ -346,7 +395,9 @@ class AniyomiRepository {
       }
     }
     _providers.removeWhere((id, _) => !seen.contains(id));
-    _ref.read(extensionManagerProvider.notifier).setExternalProviders(_aniyomiSource, next);
+    _ref
+        .read(extensionManagerProvider.notifier)
+        .setExternalProviders(_aniyomiSource, next);
   }
 
   /// The channel the plugin's jar is loaded on, loading it the first time one
@@ -381,17 +432,24 @@ class AniyomiRepository {
     try {
       final listed = await _host.listProviders(plugin.info.url);
       if (listed.isNotEmpty) {
-        await _adoptProviders(plugin, [for (final entry in listed) AnProviderInfo.fromJson(entry)]);
+        await _adoptProviders(plugin, [
+          for (final entry in listed) AnProviderInfo.fromJson(entry),
+        ]);
       }
     } catch (error) {
-      talker.warning('[Aniyomi] ${plugin.info.name} listed no providers: $error');
+      talker.warning(
+        '[Aniyomi] ${plugin.info.name} listed no providers: $error',
+      );
     }
     return channelId;
   }
 
   /// Replaces what a plugin registered with what [providers] the engine listed,
   /// when they differ, and publishes the change.
-  Future<void> _adoptProviders(AnInstalledPlugin plugin, List<AnProviderInfo> providers) async {
+  Future<void> _adoptProviders(
+    AnInstalledPlugin plugin,
+    List<AnProviderInfo> providers,
+  ) async {
     if (_sameProviders(plugin.providers, providers)) return;
     final name = plugin.info.internalName;
     // The list is being renamed — a placeholder replaced by the real sources
@@ -400,9 +458,13 @@ class AniyomiRepository {
     if (providers.isNotEmpty) {
       try {
         final surviving = {
-          for (final p in providers) AniyomiProvider.packageNameFor(plugin.info, p),
+          for (final p in providers)
+            AniyomiProvider.packageNameFor(plugin.info, p),
         };
-        final target = AniyomiProvider.packageNameFor(plugin.info, providers.first);
+        final target = AniyomiProvider.packageNameFor(
+          plugin.info,
+          providers.first,
+        );
         for (final old in plugin.providers) {
           final oldId = AniyomiProvider.packageNameFor(plugin.info, old);
           if (oldId == target || surviving.contains(oldId)) continue;
@@ -428,7 +490,9 @@ class AniyomiRepository {
   /// The extension's own settings screen: what `setupPreferenceScreen`
   /// declares, serialized by the engine from the same prefs file the source
   /// reads at runtime (a Google Drive path, a preferred quality, …).
-  Future<List<Map<String, dynamic>>> fetchPreferences(AnInstalledPlugin plugin) async {
+  Future<List<Map<String, dynamic>>> fetchPreferences(
+    AnInstalledPlugin plugin,
+  ) async {
     final channel = await ensureLoaded(plugin);
     final result = await _host.uiAction(channel, 0, 'preferences');
     return _preferenceList(result);
@@ -449,7 +513,9 @@ class AniyomiRepository {
     return _preferenceList(result);
   }
 
-  static List<Map<String, dynamic>> _preferenceList(Map<String, dynamic> result) => [
+  static List<Map<String, dynamic>> _preferenceList(
+    Map<String, dynamic> result,
+  ) => [
     for (final entry in (result['preferences'] as List?) ?? const [])
       if (entry is Map) Map<String, dynamic>.from(entry),
   ];
@@ -469,24 +535,21 @@ class AniyomiRepository {
     Object? failure;
     AnRepository repository;
     try {
-      final plugins = await _fetchIndexPlugins(trimmed);
+      final fetched = await _fetchIndexPlugins(trimmed);
       final uri = Uri.tryParse(trimmed);
       final host = uri?.host ?? '';
       final repoName = host.isNotEmpty ? host : trimmed;
       repository = AnRepository(
         url: trimmed,
-        name: repoName,
-        plugins: plugins,
+        name: fetched.name ?? repoName,
+        description: fetched.description,
+        plugins: fetched.plugins,
       );
       repositories.add(repository);
       _pluginLists[trimmed] = plugins;
     } catch (e) {
       failure = e;
-      repository = AnRepository(
-        url: trimmed,
-        name: trimmed,
-        error: '$e',
-      );
+      repository = AnRepository(url: trimmed, name: trimmed, error: '$e');
       repositories.add(repository);
     }
     await _saveRepositories();
@@ -549,7 +612,7 @@ class AniyomiRepository {
     for (var i = 0; i < repositories.length; i++) {
       final repository = repositories[i];
       try {
-        final plugins = await _fetchIndexPlugins(repository.url);
+        final plugins = (await _fetchIndexPlugins(repository.url)).plugins;
         _pluginLists[repository.url] = plugins;
         repositories[i] = AnRepository(
           url: repository.url,
@@ -567,30 +630,38 @@ class AniyomiRepository {
   }
 
   /// Fetches an Aniyomi `index.min.json` / `index.json` over HTTP and parses its plugins.
-  Future<List<AnPluginInfo>> _fetchIndexPlugins(String repoUrl) async {
+  /// The plugins one repository lists, plus the name and description it
+  /// declares when its format carries them (the protobuf index does).
+  Future<({List<AnPluginInfo> plugins, String? name, String? description})>
+  _fetchIndexPlugins(String repoUrl) async {
     const headers = {
       'User-Agent': 'SkyStream/1.0',
       'Accept': 'application/json, text/plain, */*',
     };
-    Response<String> response;
+    Response<List<int>> response;
     try {
-      response = await _dio.get<String>(
+      // Bytes, not text: the protobuf index is binary, and a String round
+      // trip corrupts it before it ever reaches the parser.
+      response = await _dio.get<List<int>>(
         repoUrl,
-        options: Options(responseType: ResponseType.plain, headers: headers),
+        options: Options(responseType: ResponseType.bytes, headers: headers),
       );
     } on DioException {
       final mirror = _rawGithubToJsDelivr(repoUrl);
       if (mirror == null) rethrow;
-      response = await _dio.get<String>(
+      response = await _dio.get<List<int>>(
         mirror,
-        options: Options(responseType: ResponseType.plain, headers: headers),
+        options: Options(responseType: ResponseType.bytes, headers: headers),
       );
     }
-    final raw = response.data;
-    if (raw == null || raw.isEmpty) {
-      throw const FormatException('Empty repository response');
+    final bytes = response.data ?? const <int>[];
+    if (bytes.isEmpty) throw const FormatException('Empty repository response');
+    // A gzip member (1f 8b) is the protobuf index; anything else is JSON.
+    if (bytes.length > 1 && bytes[0] == 0x1f && bytes[1] == 0x8b) {
+      final pb = _protobufIndex(gzip.decode(bytes), repoUrl);
+      return (plugins: pb.plugins, name: pb.name, description: pb.description);
     }
-    final decoded = jsonDecode(raw);
+    final decoded = jsonDecode(utf8.decode(bytes, allowMalformed: true));
     final baseUri = Uri.parse(repoUrl);
 
     if (decoded is List) {
@@ -638,15 +709,184 @@ class AniyomiRepository {
           ),
         );
       }
-      return out;
+      return (plugins: out, name: null, description: null);
     }
 
     if (decoded is Map<String, dynamic>) {
       final repo = AnRepository.fromJson({'url': repoUrl, ...decoded});
-      return repo.plugins;
+      return (plugins: repo.plugins, name: null, description: null);
     }
 
     throw const FormatException('Unsupported repository JSON format');
+  }
+
+  // -- the protobuf index (`index.pb`, gzipped on the wire) ----------------
+
+  /// Reads [bytes] — a decompressed `index.pb` — into its plugins, plus the
+  /// repository's own name and description when it declares them.
+  ///
+  /// The shape it walks: a top-level message with `description` (1),
+  /// `name` (2) and a block (101) holding the extensions (1); an extension
+  /// carries `name` (1), `package` (2), `files{ apk (1), icon (2) }` (3),
+  /// `versionCode` (5) and its source labels/languages under 9. A block
+  /// that is itself an extension, or extensions repeated at the top level,
+  /// read too — indexes in the wild disagree on that one nesting.
+  static ({List<AnPluginInfo> plugins, String? name, String? description})
+  _protobufIndex(List<int> bytes, String repoUrl) {
+    final top = _pbFields(bytes);
+    String? name;
+    String? description;
+    for (final field in top) {
+      if (field.bytes == null) continue;
+      if (field.field == 1 && (field.text?.isNotEmpty ?? false)) {
+        description = field.text;
+      } else if (field.field == 2 && (field.text?.isNotEmpty ?? false)) {
+        name = field.text;
+      }
+    }
+    final out = <AnPluginInfo>[];
+    for (final field in top) {
+      if (field.field != 101 || field.bytes == null) continue;
+      final inner = _pbFields(field.bytes!);
+      final children = inner
+          .where((child) => child.field == 1 && child.bytes != null)
+          .toList();
+      // A block wrapping extensions reads `pkg` (2, dotted) under its first
+      // child; a block that is itself an extension does not, and is taken as-is.
+      var wrapped = false;
+      if (children.isNotEmpty) {
+        try {
+          wrapped = _pbFields(children.first.bytes!)
+              .any((c) => c.field == 2 && (c.text?.contains('.') ?? false));
+        } on FormatException {
+          wrapped = false;
+        }
+      }
+      if (wrapped) {
+        for (final child in children) {
+          final plugin = _pbExtension(child, repoUrl);
+          if (plugin != null) out.add(plugin);
+        }
+      } else {
+        final plugin = _pbExtension(field, repoUrl);
+        if (plugin != null) out.add(plugin);
+      }
+    }
+    // Extensions repeated at the top level (no block wrapper at all).
+    if (out.isEmpty) {
+      for (final field in top) {
+        if (field.field != 1 || field.bytes == null) continue;
+        final plugin = _pbExtension(field, repoUrl);
+        if (plugin != null) out.add(plugin);
+      }
+    }
+    if (out.isEmpty)
+      throw const FormatException('The repository lists no extensions');
+    return (plugins: out, name: name, description: description);
+  }
+
+  /// One extension message: null when it names no apk to download.
+  static AnPluginInfo? _pbExtension(_PbField field, String repoUrl) {
+    final m = _pbFields(field.bytes ?? const <int>[]);
+    String? text(int tag) {
+      for (final f in m) {
+        if (f.field == tag && (f.text?.isNotEmpty ?? false)) return f.text;
+      }
+      return null;
+    }
+
+    int? number(int tag) {
+      for (final f in m) {
+        if (f.field == tag && f.varint != null) return f.varint;
+      }
+      return null;
+    }
+
+    String? apk;
+    String? icon;
+    for (final f in m) {
+      if (f.field != 3 || f.bytes == null) continue;
+      for (final inner in _pbFields(f.bytes!)) {
+        if (inner.field == 1) apk ??= inner.text;
+        if (inner.field == 2) icon ??= inner.text;
+      }
+    }
+    final pkg = text(2);
+    if (pkg == null || pkg.isEmpty || apk == null || apk.isEmpty) return null;
+    final labels = <String>[];
+    final languages = <String>[];
+    for (final f in m) {
+      if (f.field != 9 || f.bytes == null) continue;
+      for (final source in _pbFields(f.bytes!)) {
+        if (source.field == 2 && (source.text?.isNotEmpty ?? false)) {
+          labels.add(source.text!);
+        }
+        if (source.field == 3 && (source.text?.isNotEmpty ?? false)) {
+          languages.add(source.text!);
+        }
+      }
+    }
+    final name = text(1) ?? pkg;
+    return AnPluginInfo(
+      internalName: pkg,
+      name: name.startsWith('Aniyomi: ')
+          ? name.substring('Aniyomi: '.length)
+          : name,
+      url: apk,
+      repositoryUrl: repoUrl,
+      version: number(5) ?? 0,
+      description: labels.isEmpty ? null : labels.join(', '),
+      languages: languages.toSet().toList(),
+      iconUrl: icon,
+    );
+  }
+
+  /// One protobuf field of either wire form: a varint (0) or a length
+  /// delimited blob (2). Fixed width fields (1/5) are skipped whole.
+  static List<_PbField> _pbFields(List<int> bytes) {
+    final out = <_PbField>[];
+    var i = 0;
+    while (i < bytes.length) {
+      final tag = _pbVarint(bytes, i);
+      i = tag.end;
+      final field = tag.value >> 3;
+      final wire = tag.value & 7;
+      if (wire == 0) {
+        final value = _pbVarint(bytes, i);
+        i = value.end;
+        out.add(_PbField(field, varint: value.value));
+      } else if (wire == 2) {
+        final length = _pbVarint(bytes, i);
+        i = length.end;
+        if (i + length.value > bytes.length) {
+          throw const FormatException('a field runs past the end');
+        }
+        out.add(_PbField(field, bytes: bytes.sublist(i, i + length.value)));
+        i += length.value;
+      } else if (wire == 5) {
+        i += 4;
+      } else if (wire == 1) {
+        i += 8;
+      } else {
+        throw FormatException('unsupported wire type $wire');
+      }
+    }
+    return out;
+  }
+
+  static ({int value, int end}) _pbVarint(List<int> bytes, int start) {
+    var value = 0;
+    var shift = 0;
+    var i = start;
+    while (i < bytes.length) {
+      final byte = bytes[i];
+      i++;
+      value |= (byte & 0x7f) << shift;
+      if ((byte & 0x80) == 0) return (value: value, end: i);
+      shift += 7;
+      if (shift > 63) throw const FormatException('a varint is too long');
+    }
+    throw const FormatException('a varint is cut short');
   }
 
   static String? _rawGithubToJsDelivr(String url) {
@@ -720,7 +960,9 @@ class AniyomiRepository {
 
   /// The one provider a plugin shows with before the engine has said what it
   /// really registers: its own name, so it lists as installed and can be run.
-  static AnProviderInfo _placeholderProvider(AnPluginInfo plugin) => AnProviderInfo(
+  static AnProviderInfo _placeholderProvider(
+    AnPluginInfo plugin,
+  ) => AnProviderInfo(
     name: plugin.name,
     // No language of its own: the placeholder stands for the whole plugin,
     // and [AniyomiProvider.packageName] appends the language to keep sources
@@ -751,7 +993,9 @@ class AniyomiRepository {
       try {
         await _host.unloadJar(plugin.info.url);
       } catch (error) {
-        talker.warning('[Aniyomi] unloading ${plugin.info.name} failed: $error');
+        talker.warning(
+          '[Aniyomi] unloading ${plugin.info.name} failed: $error',
+        );
       }
       try {
         final folder = AniyomiDiskFolder(await AniyomiPaths.root());
@@ -806,7 +1050,9 @@ class AniyomiRepository {
   /// registers, when they differ.
   void _adoptFromJar(AniyomiLoadedJar jar) {
     if (jar.providers.isEmpty) return;
-    final providers = [for (final entry in jar.providers) AnProviderInfo.fromJson(entry)];
+    final providers = [
+      for (final entry in jar.providers) AnProviderInfo.fromJson(entry),
+    ];
     for (final entry in installed.entries) {
       if (entry.value.info.url == jar.jarUrl) {
         unawaited(_adoptProviders(entry.value, providers));
@@ -931,7 +1177,8 @@ class AniyomiProvider extends SkyStreamProvider {
   String get version => '${plugin.info.version}';
 
   @override
-  List<String> get languages => provider.lang != null ? [provider.lang!] : plugin.info.languages;
+  List<String> get languages =>
+      provider.lang != null ? [provider.lang!] : plugin.info.languages;
 
   @override
   Set<ProviderType> get supportedTypes {
@@ -943,7 +1190,8 @@ class AniyomiProvider extends SkyStreamProvider {
   /// its screens and provider calls address — not a per-launch hash that means
   /// nothing to the engine. [kind] is the provider call it makes.
   Future<Map<String, dynamic>> _call(
-    Future<Map<String, dynamic>> Function(AniyomiEngineHost engine, int channel) call, {
+    Future<Map<String, dynamic>> Function(AniyomiEngineHost engine, int channel)
+    call, {
     String kind = 'call',
   }) async {
     try {
@@ -956,11 +1204,20 @@ class AniyomiProvider extends SkyStreamProvider {
   }
 
   @override
-  Future<List<MultimediaItem>> search(String query, {CancelToken? cancelToken}) async {
+  Future<List<MultimediaItem>> search(
+    String query, {
+    CancelToken? cancelToken,
+  }) async {
     try {
       final result = await _call(
-        (e, channel) =>
-            e.uiAction(channel, 0, 'search', query, provider.name, provider.lang),
+        (e, channel) => e.uiAction(
+          channel,
+          0,
+          'search',
+          query,
+          provider.name,
+          provider.lang,
+        ),
         kind: 'search',
       );
       return _searchItems(_list(result['items']), provider: packageName);
@@ -973,8 +1230,13 @@ class AniyomiProvider extends SkyStreamProvider {
   @override
   Future<Map<String, List<MultimediaItem>>> getHome() async {
     if (!provider.hasMainPage) return const {};
-    final sections = provider.sections.isEmpty ? <String?>[null] : provider.sections.cast<String?>();
-    final pages = List<Map<String, List<MultimediaItem>>>.filled(sections.length, const {});
+    final sections = provider.sections.isEmpty
+        ? <String?>[null]
+        : provider.sections.cast<String?>();
+    final pages = List<Map<String, List<MultimediaItem>>>.filled(
+      sections.length,
+      const {},
+    );
     Object? failure;
     var next = 0;
     Future<void> worker() async {
@@ -1002,7 +1264,9 @@ class AniyomiProvider extends SkyStreamProvider {
               // so an empty result reports the reason instead of silently
               // showing a blank screen.
               failure ??= Exception('$sectionName: $error');
-              talker.warning('[Aniyomi] $name home section $sectionName failed: $error');
+              talker.warning(
+                '[Aniyomi] $name home section $sectionName failed: $error',
+              );
               continue;
             }
             if (items.isNotEmpty) {
@@ -1012,7 +1276,9 @@ class AniyomiProvider extends SkyStreamProvider {
           pages[index] = page;
         } catch (error) {
           failure ??= error;
-          talker.warning('[Aniyomi] $name home section ${sections[index]} failed: $error');
+          talker.warning(
+            '[Aniyomi] $name home section ${sections[index]} failed: $error',
+          );
         }
       }
     }
@@ -1034,7 +1300,12 @@ class AniyomiProvider extends SkyStreamProvider {
           e.uiAction(channel, 0, 'details', url, provider.name, provider.lang),
       kind: 'load',
     );
-    return _details(result, url: url, packageName: packageName, providerName: provider.name);
+    return _details(
+      result,
+      url: url,
+      packageName: packageName,
+      providerName: provider.name,
+    );
   }
 
   static MultimediaItem _details(
@@ -1050,9 +1321,18 @@ class AniyomiProvider extends SkyStreamProvider {
     final dataUrl = (result['dataUrl'] as String?)?.trim();
     final magnet = result['magnet'] as String? ?? result['torrent'] as String?;
     if (dataUrl != null && dataUrl.isNotEmpty) {
-      episodes.add(Episode(name: title, url: _token(dataUrl), season: 1, episode: 1));
+      episodes.add(
+        Episode(name: title, url: _token(dataUrl), season: 1, episode: 1),
+      );
     } else if (magnet != null) {
-      episodes.add(Episode(name: title, url: _token(magnet, torrent: true), season: 1, episode: 1));
+      episodes.add(
+        Episode(
+          name: title,
+          url: _token(magnet, torrent: true),
+          season: 1,
+          episode: 1,
+        ),
+      );
     } else {
       final raw = _list(result['episodes']);
       for (var i = 0; i < raw.length; i++) {
@@ -1064,7 +1344,8 @@ class AniyomiProvider extends SkyStreamProvider {
     final poster = _text(result['posterUrl']);
     final background = _text(result['backgroundPosterUrl']);
     final syncIds = <String, String>{
-      for (final entry in ((result['syncIds'] as Map?) ?? const {}).entries) '${entry.key}': '${entry.value}',
+      for (final entry in ((result['syncIds'] as Map?) ?? const {}).entries)
+        '${entry.key}': '${entry.value}',
     };
     final imdb = syncIds['imdb'];
 
@@ -1093,13 +1374,15 @@ class AniyomiProvider extends SkyStreamProvider {
         for (final trailer in _list(result['trailers']))
           if (_text(trailer['url']) != null) _trailer(trailer),
       ],
-      recommendations: _searchItems(
-        [for (final rec in _list(result['recommendations'])) if (rec['apiName'] == providerName) rec],
-        provider: packageName,
-      ),
+      recommendations: _searchItems([
+        for (final rec in _list(result['recommendations']))
+          if (rec['apiName'] == providerName) rec,
+      ], provider: packageName),
       syncData: syncIds.isEmpty ? null : syncIds,
       tmdbId: int.tryParse(syncIds['tmdb'] ?? ''),
-      imdbId: imdb != null && RegExp(r'^tt\d{6,}$').hasMatch(imdb) ? imdb : null,
+      imdbId: imdb != null && RegExp(r'^tt\d{6,}$').hasMatch(imdb)
+          ? imdb
+          : null,
       nextAiring: _nextAiring(result['nextAiring'], DateTime.now()),
       comingSoon: result['comingSoon'] == true,
       seasonNames: [
@@ -1117,10 +1400,13 @@ class AniyomiProvider extends SkyStreamProvider {
     final number = (ep['episode'] as num?)?.toInt() ?? index + 1;
     final name = (ep['name'] as String?)?.trim();
     final millis = (ep['date'] as num?)?.toInt();
-    final airedAt =
-        millis == null || millis.abs() > _maxDateMs ? null : DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
+    final airedAt = millis == null || millis.abs() > _maxDateMs
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
     return Episode(
-      name: name != null && name.isNotEmpty ? _unescape.convert(name) : 'Episode $number',
+      name: name != null && name.isNotEmpty
+          ? _unescape.convert(name)
+          : 'Episode $number',
       url: _token(data),
       season: (ep['season'] as num?)?.toInt() ?? 1,
       episode: number,
@@ -1140,13 +1426,20 @@ class AniyomiProvider extends SkyStreamProvider {
 
   static Actor _actor(Map<String, dynamic> actor) {
     final role = _text(actor['role']);
-    final voice = actor['voiceActor'] is Map ? Map<String, dynamic>.from(actor['voiceActor'] as Map) : null;
+    final voice = actor['voiceActor'] is Map
+        ? Map<String, dynamic>.from(actor['voiceActor'] as Map)
+        : null;
     return Actor(
       name: actor['name'] as String? ?? '',
       image: _text(actor['image']),
       role: role ?? _text(actor['roleString']),
       roleIsEnum: role != null,
-      voiceActor: voice == null ? null : Actor(name: voice['name'] as String? ?? '', image: _text(voice['image'])),
+      voiceActor: voice == null
+          ? null
+          : Actor(
+              name: voice['name'] as String? ?? '',
+              image: _text(voice['image']),
+            ),
     );
   }
 
@@ -1170,7 +1463,11 @@ class AniyomiProvider extends SkyStreamProvider {
     final episode = (value['episode'] as num?)?.toInt();
     if (unixTime == null || episode == null || unixTime.abs() > _maxDateMs ~/ 1000) return null;
     if (unixTime * 1000 <= now.millisecondsSinceEpoch) return null;
-    return NextAiring(episode: episode, unixTime: unixTime, season: (value['season'] as num?)?.toInt());
+    return NextAiring(
+      episode: episode,
+      unixTime: unixTime,
+      season: (value['season'] as num?)?.toInt(),
+    );
   }
 
   static String? _text(Object? value) {
@@ -1178,11 +1475,14 @@ class AniyomiProvider extends SkyStreamProvider {
     return text == null || text.isEmpty ? null : text;
   }
 
-  static String? _decode(String? text) => text == null ? null : _unescape.convert(text);
+  static String? _decode(String? text) =>
+      text == null ? null : _unescape.convert(text);
 
   static Map<String, String>? _stringMap(Object? value) {
     if (value is! Map || value.isEmpty) return null;
-    return {for (final entry in value.entries) '${entry.key}': '${entry.value}'};
+    return {
+      for (final entry in value.entries) '${entry.key}': '${entry.value}',
+    };
   }
 
   @override
@@ -1191,8 +1491,14 @@ class AniyomiProvider extends SkyStreamProvider {
     if (torrent) return [StreamResult(url: data, source: 'Torrent', providerName: provider.name)];
 
     final result = await _call(
-      (e, channel) =>
-          e.uiAction(channel, 0, 'loadStreams', data, provider.name, provider.lang),
+      (e, channel) => e.uiAction(
+        channel,
+        0,
+        'loadStreams',
+        data,
+        provider.name,
+        provider.lang,
+      ),
       kind: 'loadLinks',
     );
 
@@ -1220,7 +1526,10 @@ class AniyomiProvider extends SkyStreamProvider {
     return streams;
   }
 
-  static List<MultimediaItem> _searchItems(List<Map<String, dynamic>> raw, {String? provider}) {
+  static List<MultimediaItem> _searchItems(
+    List<Map<String, dynamic>> raw, {
+    String? provider,
+  }) {
     final items = <MultimediaItem>[];
     for (final entry in raw) {
       final item = _searchItem(entry, provider: provider);
@@ -1229,7 +1538,10 @@ class AniyomiProvider extends SkyStreamProvider {
     return items;
   }
 
-  static MultimediaItem? _searchItem(Map<String, dynamic> entry, {String? provider}) {
+  static MultimediaItem? _searchItem(
+    Map<String, dynamic> entry, {
+    String? provider,
+  }) {
     final url = entry['url'];
     if (url is! String || url.isEmpty) return null;
     final name = entry['name'];
@@ -1246,13 +1558,16 @@ class AniyomiProvider extends SkyStreamProvider {
     );
   }
 
-  static String token(String data, {bool torrent = false}) => _token(data, torrent: torrent);
+  static String token(String data, {bool torrent = false}) =>
+      _token(data, torrent: torrent);
 
-  static ({String data, bool torrent}) decodeToken(String token) => _decodeToken(token);
+  static ({String data, bool torrent}) decodeToken(String token) =>
+      _decodeToken(token);
 
   static String label(Map<String, dynamic> link) => _label(link);
 
-  static int? adaptiveQuality(Map<String, dynamic> link) => _adaptiveQuality(link);
+  static int? adaptiveQuality(Map<String, dynamic> link) =>
+      _adaptiveQuality(link);
 
   static MultimediaContentType contentType(String? type) => _contentType(type);
 
@@ -1263,13 +1578,18 @@ class AniyomiProvider extends SkyStreamProvider {
     final colon = token.indexOf(':');
     final scheme = colon < 0 ? '' : token.substring(0, colon);
     if (scheme != 'cs3data' && scheme != 'cs3torrent') return (data: token, torrent: false);
-    return (data: utf8.decode(base64Url.decode(token.substring(colon + 1))), torrent: scheme == 'cs3torrent');
+    return (
+      data: utf8.decode(base64Url.decode(token.substring(colon + 1))),
+      torrent: scheme == 'cs3torrent',
+    );
   }
 
   static String _label(Map<String, dynamic> link) {
     final raw = link['name'];
     final source = link['source'];
-    final name = raw is String && raw.trim().isNotEmpty ? raw : (source is String ? source : 'Link');
+    final name = raw is String && raw.trim().isNotEmpty
+        ? raw
+        : (source is String ? source : 'Link');
     final quality = link['quality'];
     final height = quality is num ? quality.toInt() : 0;
     final known = height > 0 && height != 400 && !name.contains('${height}p');
@@ -1283,7 +1603,9 @@ class AniyomiProvider extends SkyStreamProvider {
     // The height the plugin gave is the stream's quality; only an M3U8 that
     // names none is the player's adaptive `0`.
     if (known) return height;
-    return link['type'] == 'M3U8' && !_labelStatesQuality(_label(link)) ? 0 : null;
+    return link['type'] == 'M3U8' && !_labelStatesQuality(_label(link))
+        ? 0
+        : null;
   }
 
   static bool _labelStatesQuality(String label) {
@@ -1291,15 +1613,21 @@ class AniyomiProvider extends SkyStreamProvider {
   }
 
   static Map<String, String>? _headers(Map<String, dynamic> link) {
-    final headers = <String, String>{...?(link['headers'] as Map?)?.map((k, v) => MapEntry('$k', '$v'))};
+    final headers = <String, String>{
+      ...?(link['headers'] as Map?)?.map((k, v) => MapEntry('$k', '$v')),
+    };
     final referer = link['referer'] as String?;
-    if (referer != null && referer.isNotEmpty && !headers.keys.any((k) => k.toLowerCase() == 'referer')) {
+    if (referer != null &&
+        referer.isNotEmpty &&
+        !headers.keys.any((k) => k.toLowerCase() == 'referer')) {
       headers['Referer'] = referer;
     }
     return headers.isEmpty ? null : headers;
   }
 
-  static Future<List<SubtitleFile>> _subtitles(List<Map<String, dynamic>> raw) async {
+  static Future<List<SubtitleFile>> _subtitles(
+    List<Map<String, dynamic>> raw,
+  ) async {
     final files = <SubtitleFile>[];
     for (final sub in raw) {
       final address = sub['url'];
@@ -1313,27 +1641,37 @@ class AniyomiProvider extends SkyStreamProvider {
   }
 
   static List<Map<String, dynamic>> _list(Object? value) => [
-    for (final entry in (value as List?) ?? const []) if (entry is Map) Map<String, dynamic>.from(entry),
+    for (final entry in (value as List?) ?? const [])
+      if (entry is Map) Map<String, dynamic>.from(entry),
   ];
 
   /// The type [type] names, whichever way it is spelled: items carry
   /// CloudStream's names (`Anime`, `Movie`), sources their own (`ANIME`,
   /// `LIVE`), and neither should read as `other` because of its case.
-  static MultimediaContentType _contentType(String? type) => switch (type?.toLowerCase()) {
-    'tvseries' || 'cartoon' || 'asiandrama' || 'documentary' => MultimediaContentType.series,
-    'anime' || 'ova' => MultimediaContentType.anime,
-    'live' => MultimediaContentType.livestream,
-    'movie' || 'animemovie' || 'torrent' || 'nsfw' || 'video' => MultimediaContentType.movie,
-    _ => MultimediaContentType.other,
-  };
+  static MultimediaContentType _contentType(String? type) =>
+      switch (type?.toLowerCase()) {
+        'tvseries' ||
+        'cartoon' ||
+        'asiandrama' ||
+        'documentary' => MultimediaContentType.series,
+        'anime' || 'ova' => MultimediaContentType.anime,
+        'live' => MultimediaContentType.livestream,
+        'movie' ||
+        'animemovie' ||
+        'torrent' ||
+        'nsfw' ||
+        'video' => MultimediaContentType.movie,
+        _ => MultimediaContentType.other,
+      };
 
-  static ProviderType _providerType(String type) => switch (_contentType(type)) {
-    MultimediaContentType.movie => ProviderType.movie,
-    MultimediaContentType.series => ProviderType.series,
-    MultimediaContentType.anime => ProviderType.anime,
-    MultimediaContentType.livestream => ProviderType.livestream,
-    MultimediaContentType.other => ProviderType.other,
-  };
+  static ProviderType _providerType(String type) =>
+      switch (_contentType(type)) {
+        MultimediaContentType.movie => ProviderType.movie,
+        MultimediaContentType.series => ProviderType.series,
+        MultimediaContentType.anime => ProviderType.anime,
+        MultimediaContentType.livestream => ProviderType.livestream,
+        MultimediaContentType.other => ProviderType.other,
+      };
 }
 
 final _unescape = HtmlUnescape();
@@ -1347,7 +1685,8 @@ class _AnJsonFile {
   final String name;
   Future<void> _writing = Future<void>.value();
 
-  Future<File> _file() async => File('${(await AniyomiPaths.root()).path}/$name');
+  Future<File> _file() async =>
+      File('${(await AniyomiPaths.root()).path}/$name');
 
   /// The file's content, or null if there is none or it does not read.
   Future<Object?> read() async {
@@ -1361,14 +1700,35 @@ class _AnJsonFile {
     }
   }
 
-  Future<void> write(Object? Function() content) => _writing = _writing.then((_) async {
+  Future<void> write(Object? Function() content) =>
+      _writing = _writing.then((_) async {
+        try {
+          final file = await _file();
+          final temp = File('${file.path}.tmp');
+          await temp.writeAsString(jsonEncode(content()), flush: true);
+          await temp.rename(file.path);
+        } catch (error) {
+          talker.warning('[Aniyomi] saving $name failed: $error');
+        }
+      });
+}
+
+/// One decoded protobuf field: a tag with whichever value its wire type held.
+class _PbField {
+  const _PbField(this.field, {this.varint, this.bytes});
+
+  final int field;
+  final int? varint;
+  final List<int>? bytes;
+
+  /// The field as text when it was length delimited and decodes as UTF-8.
+  String? get text {
+    final raw = bytes;
+    if (raw == null) return null;
     try {
-      final file = await _file();
-      final temp = File('${file.path}.tmp');
-      await temp.writeAsString(jsonEncode(content()), flush: true);
-      await temp.rename(file.path);
-    } catch (error) {
-      talker.warning('[Aniyomi] saving $name failed: $error');
+      return utf8.decode(raw);
+    } on FormatException {
+      return null;
     }
-  });
+  }
 }
