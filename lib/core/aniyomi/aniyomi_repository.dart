@@ -661,7 +661,19 @@ class AniyomiRepository {
       final pb = _protobufIndex(gzip.decode(bytes), repoUrl);
       return (plugins: pb.plugins, name: pb.name, description: pb.description);
     }
-    final decoded = jsonDecode(utf8.decode(bytes, allowMalformed: true));
+    Object? decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(bytes, allowMalformed: true));
+    } on FormatException catch (jsonError) {
+      // Not JSON: a bare protobuf, with the gzip layer stripped before it
+      // landed here. Same walk as the magic-byte branch, one level down.
+      try {
+        final pb = _protobufIndex(bytes, repoUrl);
+        return (plugins: pb.plugins, name: pb.name, description: pb.description);
+      } on FormatException {
+        throw jsonError;
+      }
+    }
     final baseUri = Uri.parse(repoUrl);
 
     if (decoded is List) {
