@@ -5,6 +5,29 @@
 library;
 
 /// A repository the user added.
+/// The repository address as typed or stored, minus what a copy-paste drags
+/// along: control characters, zero-width and bidi marks, and any line before
+/// the one carrying a scheme (a stray fragment on its own line above the real
+/// URL — the shape the garbled repository row had).
+String cleanRepositoryAddress(String input) {
+  // Raw strings hand the escapes to the regex engine, which reads \uXXXX
+  // itself; a Dart string would turn them into literal control characters.
+  final junk = RegExp(
+    r'[\u0000-\u0008\u000B-\u001F\u007F-\u009F'
+    r'[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]',
+  );
+  final lines = input
+      .split(RegExp(r'[\r\n]+'))
+      .map((line) => line.replaceAll(junk, '').trim())
+      .where((line) => line.isNotEmpty)
+      .toList();
+  if (lines.isEmpty) return '';
+  return lines.firstWhere(
+    (line) => line.contains('://'),
+    orElse: () => lines.first,
+  );
+}
+
 class CsRepository {
   const CsRepository({
     required this.url,
@@ -38,16 +61,24 @@ class CsRepository {
     'plugins': [for (final p in plugins) p.toJson()],
   };
 
-  factory CsRepository.fromJson(Map<String, dynamic> json) => CsRepository(
-    url: json['url'] as String,
-    name: json['name'] as String? ?? json['url'] as String,
-    description: json['description'] as String?,
-    iconUrl: json['iconUrl'] as String?,
-    plugins: [
-      for (final p in (json['plugins'] as List?) ?? const [])
-        if (p is Map) CsPluginInfo.fromJson(Map<String, dynamic>.from(p), json['url'] as String),
-    ],
-  );
+  factory CsRepository.fromJson(Map<String, dynamic> json) {
+    // Stored addresses get the same cleaning as typed ones: a copy-paste that
+    // once carried a stray line renders and refreshes cleanly again.
+    final url = cleanRepositoryAddress(json['url'] as String);
+    if (url.isEmpty) {
+      throw const FormatException('A repository needs its address');
+    }
+    return CsRepository(
+      url: url,
+      name: json['name'] as String? ?? url,
+      description: json['description'] as String?,
+      iconUrl: json['iconUrl'] as String?,
+      plugins: [
+        for (final p in (json['plugins'] as List?) ?? const [])
+          if (p is Map) CsPluginInfo.fromJson(Map<String, dynamic>.from(p), url),
+      ],
+    );
+  }
 }
 
 /// One entry of a plugin list.

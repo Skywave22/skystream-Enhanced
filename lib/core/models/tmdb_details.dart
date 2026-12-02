@@ -281,6 +281,10 @@ class TmdbDetails extends MultimediaItem {
     String? description,
     MultimediaContentType? contentType,
     List<Episode>? episodes,
+    // Extension sources' empty-list reason: a TMDB title never has one, and
+    // the constructor does not take it — accepted for the override, and not
+    // kept (like addonUrl below).
+    String? episodesError,
     String? provider,
     Map<String, String>? headers,
     int? year,

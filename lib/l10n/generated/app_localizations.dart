@@ -4337,6 +4337,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Make the text bigger or smaller, everywhere in the app.'**
   String get fontSizeDescription;
+
+  /// No description provided for @aniyomi.
+  ///
+  /// In en, this message translates to:
+  /// **'Aniyomi'**
+  String get aniyomi;
+
+  /// No description provided for @aniyomiOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: no Aniyomi extension is loaded, and their providers are hidden everywhere. Nothing is uninstalled.'**
+  String get aniyomiOff;
+
+  /// No description provided for @aniyomiAddRepositoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Aniyomi Repository'**
+  String get aniyomiAddRepositoryTitle;
+
+  /// No description provided for @aniyomiAddRepositoryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the index.min.json address of an Aniyomi extension repository.'**
+  String get aniyomiAddRepositoryMessage;
+
+  /// No description provided for @aniyomiAddRepoDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a repository address to browse the extensions it offers and install them here.'**
+  String get aniyomiAddRepoDescription;
+
+  /// No description provided for @extensionNeedsSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Extension Needs Setup'**
+  String get extensionNeedsSetup;
+
+  /// No description provided for @extensionSetupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension needs configuration before it can load content. Open its settings from the provider or the Extensions screen.'**
+  String get extensionSetupHint;
+
+  /// No description provided for @noContentFromSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to Show'**
+  String get noContentFromSite;
+
+  /// No description provided for @noContentFromSiteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The site answered, but there was no content this time. It may be empty, blocked, or need a different provider.'**
+  String get noContentFromSiteHint;
+
+  /// No description provided for @exploreLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load Explore content. Check your internet connection or verify your TMDB API key.'**
+  String get exploreLoadFailed;
 }
 
 class _AppLocalizationsDelegate

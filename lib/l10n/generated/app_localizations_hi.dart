@@ -2485,4 +2485,40 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get fontSizeDescription =>
       'Make the text bigger or smaller, everywhere in the app.';
+
+  @override
+  String get aniyomi => 'Aniyomi';
+
+  @override
+  String get aniyomiOff =>
+      'बंद: कोई Aniyomi एक्सटेंशन लोड नहीं होता, और उनके प्रोवाइडर हर जगह छिपे रहते हैं। कुछ भी अनइंस्टॉल नहीं होता।';
+
+  @override
+  String get aniyomiAddRepositoryTitle => 'Aniyomi रिपॉज़िटरी जोड़ें';
+
+  @override
+  String get aniyomiAddRepositoryMessage =>
+      'Aniyomi एक्सटेंशन रिपॉज़िटरी का index.min.json पता पेस्ट करें।';
+
+  @override
+  String get aniyomiAddRepoDescription =>
+      'जो एक्सटेंशन उपलब्ध हैं उन्हें ब्राउज़ करने और यहाँ इंस्टॉल करने के लिए रिपॉज़िटरी का पता जोड़ें।';
+
+  @override
+  String get extensionNeedsSetup => 'एक्सटेंशन की सेटअप ज़रूरी है';
+
+  @override
+  String get extensionSetupHint =>
+      'कंटेंट लोड करने से पहले इस एक्सटेंशन को कॉन्फ़िगर करना होगा। प्रोवाइडर या एक्सटेंशन स्क्रीन से इसकी सेटिंग्स खोलें।';
+
+  @override
+  String get noContentFromSite => 'दिखाने के लिए कुछ नहीं';
+
+  @override
+  String get noContentFromSiteHint =>
+      'साइट ने जवाब दिया, लेकिन इस बार कोई कंटेंट नहीं था। यह खाली, ब्लॉक या किसी दूसरे प्रोवाइडर की ज़रूरत वाला हो सकता है।';
+
+  @override
+  String get exploreLoadFailed =>
+      'एक्सप्लोर कंटेंट लोड नहीं हो सका। अपना इंटरनेट कनेक्शन जाँचें या अपनी TMDB API कुंजी सत्यापित करें।';
 }

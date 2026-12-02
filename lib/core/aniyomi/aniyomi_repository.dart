@@ -409,20 +409,24 @@ class AniyomiRepository {
 
   /// Adds [url] as a repository, checks its manifest and lists its plugins.
   /// Rethrows a failed check after keeping the repository (with its error) in
-  /// the list, so the screen can say what went wrong.
-  Future<void> addRepository(String url) async {
+  /// the list, so the screen can say what went wrong. Returns the repository
+  /// as it stands, so the screen can say what was added.
+  Future<AnRepository> addRepository(String url) async {
     await _loaded;
-    final trimmed = url.trim();
-    if (trimmed.isEmpty) return;
+    final trimmed = _cleanIndexInput(url);
+    if (trimmed.isEmpty) {
+      throw Exception('Enter a repository index URL');
+    }
     // Remove any existing entry for this URL so re-adding refreshes it instead of duplicating.
     repositories.removeWhere((r) => r.url == trimmed);
     Object? failure;
+    AnRepository repository;
     try {
       final plugins = await _fetchIndexPlugins(trimmed);
       final uri = Uri.tryParse(trimmed);
       final host = uri?.host ?? '';
       final repoName = host.isNotEmpty ? host : trimmed;
-      final repository = AnRepository(
+      repository = AnRepository(
         url: trimmed,
         name: repoName,
         plugins: plugins,
@@ -431,7 +435,7 @@ class AniyomiRepository {
       _pluginLists[trimmed] = plugins;
     } catch (e) {
       failure = e;
-      final repository = AnRepository(
+      repository = AnRepository(
         url: trimmed,
         name: trimmed,
         error: '$e',
@@ -443,6 +447,53 @@ class AniyomiRepository {
     if (failure != null) {
       throw Exception('Could not add $trimmed: $failure');
     }
+    return repository;
+  }
+
+  /// The address as typed, minus what a copy-paste drags along: control and
+  /// zero-width characters, bidi marks, and any line before the one that
+  /// carries a scheme (the garbled row's shape: a stray fragment on its own
+  /// line above the real index URL).
+  static String _cleanIndexInput(String input) {
+    // Raw strings hand the escapes to the regex engine, which reads \uXXXX
+    // itself; a Dart string would turn them into literal control characters.
+    final junk = RegExp(
+      r'[\u0000-\u0008\u000B-\u001F\u007F-\u009F'
+      r'\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]',
+    );
+    final lines = input
+        .split(RegExp(r'[\r\n]+'))
+        .map((line) => line.replaceAll(junk, '').trim())
+        .where((line) => line.isNotEmpty)
+        .toList();
+    if (lines.isEmpty) return '';
+    return lines.firstWhere(
+      (line) => line.contains('://'),
+      orElse: () => lines.first,
+    );
+  }
+
+  /// Forgets a repository: the entry leaves the list and stays gone across
+  /// launches. Its plugins go with it — the remove dialog says so, and a
+  /// plugin whose list is gone could never be updated again.
+  Future<void> removeRepository(String url) async {
+    await _loaded;
+    final doomed = [
+      for (final plugin in installed.values)
+        if (plugin.info.repositoryUrl == url) plugin.info.internalName,
+    ];
+    for (final internalName in doomed) {
+      try {
+        await removePlugin(internalName);
+      } catch (error) {
+        talker.warning(
+          '[Aniyomi] removing $internalName with its repository failed: $error',
+        );
+      }
+    }
+    repositories.removeWhere((r) => r.url == url);
+    await _saveRepositories();
+    publishInstalled();
   }
 
   /// Re-checks every added repository for new plugin lists.
@@ -993,6 +1044,7 @@ class AniyomiProvider extends SkyStreamProvider {
           if (season['season'] is num) SeasonName.fromJson(season),
       ],
       episodes: episodes,
+      episodesError: result['episodesError'] as String?,
     );
   }
 

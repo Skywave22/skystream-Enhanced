@@ -862,10 +862,18 @@
   "@playerTorrentPeers": {
     "description": "Under 'Preparing torrent…' while a torrent gets ready: peers connected out of those known, the download speed (for example '1.4 MB/s') and how much of the torrent is loaded (for example '24 MB').",
     "placeholders": {
-      "connected": {"type": "int"},
-      "total": {"type": "int"},
-      "speed": {"type": "String"},
-      "loaded": {"type": "String"}
+      "connected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "speed": {
+        "type": "String"
+      },
+      "loaded": {
+        "type": "String"
+      }
     }
   },
   "playerReasonTorrentNotPrepared": "torrent could not be prepared",
@@ -1456,7 +1464,9 @@
   "@nuvioScraperCount": {
     "description": "Pill in the Nuvio card header saying how many scrapers are switched on and supported on this platform. The card is hidden entirely when the count would be zero, so the zero case never renders.",
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "stremioAddons": "Stremio add-ons",
@@ -1471,18 +1481,24 @@
   "@stremioSearchAddonsForEpisode": {
     "description": "Action inside the Stremio card on a SERIES. The card is a shortcut to one episode - the first of the selected season - and names it, because the episode list further down the page is how any other episode is reached. Replaced 'Play S1 E1', which claimed the tap would start playback when it opens a list of links.",
     "placeholders": {
-      "season": { "type": "int" },
-      "episode": { "type": "int" }
+      "season": {
+        "type": "int"
+      },
+      "episode": {
+        "type": "int"
+      }
     }
   },
   "stremioAddonCount": "{count, plural, =1{1 add-on} other{{count} add-ons}}",
   "@stremioAddonCount": {
     "description": "Pill in the Stremio card header saying how many installed add-ons can answer a stream request. Catalog-only add-ons are not counted, and the card is hidden entirely when the count would be zero, so the zero case never renders.",
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
-"addonSourcesSearchTooltip": "Search links",
+  "addonSourcesSearchTooltip": "Search links",
   "@addonSourcesSearchTooltip": {
     "description": "Stremio sources sheet header: opens the free-text filter over add-on and provider names."
   },
@@ -1764,154 +1780,464 @@
   },
   "clearanceVerify": "Verify",
   "checksCheckingAll": "{count, plural, =1{Checking 1 site automatically…} other{Checking {count} sites automatically…}}",
-  "@checksCheckingAll": {"description": "Above search results, while every bot check the search met is still being tried in a hidden page.", "placeholders": {"count": {"type": "int"}}},
+  "@checksCheckingAll": {
+    "description": "Above search results, while every bot check the search met is still being tried in a hidden page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "checksNeedYou": "{count, plural, =1{1 site needs you} other{{count} sites need you}}",
-  "@checksNeedYou": {"description": "Part of the summary above search results: sites whose bot check wants a person.", "placeholders": {"count": {"type": "int"}}},
+  "@checksNeedYou": {
+    "description": "Part of the summary above search results: sites whose bot check wants a person.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "checksCleared": "{count} cleared",
-  "@checksCleared": {"description": "Part of the summary above search results: sites whose bot check cleared.", "placeholders": {"count": {"type": "int"}}},
+  "@checksCleared": {
+    "description": "Part of the summary above search results: sites whose bot check cleared.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "checksChecking": "{count} checking",
-  "@checksChecking": {"description": "Part of the summary above search results: sites still being checked automatically.", "placeholders": {"count": {"type": "int"}}},
+  "@checksChecking": {
+    "description": "Part of the summary above search results: sites still being checked automatically.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "checksFailed": "{count, plural, =1{1 couldn't be checked} other{{count} couldn't be checked}}",
-  "@checksFailed": {"description": "Part of the summary above search results: sites that were unreachable, blocked, or sent the browser elsewhere.", "placeholders": {"count": {"type": "int"}}},
+  "@checksFailed": {
+    "description": "Part of the summary above search results: sites that were unreachable, blocked, or sent the browser elsewhere.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "checksOpening": "Opening {site}'s check…",
-  "@checksOpening": {"description": "Above search results, while Verify gets a site's check.", "placeholders": {"site": {"type": "String", "example": "5movierulz.works"}}},
+  "@checksOpening": {
+    "description": "Above search results, while Verify gets a site's check.",
+    "placeholders": {
+      "site": {
+        "type": "String",
+        "example": "5movierulz.works"
+      }
+    }
+  },
   "checksVerifyAll": "Verify all",
-  "@checksVerifyAll": {"description": "Shows each site that needs a person, one after another."},
+  "@checksVerifyAll": {
+    "description": "Shows each site that needs a person, one after another."
+  },
   "checksShow": "Show the sites",
-  "@checksShow": {"description": "Tooltip: opens the list of sites being checked."},
+  "@checksShow": {
+    "description": "Tooltip: opens the list of sites being checked."
+  },
   "checksHide": "Hide the sites",
-  "@checksHide": {"description": "Tooltip: closes the list of sites being checked."},
+  "@checksHide": {
+    "description": "Tooltip: closes the list of sites being checked."
+  },
   "checkStateChecking": "Checking automatically… {seconds} s",
-  "@checkStateChecking": {"description": "A site's row: an automatic try is running.", "placeholders": {"seconds": {"type": "int"}}},
+  "@checkStateChecking": {
+    "description": "A site's row: an automatic try is running.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "checkStateNeedsYou": "Needs a quick check from you",
-  "@checkStateNeedsYou": {"description": "A site's row: the automatic try wants a person."},
+  "@checkStateNeedsYou": {
+    "description": "A site's row: the automatic try wants a person."
+  },
   "checkStateOpening": "Opening the check… {seconds} s",
-  "@checkStateOpening": {"description": "A site's row: Verify is getting its check.", "placeholders": {"seconds": {"type": "int"}}},
+  "@checkStateOpening": {
+    "description": "A site's row: Verify is getting its check.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "checkStateCleared": "Cleared",
-  "@checkStateCleared": {"description": "A site's row: its check cleared."},
+  "@checkStateCleared": {
+    "description": "A site's row: its check cleared."
+  },
   "checkStateSearchingAgain": "Cleared · searching again…",
-  "@checkStateSearchingAgain": {"description": "A site's row: its check cleared, and its extensions are searching again."},
+  "@checkStateSearchingAgain": {
+    "description": "A site's row: its check cleared, and its extensions are searching again."
+  },
   "checkStateUnreachable": "Couldn't reach the site",
-  "@checkStateUnreachable": {"description": "A site's row: its page didn't load."},
+  "@checkStateUnreachable": {
+    "description": "A site's row: its page didn't load."
+  },
   "checkStateBlocked": "Blocked by the site; try without a VPN",
-  "@checkStateBlocked": {"description": "A site's row: a block page, which no check clears."},
+  "@checkStateBlocked": {
+    "description": "A site's row: a block page, which no check clears."
+  },
   "checkStateSentElsewhere": "Sends the browser to {host}; the extension may need updating",
-  "@checkStateSentElsewhere": {"description": "A site's row: after its check, the site sent the browser to another site.", "placeholders": {"host": {"type": "String", "example": "zinkmovies.org"}}},
+  "@checkStateSentElsewhere": {
+    "description": "A site's row: after its check, the site sent the browser to another site.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "example": "zinkmovies.org"
+      }
+    }
+  },
   "checkStateStillNotCleared": "Still not cleared",
-  "@checkStateStillNotCleared": {"description": "A site's row: the person pressed Done, but the check is still there."},
+  "@checkStateStillNotCleared": {
+    "description": "A site's row: the person pressed Done, but the check is still there."
+  },
   "checkStateOutdated": "Update Android System WebView to clear this site's check",
-  "@checkStateOutdated": {"description": "A site's row: Android System WebView is too old for its check; nothing is tried until it's updated."},
+  "@checkStateOutdated": {
+    "description": "A site's row: Android System WebView is too old for its check; nothing is tried until it's updated."
+  },
   "checkStateTooOld": "This device's browser is too old for this site's check",
-  "@checkStateTooOld": {"description": "A site's row: Android System WebView is too old for its check, and this Android version can't update it."},
+  "@checkStateTooOld": {
+    "description": "A site's row: Android System WebView is too old for its check, and this Android version can't update it."
+  },
   "checkStateIneffective": "The check passed, but this site still refuses SkyStream. Trying again in a few minutes.",
-  "@checkStateIneffective": {"description": "A site's row: its check passed, but the site still refuses requests; SkyStream waits before trying again."},
+  "@checkStateIneffective": {
+    "description": "A site's row: its check passed, but the site still refuses requests; SkyStream waits before trying again."
+  },
   "checkStateKeepsAsking": "This site keeps asking. Try later, or without a VPN.",
-  "@checkStateKeepsAsking": {"description": "A site's row: its check came back after every clearance, even after a fresh start."},
+  "@checkStateKeepsAsking": {
+    "description": "A site's row: its check came back after every clearance, even after a fresh start."
+  },
   "checkUpdateWebView": "Update",
-  "@checkUpdateWebView": {"description": "Button on an outdated-WebView row: opens Android System WebView in the Play Store."},
+  "@checkUpdateWebView": {
+    "description": "Button on an outdated-WebView row: opens Android System WebView in the Play Store."
+  },
   "checkAskAgain": "Ask again",
-  "@checkAskAgain": {"description": "A site's row: undo \"Don't open this automatically\"."},
+  "@checkAskAgain": {
+    "description": "A site's row: undo \"Don't open this automatically\"."
+  },
   "checkQuietNote": "Won't open by itself",
-  "@checkQuietNote": {"description": "A site's row: its check won't open the sheet by itself, at the person's request."},
+  "@checkQuietNote": {
+    "description": "A site's row: its check won't open the sheet by itself, at the person's request."
+  },
   "checkMovedFrom": "moved from {site}",
-  "@checkMovedFrom": {"description": "After a site's name: the site it moved from.", "placeholders": {"site": {"type": "String", "example": "5movierulz.pictures"}}},
+  "@checkMovedFrom": {
+    "description": "After a site's name: the site it moved from.",
+    "placeholders": {
+      "site": {
+        "type": "String",
+        "example": "5movierulz.pictures"
+      }
+    }
+  },
   "checkCloudStreamExtension": "A CloudStream extension",
-  "@checkCloudStreamExtension": {"description": "In a site's row, when the engine couldn't say which CloudStream extension met its check."},
+  "@checkCloudStreamExtension": {
+    "description": "In a site's row, when the engine couldn't say which CloudStream extension met its check."
+  },
   "checkLineChecking": "Checking {site} automatically… {seconds} s",
-  "@checkLineChecking": {"description": "Under a spinner: the one site the screen waits on is being checked automatically.", "placeholders": {"site": {"type": "String"}, "seconds": {"type": "int"}}},
+  "@checkLineChecking": {
+    "description": "Under a spinner: the one site the screen waits on is being checked automatically.",
+    "placeholders": {
+      "site": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "checkLineNeedsYou": "{site} needs a quick check",
-  "@checkLineNeedsYou": {"description": "Home, or under a spinner: the one site the screen waits on needs a person.", "placeholders": {"site": {"type": "String"}}},
+  "@checkLineNeedsYou": {
+    "description": "Home, or under a spinner: the one site the screen waits on needs a person.",
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
   "extensionSheetCantShow": "This part can't be shown in SkyStream yet.",
-  "@extensionSheetCantShow": {"description": "In an extension's settings sheet, in place of a part SkyStream can't draw yet (a web page)."},
+  "@extensionSheetCantShow": {
+    "description": "In an extension's settings sheet, in place of a part SkyStream can't draw yet (a web page)."
+  },
   "extensionSheetClose": "Close",
-  "@extensionSheetClose": {"description": "Closes the top window of an extension's settings sheet."},
+  "@extensionSheetClose": {
+    "description": "Closes the top window of an extension's settings sheet."
+  },
   "extensionSheetForceClose": "Force close",
-  "@extensionSheetForceClose": {"description": "In an extension's settings sheet's menu: closes every window, even one the extension won't let close."},
+  "@extensionSheetForceClose": {
+    "description": "In an extension's settings sheet's menu: closes every window, even one the extension won't let close."
+  },
   "extensionSheetMore": "More",
-  "@extensionSheetMore": {"description": "Tooltip of an extension's settings sheet's menu button."},
+  "@extensionSheetMore": {
+    "description": "Tooltip of an extension's settings sheet's menu button."
+  },
   "extensionSheetError": "The extension didn't take that: {error}",
-  "@extensionSheetError": {"description": "In an extension's settings sheet, when the extension's code failed on the person's action.", "placeholders": {"error": {"type": "String"}}},
+  "@extensionSheetError": {
+    "description": "In an extension's settings sheet, when the extension's code failed on the person's action.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "extensionCopied": "Copied",
-  "@extensionCopied": {"description": "A toast titled with an extension's name: the extension put text on the clipboard."},
+  "@extensionCopied": {
+    "description": "A toast titled with an extension's name: the extension put text on the clipboard."
+  },
   "extensionOpenLink": "Open link",
-  "@extensionOpenLink": {"description": "Action of a toast showing a link an extension opened while its screen wasn't open: opens the link in the browser."},
+  "@extensionOpenLink": {
+    "description": "Action of a toast showing a link an extension opened while its screen wasn't open: opens the link in the browser."
+  },
   "cloudStreamSettings": "Settings",
-  "@cloudStreamSettings": {"description": "Tooltip of the button that opens an installed CloudStream extension's own settings screen."},
+  "@cloudStreamSettings": {
+    "description": "Tooltip of the button that opens an installed CloudStream extension's own settings screen."
+  },
   "cloudStreamSettingsApplying": "Applying settings…",
-  "@cloudStreamSettingsApplying": {"description": "On an installed CloudStream extension's row while it reloads with its new settings."},
+  "@cloudStreamSettingsApplying": {
+    "description": "On an installed CloudStream extension's row while it reloads with its new settings."
+  },
   "cloudStreamSettingsApplied": "{name}'s settings applied",
-  "@cloudStreamSettingsApplied": {"description": "Snackbar once an extension reloaded with its new settings.", "placeholders": {"name": {"type": "String"}}},
+  "@cloudStreamSettingsApplied": {
+    "description": "Snackbar once an extension reloaded with its new settings.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cloudStreamSettingsFailed": "Couldn't open {name}'s settings: {error}",
-  "@cloudStreamSettingsFailed": {"description": "Snackbar when an extension's settings screen didn't open.", "placeholders": {"name": {"type": "String"}, "error": {"type": "String"}}},
+  "@cloudStreamSettingsFailed": {
+    "description": "Snackbar when an extension's settings screen didn't open.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "cloudStreamSettingsApplyFailed": "{name}'s settings are saved, but it didn't reload: {error}",
-  "@cloudStreamSettingsApplyFailed": {"description": "Snackbar when an extension didn't reload after its settings changed.", "placeholders": {"name": {"type": "String"}, "error": {"type": "String"}}},
+  "@cloudStreamSettingsApplyFailed": {
+    "description": "Snackbar when an extension didn't reload after its settings changed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "cloudStreamSupport": "Support",
-  "@cloudStreamSupport": {"description": "Button on an installed extension: opens the messages it showed while the app was busy (support, donate, notices)."},
+  "@cloudStreamSupport": {
+    "description": "Button on an installed extension: opens the messages it showed while the app was busy (support, donate, notices)."
+  },
   "cloudStreamSupportFailed": "Couldn't open {name}'s messages: {error}",
-  "@cloudStreamSupportFailed": {"description": "Snackbar when an extension's kept messages didn't open.", "placeholders": {"name": {"type": "String"}, "error": {"type": "String"}}},
+  "@cloudStreamSupportFailed": {
+    "description": "Snackbar when an extension's kept messages didn't open.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "cloudStreamSettingsStopped": "{name}'s settings stopped: {error}",
-  "@cloudStreamSettingsStopped": {"description": "Snackbar when an extension's code crashed while its settings screen was open.", "placeholders": {"name": {"type": "String"}, "error": {"type": "String"}}},
+  "@cloudStreamSettingsStopped": {
+    "description": "Snackbar when an extension's code crashed while its settings screen was open.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "swipeAgainToBoost": "Swipe up again to go past 100%",
-  "@swipeAgainToBoost": {"description": "Player toast when a volume swipe that started under 100% stops at 100%: going past it into the boost takes a second swipe."},
+  "@swipeAgainToBoost": {
+    "description": "Player toast when a volume swipe that started under 100% stops at 100%: going past it into the boost takes a second swipe."
+  },
   "showStatusOngoing": "Ongoing",
-  "@showStatusOngoing": {"description": "Details page: a show still airing new episodes."},
+  "@showStatusOngoing": {
+    "description": "Details page: a show still airing new episodes."
+  },
   "showStatusCompleted": "Completed",
-  "@showStatusCompleted": {"description": "Details page: a show that has finished airing."},
+  "@showStatusCompleted": {
+    "description": "Details page: a show that has finished airing."
+  },
   "comingSoon": "Coming soon",
-  "@comingSoon": {"description": "Details page: shown instead of Play for a title not out yet."},
+  "@comingSoon": {
+    "description": "Details page: shown instead of Play for a title not out yet."
+  },
   "episodeAirsOn": "Airs {date}",
-  "@episodeAirsOn": {"description": "Episode card: an episode not out yet, with its air date.", "placeholders": {"date": {"type": "String"}}},
+  "@episodeAirsOn": {
+    "description": "Episode card: an episode not out yet, with its air date.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "seasonNumberAndName": "Season {number}: {name}",
-  "@seasonNumberAndName": {"description": "Season chip for a season with its own name.", "placeholders": {"number": {"type": "Object"}, "name": {"type": "String"}}},
+  "@seasonNumberAndName": {
+    "description": "Season chip for a season with its own name.",
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "castLine": "Cast: {names}",
-  "@castLine": {"description": "Details page: the cast as one line, when there are no photos.", "placeholders": {"names": {"type": "String"}}},
+  "@castLine": {
+    "description": "Details page: the cast as one line, when there are no photos.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "actorRoleMain": "Main",
-  "@actorRoleMain": {"description": "Cast card: a main character."},
+  "@actorRoleMain": {
+    "description": "Cast card: a main character."
+  },
   "actorRoleSupporting": "Supporting",
-  "@actorRoleSupporting": {"description": "Cast card: a supporting character."},
+  "@actorRoleSupporting": {
+    "description": "Cast card: a supporting character."
+  },
   "actorRoleBackground": "Background",
-  "@actorRoleBackground": {"description": "Cast card: a background (minor) character."},
+  "@actorRoleBackground": {
+    "description": "Cast card: a background (minor) character."
+  },
   "playerQuality": "Quality",
   "playerQualityAuto": "Auto",
   "playerQualityAutoPlaying": "Auto · {height}",
-  "@playerQuality": {"description": "Player side panel: the tab that chooses which of an HLS stream's qualities plays (Auto, or a height such as 1080p)."},
-  "@playerQualityAuto": {"description": "Player's Quality tab: the row that lets the player choose, following the device and the viewer's quality preference."},
-  "@playerQualityAutoPlaying": {"description": "Player's Quality tab: the Auto row while Auto is on, naming the quality it plays now.", "placeholders": {"height": {"type": "String", "example": "1080p"}}},
-  "@qualityNotGuaranteed": {"description": "Note under the Wi-Fi & Wired and Mobile quality preference pickers: sources are sorted by the preference, and a stream offering several qualities (HLS) plays at it or the nearest below."},
+  "@playerQuality": {
+    "description": "Player side panel: the tab that chooses which of an HLS stream's qualities plays (Auto, or a height such as 1080p)."
+  },
+  "@playerQualityAuto": {
+    "description": "Player's Quality tab: the row that lets the player choose, following the device and the viewer's quality preference."
+  },
+  "@playerQualityAutoPlaying": {
+    "description": "Player's Quality tab: the Auto row while Auto is on, naming the quality it plays now.",
+    "placeholders": {
+      "height": {
+        "type": "String",
+        "example": "1080p"
+      }
+    }
+  },
+  "@qualityNotGuaranteed": {
+    "description": "Note under the Wi-Fi & Wired and Mobile quality preference pickers: sources are sorted by the preference, and a stream offering several qualities (HLS) plays at it or the nearest below."
+  },
   "networkBufferAuto": "Auto (recommended)",
   "networkBufferAutoHint": "Sized for each video from its bitrate and this device's memory.",
   "devQoeLog": "QoE log",
   "devQoeLogSubtitle": "Writes playback timings to the app log",
   "playerGoLive": "Go to live",
   "playerBehindLive": "{time} behind live",
-  "@networkBufferAuto": {"description": "Player settings, network buffer: the choice that sizes the buffer for each video by itself. It is the default."},
-  "@networkBufferAutoHint": {"description": "Player settings, network buffer dialog: the line under the Auto choice, saying how Auto sizes the buffer."},
-  "@devQoeLog": {"description": "Developer options: the switch that writes playback-quality (QoE) events to the app log. \"QoE\" stays as it is."},
-  "@devQoeLogSubtitle": {"description": "Developer options: the line under the QoE log switch."},
-  "@playerGoLive": {"description": "Player, live stream: the button that jumps back to the live edge."},
-  "@playerBehindLive": {"description": "Player, live stream: spoken label for how far behind the live edge playback is, such as \"0:42 behind live\".", "placeholders": {"time": {"type": "String", "example": "0:42"}}},
+  "@networkBufferAuto": {
+    "description": "Player settings, network buffer: the choice that sizes the buffer for each video by itself. It is the default."
+  },
+  "@networkBufferAutoHint": {
+    "description": "Player settings, network buffer dialog: the line under the Auto choice, saying how Auto sizes the buffer."
+  },
+  "@devQoeLog": {
+    "description": "Developer options: the switch that writes playback-quality (QoE) events to the app log. \"QoE\" stays as it is."
+  },
+  "@devQoeLogSubtitle": {
+    "description": "Developer options: the line under the QoE log switch."
+  },
+  "@playerGoLive": {
+    "description": "Player, live stream: the button that jumps back to the live edge."
+  },
+  "@playerBehindLive": {
+    "description": "Player, live stream: spoken label for how far behind the live edge playback is, such as \"0:42 behind live\".",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "0:42"
+      }
+    }
+  },
   "cloudStreamUpdateAll": "Update all",
-  "@cloudStreamUpdateAll": {"description": "CloudStream extensions: the button that updates every installed extension at once."},
-  "cloudStreamUpdatingAll": "Updating\u2026",
-  "@cloudStreamUpdatingAll": {"description": "CloudStream extensions: while every installed extension is updated."},
+  "@cloudStreamUpdateAll": {
+    "description": "CloudStream extensions: the button that updates every installed extension at once."
+  },
+  "cloudStreamUpdatingAll": "Updating…",
+  "@cloudStreamUpdatingAll": {
+    "description": "CloudStream extensions: while every installed extension is updated."
+  },
   "cloudStreamInstallAll": "Install all",
-  "@cloudStreamInstallAll": {"description": "CloudStream extensions: the button that installs every extension a repository lists."},
-  "cloudStreamInstallingAll": "Installing\u2026",
-  "@cloudStreamInstallingAll": {"description": "CloudStream extensions: while every extension of a repository is installed."},
+  "@cloudStreamInstallAll": {
+    "description": "CloudStream extensions: the button that installs every extension a repository lists."
+  },
+  "cloudStreamInstallingAll": "Installing…",
+  "@cloudStreamInstallingAll": {
+    "description": "CloudStream extensions: while every extension of a repository is installed."
+  },
   "cloudStreamInstalledAll": "{count, plural, =1{Installed 1 extension} other{Installed {count} extensions}}",
-  "@cloudStreamInstalledAll": {"description": "CloudStream extensions: how many of a repository's extensions were installed.", "placeholders": {"count": {"type": "int"}}},
+  "@cloudStreamInstalledAll": {
+    "description": "CloudStream extensions: how many of a repository's extensions were installed.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cloudStreamCouldNotInstallAll": "Could not install: {names}",
-  "@cloudStreamCouldNotInstallAll": {"description": "CloudStream extensions: the ones of a repository that could not be installed.", "placeholders": {"names": {"type": "String"}}},
+  "@cloudStreamCouldNotInstallAll": {
+    "description": "CloudStream extensions: the ones of a repository that could not be installed.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "providerSearchHint": "Search providers",
-  "@providerSearchHint": {"description": "Home, the provider list: the field that looks for a provider by name."},
+  "@providerSearchHint": {
+    "description": "Home, the provider list: the field that looks for a provider by name."
+  },
   "providerDetailsTitle": "Provider details",
-  "@providerDetailsTitle": {"description": "Home, the provider list: the title of the sheet a long press opens."},
+  "@providerDetailsTitle": {
+    "description": "Home, the provider list: the title of the sheet a long press opens."
+  },
   "providerDetailsType": "Type",
-  "@providerDetailsType": {"description": "Home, the provider details: the kind of media a provider offers."},
+  "@providerDetailsType": {
+    "description": "Home, the provider details: the kind of media a provider offers."
+  },
   "providerDetailsFrom": "From",
-  "@providerDetailsFrom": {"description": "Home, the provider details: the extension a provider comes from."},
+  "@providerDetailsFrom": {
+    "description": "Home, the provider details: the extension a provider comes from."
+  },
   "providerDetailsId": "ID",
-  "@providerDetailsId": {"description": "Home, the provider details: the identifier of the provider."},
+  "@providerDetailsId": {
+    "description": "Home, the provider details: the identifier of the provider."
+  },
   "fontSizeDescription": "Make the text bigger or smaller, everywhere in the app.",
-  "@fontSizeDescription": {"description": "Settings, under the font size: what the font size switch does."}
+  "@fontSizeDescription": {
+    "description": "Settings, under the font size: what the font size switch does."
+  },
+  "aniyomi": "Aniyomi",
+  "aniyomiOff": "Off: no Aniyomi extension is loaded, and their providers are hidden everywhere. Nothing is uninstalled.",
+  "aniyomiAddRepositoryTitle": "Add Aniyomi Repository",
+  "aniyomiAddRepositoryMessage": "Paste the index.min.json address of an Aniyomi extension repository.",
+  "aniyomiAddRepoDescription": "Add a repository address to browse the extensions it offers and install them here.",
+  "extensionNeedsSetup": "Extension Needs Setup",
+  "extensionSetupHint": "This extension needs configuration before it can load content. Open its settings from the provider or the Extensions screen.",
+  "noContentFromSite": "Nothing to Show",
+  "noContentFromSiteHint": "The site answered, but there was no content this time. It may be empty, blocked, or need a different provider.",
+  "exploreLoadFailed": "Could not load Explore content. Check your internet connection or verify your TMDB API key."
 }

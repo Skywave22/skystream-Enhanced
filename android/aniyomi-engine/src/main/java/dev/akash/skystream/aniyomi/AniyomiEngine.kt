@@ -436,10 +436,16 @@ object AniyomiCore {
         while (current != null && depth < 3) {
             val text = current.message?.takeIf { it.isNotBlank() }
                 ?: current.javaClass.simpleName
-            if (parts.isEmpty() || parts.last() != text) parts += text
+            // rx's wrapper text names the operator, not the failure it wraps.
+            if (!text.contains("while emitting") &&
+                (parts.isEmpty() || parts.last() != text)
+            ) {
+                parts += text
+            }
             current = current.cause?.takeIf { it !== current }
             depth++
         }
+        if (parts.isEmpty()) parts += error.javaClass.simpleName
         return parts.joinToString(" <- ")
     }
 
@@ -450,10 +456,14 @@ object AniyomiCore {
             it.initialized = false
         }
         val full = runBlockingCompat { source.getAnimeDetails(anime) }
+        var episodesError: String? = null
         val episodes = try {
             runBlockingCompat { source.getEpisodeList(full) }
         } catch (error: Throwable) {
             Log.w(TAG, "episode list failed for ${source.name}: $url", error)
+            // Carried to the details screen: an empty list under a greyed-out
+            // Play button says nothing on its own.
+            episodesError = describeError(error)
             emptyList()
         }
         val result = mutableMapOf<String, Any?>(
@@ -471,6 +481,7 @@ object AniyomiCore {
                 else -> null
             },
             "episodes" to episodes.map { it.toEpisodeMap() },
+            "episodesError" to episodesError,
         )
         return result
     }

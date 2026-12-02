@@ -31,6 +31,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import 'package:skystream/core/extensions/extension_manager.dart';
 import 'package:skystream/core/extensions/base_provider.dart';
 import 'package:skystream/core/router/app_router.dart';
+import 'package:skystream/core/utils/error_classification.dart';
 
 import 'delegates/home_search_delegate.dart';
 import '../../../shared/widgets/cards_wrapper.dart';
@@ -512,7 +513,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             FilledButton.icon(
               onPressed: () => _showProviderSelector(context, ref),
               icon: const Icon(Icons.extension_rounded),
-              label: const Text('Select Provider'),
+              label: Text(l10n.selectProvider),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
@@ -534,7 +535,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Widget _buildErrorState(BuildContext context, String error, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final bool isOffline = error == l10n.noInternetError;
+    // Classify first: a setup request or an empty answer is not the network's
+    // fault, and saying "Site Not Reachable, try a VPN" for either sends the
+    // person the wrong way.
+    final kind = classifyContentError(error, noInternet: l10n.noInternetError);
+    final colors = Theme.of(context).colorScheme;
+
+    final (icon, title, body) = switch (kind) {
+      ContentErrorKind.offline => (
+        Icons.wifi_off_rounded,
+        l10n.noInternetConnection,
+        l10n.checkConnectionOrDownloads,
+      ),
+      ContentErrorKind.setup => (
+        Icons.settings_suggest_rounded,
+        l10n.extensionNeedsSetup,
+        l10n.extensionSetupHint,
+      ),
+      ContentErrorKind.empty => (
+        Icons.block_rounded,
+        l10n.noContentFromSite,
+        l10n.noContentFromSiteHint,
+      ),
+      ContentErrorKind.network => (
+        Icons.cloud_off_rounded,
+        l10n.siteNotReachable,
+        l10n.tryVpnOrConnection,
+      ),
+    };
+    // The message itself is the instruction in a setup failure and the
+    // source's own words in an empty one — always worth showing. Offline
+    // needs no details: it says everything already.
+    final showDetails = kind != ContentErrorKind.offline;
+    // Downloads are the offline/network answer; a setup or empty site is not
+    // fixed by opening the library.
+    final showDownloads =
+        kind == ContentErrorKind.offline || kind == ContentErrorKind.network;
 
     return Center(
       child: Padding(
@@ -542,33 +578,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              isOffline ? Icons.wifi_off_rounded : Icons.cloud_off_rounded,
-              size: 80,
-              color: Theme.of(context).colorScheme.error,
-            ),
+            Icon(icon, size: 80, color: colors.error),
             const SizedBox(height: 24),
             Text(
-              isOffline ? l10n.noInternetConnection : l10n.siteNotReachable,
+              title,
               style: Theme.of(context).textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
-              isOffline
-                  ? l10n.checkConnectionOrDownloads
-                  : l10n.tryVpnOrConnection,
+              body,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                color: colors.onSurfaceVariant,
               ),
             ),
-            if (!isOffline) ...[
+            if (showDetails) ...[
               const SizedBox(height: 24),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  color: colors.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: SelectableText(
@@ -576,7 +606,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   style: TextStyle(
                     fontFamily: 'monospace',
                     fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -592,19 +622,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   icon: const Icon(Icons.refresh_rounded),
                   label: Text(l10n.retry),
                 ),
-                ElevatedButton.icon(
-                  onPressed: () => const LibraryRoute().push<void>(context),
-                  icon: const Icon(Icons.download_for_offline_rounded),
-                  label: Text(l10n.goToDownloads),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .secondaryContainer,
-                    foregroundColor: Theme.of(context)
-                        .colorScheme
-                        .onSecondaryContainer,
+                if (showDownloads)
+                  ElevatedButton.icon(
+                    onPressed: () => const LibraryRoute().push<void>(context),
+                    icon: const Icon(Icons.download_for_offline_rounded),
+                    label: Text(l10n.goToDownloads),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colors.secondaryContainer,
+                      foregroundColor: colors.onSecondaryContainer,
+                    ),
                   ),
-                ),
               ],
             ),
           ],

@@ -167,7 +167,7 @@ const Map<String, int> _budget = <String, int>{
   'lib/features/extensions/screens/extensions_screen.dart': 1,
   'lib/features/extensions/screens/plugin_settings_dialog.dart': 3,
   'lib/features/home/presentation/delegates/home_search_delegate.dart': 0,
-  'lib/features/home/presentation/home_screen.dart': 1,
+  'lib/features/home/presentation/home_screen.dart': 0,
   'lib/features/library/presentation/widgets/downloads_tab.dart': 7,
   'lib/features/nuvio/presentation/nuvio_plugins_screen.dart': 1,
   'lib/features/nuvio/presentation/nuvio_plugins_view.dart': 13,
@@ -177,5 +177,5 @@ const Map<String, int> _budget = <String, int>{
   'lib/features/settings/presentation/widgets/settings_dialogs.dart': 29,
   'lib/features/settings/presentation/widgets/tracking_auth_dialog.dart': 2,
   'lib/features/sources/presentation/plugin_sources_sheet.dart': 13,
-  'lib/features/aniyomi/presentation/aniyomi_extension_page.dart': 8,
+  'lib/features/aniyomi/presentation/aniyomi_extension_page.dart': 0,
 };

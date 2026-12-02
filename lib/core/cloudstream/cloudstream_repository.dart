@@ -342,8 +342,25 @@ class CloudStreamRepository extends _$CloudStreamRepository {
   /// `cloudstreamrepo://` or `https://cs.repo/` link, or a CloudStream shortcode. Shortcodes are
   /// looked up online, like SkyStream's, so new ones work without an app update: `CODE` at
   /// cutt.ly and `!CODE` at py.md, where CloudStream looks them up.
+  /// CloudStream reads repository links several ways; every one ends as a
+  /// plain https address. The input first loses what a copy-paste drags along
+  /// (see [cleanRepositoryAddress]), and the result must be an address Dio
+  /// can actually dial.
   Future<String> resolveUrl(String input) async {
-    final text = input.trim();
+    final url = await _resolveUrl(input);
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty) {
+      throw const FormatException(
+        'That does not look like a repository address',
+      );
+    }
+    return url;
+  }
+
+  Future<String> _resolveUrl(String input) async {
+    final text = cleanRepositoryAddress(input);
     if (text.isEmpty) throw Exception('Enter a repository URL or shortcode');
     final link = RegExp(r'^(cloudstreamrepo://|https://cs\.repo/\??)').firstMatch(text);
     if (link != null) {

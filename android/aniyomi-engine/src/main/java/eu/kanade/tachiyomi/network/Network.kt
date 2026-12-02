@@ -6,6 +6,7 @@ import okhttp3.Request
 import okhttp3.Response
 import rx.Observable
 import rx.Subscriber
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -22,6 +23,25 @@ class NetworkHelper {
             .followRedirects(true)
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)
+            // Slow scrapers need longer than OkHttp's 10s defaults: a slow but
+            // working site answered as a "timeout" on Home otherwise.
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            // Sites that gate on a browser user agent (Moflix's 403) get one,
+            // unless the source set its own.
+            .addInterceptor { chain ->
+                val request = chain.request()
+                if (request.header("User-Agent") == null) {
+                    chain.proceed(
+                        request.newBuilder()
+                            .header("User-Agent", DEFAULT_USER_AGENT)
+                            .build(),
+                    )
+                } else {
+                    chain.proceed(request)
+                }
+            }
             .build()
     }
 
