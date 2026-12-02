@@ -696,6 +696,16 @@ class RecommendationsCarousel extends StatelessWidget {
 /// poster headers (a Referer, say). Other sources' `headers` aren't defined
 /// for images (a plugin can keep API headers there), so their art goes
 /// without, as everywhere else in the app.
+/// The headers an episode's preview is fetched with: a CloudStream
+/// extension's parent headers (posters carry what the plugin defines),
+/// everything else the preview image's own origin — AnimeXin-style
+/// uploads 403 without a Referer, and the preview may sit on another host
+/// from the poster.
+Map<String, String>? episodeArtworkHeaders(MultimediaItem parent, String? previewUrl) =>
+    CloudStreamProvider.isCloudStreamId(parent.provider)
+        ? artworkHeaders(parent)
+        : artworkHeadersFor(previewUrl);
+
 Map<String, String>? artworkHeaders(MultimediaItem item) {
   if (CloudStreamProvider.isCloudStreamId(item.provider)) return item.headers;
   // Aniyomi art is hotlink-protected at some sources (AnimeXin answers 403

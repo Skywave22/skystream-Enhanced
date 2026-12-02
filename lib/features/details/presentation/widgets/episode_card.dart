@@ -597,8 +597,9 @@ class EpisodeCard extends HookConsumerWidget {
               aspectRatio: 16 / 9,
               child: CachedNetworkImage(
                 imageUrl: episode.posterUrl ?? '',
-                // A CloudStream extension's artwork can need its headers.
-                httpHeaders: artworkHeaders(parentItem),
+                // A CloudStream extension's artwork can need its headers;
+                // an Aniyomi preview needs the Referer of its own host.
+                httpHeaders: episodeArtworkHeaders(parentItem, episode.posterUrl),
                 fit: BoxFit.cover,
                 errorWidget: (context, url, error) =>
                     const ThumbnailErrorPlaceholder(),

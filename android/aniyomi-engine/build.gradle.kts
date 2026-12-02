@@ -36,6 +36,10 @@ dependencies {
     implementation("io.reactivex:rxjava:1.3.8")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    // Extensions compile against the json jar that still carries the okio
+    // bridges; 1.9+ split them out, and AnimeOnsen's parseAs needs
+    // kotlinx.serialization.json.okio.OkioStreamsKt at runtime.
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json-okio:1.13.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.13.0")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("androidx.preference:preference-ktx:1.2.1")

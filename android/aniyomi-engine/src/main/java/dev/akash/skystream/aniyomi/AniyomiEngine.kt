@@ -25,6 +25,7 @@ import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.network.HttpTrace
 import eu.kanade.tachiyomi.network.NetworkHelper
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
@@ -707,6 +708,13 @@ object AniyomiCore {
                 throw error
             }
         }
+        // An extension's details parse may hand back a fresh SAnime without
+        // copying `url` over; the episode list then dies on the lateinit.
+        try {
+            if (full.url.isBlank()) full.url = url
+        } catch (_: UninitializedPropertyAccessException) {
+            full.url = url
+        }
         var episodesError: String? = null
         val episodes = try {
             runBlockingCompat { source.getEpisodeList(full) }
@@ -760,11 +768,18 @@ object AniyomiCore {
             // no cause sent the viewer hunting through logs for a 403 or an
             // UnsupportedOperation underneath.
             val cause = failure.toString().trim().trimEnd(';')
+            val trail = HttpTrace.recent()
             throw IllegalStateException(
                 buildString {
                     append(source.name)
                     append(" returned no streams for this episode")
-                    if (cause.isNotEmpty()) append(" (").append(cause).append(')')
+                    if (cause.isNotEmpty() || trail.isNotEmpty()) append(" (")
+                    if (cause.isNotEmpty()) append(cause)
+                    if (trail.isNotEmpty()) {
+                        if (cause.isNotEmpty()) append("; ")
+                        append("recent: ").append(trail)
+                    }
+                    if (cause.isNotEmpty() || trail.isNotEmpty()) append(')')
                 },
             )
         }

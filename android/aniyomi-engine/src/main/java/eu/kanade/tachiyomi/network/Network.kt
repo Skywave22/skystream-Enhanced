@@ -37,15 +37,24 @@ class NetworkHelper {
             // unless the source set its own.
             .addInterceptor { chain ->
                 val request = chain.request()
-                if (request.header("User-Agent") == null) {
-                    chain.proceed(
-                        request.newBuilder()
-                            .header("User-Agent", DEFAULT_USER_AGENT)
-                            .build(),
-                    )
+                val headed = if (request.header("User-Agent") == null) {
+                    request.newBuilder()
+                        .header("User-Agent", DEFAULT_USER_AGENT)
+                        .build()
                 } else {
-                    chain.proceed(request)
+                    request
                 }
+                val startedMs = System.currentTimeMillis()
+                val response = chain.proceed(headed)
+                // A trail of who was called and how they answered: the
+                // extension swallows per-mirror failures, so an empty video
+                // list would otherwise say nothing about the 403s underneath.
+                HttpTrace.record(
+                    headed.method + " " + headed.url.toString().take(160),
+                    "HTTP " + response.code + " " +
+                        (System.currentTimeMillis() - startedMs) + "ms",
+                )
+                response
             }
             .build()
     }
@@ -59,6 +68,24 @@ class NetworkHelper {
             "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
     }
+}
+
+/**
+ * The last few requests the shared client made, newest last: appended to
+ * "no streams" errors so a screenshot shows which hosts the extension's
+ * extractors actually hit and how they answered.
+ */
+object HttpTrace {
+    private val ring = ArrayDeque<String>()
+
+    @Synchronized
+    fun record(request: String, result: String) {
+        ring.addLast(result + " " + request)
+        while (ring.size > 8) ring.removeFirst()
+    }
+
+    @Synchronized
+    fun recent(): String = ring.joinToString(" ; ")
 }
 
 /**
