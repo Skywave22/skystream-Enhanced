@@ -561,6 +561,7 @@
   "addonManageNoMatch": "No installed add-on matches \"{query}\".",
   "cloudStream": "CloudStream",
   "searchNuvioSeriesFailed": "इस सीरीज के एपिसोड लोड नहीं हो सके",
+  "searchSource": "स्रोत खोजें",
   "searchTagSkyStream": "SkyStream",
   "searchTagAniyomi": "Aniyomi",
   "searchTagStremio": "Stremio",
