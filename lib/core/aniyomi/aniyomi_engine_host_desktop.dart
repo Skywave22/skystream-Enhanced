@@ -188,8 +188,9 @@ class _AniyomiSidecar {
       final error = _exitError = StateError(
         'Aniyomi engine exited${code == null ? '' : ' with code $code'}:\n$tail',
       );
-      if (kDebugMode && tail.isNotEmpty)
+      if (kDebugMode && tail.isNotEmpty) {
         debugPrint('[Aniyomi] sidecar stderr tail:\n$tail');
+      }
       for (final pending in _pending.values) {
         pending.completeError(error);
       }
