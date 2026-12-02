@@ -788,7 +788,7 @@ class ActiveProvider extends _$ActiveProvider {
       // An in-memory target set by this session (a rename that just followed
       // a selection) is newer than whatever storage still holds — resolve it,
       // not the stale id.
-      if (_targetProviderId == null) _targetProviderId = id;
+      _targetProviderId ??= id;
       final p = ref
           .read(extensionManagerProvider.notifier)
           .getProvider(_targetProviderId!);

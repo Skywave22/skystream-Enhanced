@@ -120,7 +120,7 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
   Future<void> _pickList(Map<String, dynamic> pref) async {
     final key = pref['key'] as String?;
     if (key == null) return;
-    final entries = (pref['entries'] as List?)?.whereType<Map>() ?? const [];
+    final entries = (pref['entries'] as List?)?.whereType<Map<dynamic, dynamic>>() ?? const [];
     final current = pref['value']?.toString();
     final chosen = await showDialog<String>(
       context: context,
@@ -158,7 +158,7 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
     final key = pref['key'] as String?;
     if (key == null) return;
     final l10n = AppLocalizations.of(context)!;
-    final entries = (pref['entries'] as List?)?.whereType<Map>() ?? const [];
+    final entries = (pref['entries'] as List?)?.whereType<Map<dynamic, dynamic>>() ?? const [];
     final selected = {
       for (final value in (pref['value'] as List?) ?? const [])
         value.toString(),
@@ -214,7 +214,6 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
     final title = (pref['title'] as String?) ?? '';
     final summary = (pref['summary'] as String?) ?? '';
     final enabled = pref['enabled'] != false && !_saving;
-    final l10n = AppLocalizations.of(context)!;
 
     switch (type) {
       case 'category':
@@ -238,7 +237,7 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
           onTap: enabled ? () => unawaited(_editText(pref)) : null,
         );
       case 'list':
-        final entries = (pref['entries'] as List?)?.whereType<Map>() ?? const [];
+        final entries = (pref['entries'] as List?)?.whereType<Map<dynamic, dynamic>>() ?? const [];
         final value = pref['value']?.toString();
         final currentTitle = entries
             .where((e) => (e['value'] ?? e['title']).toString() == value)
