@@ -2013,7 +2013,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get cloudStream => 'CloudStream';
 
   @override
-  String get searchSource => 'Search source';
+  String get searchSource => 'स्रोत खोजें';
 
   @override
   String get searchTagSkyStream => 'SkyStream';

@@ -2024,7 +2024,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get cloudStream => 'CloudStream';
 
   @override
-  String get searchSource => 'Search source';
+  String get searchSource => 'ಮೂಲ ಹುಡುಕಿ';
 
   @override
   String get searchTagSkyStream => 'SkyStream';
