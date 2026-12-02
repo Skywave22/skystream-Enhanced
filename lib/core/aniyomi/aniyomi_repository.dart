@@ -1238,53 +1238,86 @@ class AniyomiProvider extends SkyStreamProvider {
       const {},
     );
     Object? failure;
+    List<String>? engineNames;
+
+    Future<Map<String, List<MultimediaItem>>> fetchSection(
+      String? section,
+    ) async {
+      try {
+        final result = await _call(
+          (e, channel) => e.uiAction(
+            channel,
+            0,
+            'home',
+            section,
+            provider.name,
+            provider.lang,
+          ),
+          kind: 'home',
+        );
+        // The engine names every row it can serve once a page has been
+        // fetched: AnimeStream-family sources only build their filter lists
+        // then, so genre rows are named here and not in the descriptor.
+        final names = <String>[];
+        for (final value in _list(result['names'])) {
+          final name = _text(value);
+          if (name != null && name.isNotEmpty) names.add(name);
+        }
+        if (names.isNotEmpty) engineNames = names;
+        final page = <String, List<MultimediaItem>>{};
+        for (final resultSection in _list(result['sections'])) {
+          final items = _list(resultSection['items']);
+          final sectionName = _text(resultSection['name']) ?? provider.name;
+          final error = resultSection['error'];
+          if (error != null) {
+            // A failed section is why Home would render nothing; keep it
+            // so an empty result reports the reason instead of silently
+            // showing a blank screen.
+            failure ??= Exception('$sectionName: $error');
+            talker.warning(
+              '[Aniyomi] $name home section $sectionName failed: $error',
+            );
+            continue;
+          }
+          if (items.isNotEmpty) {
+            page[sectionName] = _searchItems(items);
+          }
+        }
+        return page;
+      } catch (error) {
+        failure ??= error;
+        talker.warning('[Aniyomi] $name home section $section failed: $error');
+        return const {};
+      }
+    }
+
     var next = 0;
     Future<void> worker() async {
       while (next < sections.length) {
         final index = next++;
-        try {
-          final result = await _call(
-            (e, channel) => e.uiAction(
-              channel,
-              0,
-              'home',
-              sections[index],
-              provider.name,
-              provider.lang,
-            ),
-            kind: 'home',
-          );
-          final page = <String, List<MultimediaItem>>{};
-          for (final section in _list(result['sections'])) {
-            final items = _list(section['items']);
-            final sectionName = _text(section['name']) ?? provider.name;
-            final error = section['error'];
-            if (error != null) {
-              // A failed section is why Home would render nothing; keep it
-              // so an empty result reports the reason instead of silently
-              // showing a blank screen.
-              failure ??= Exception('$sectionName: $error');
-              talker.warning(
-                '[Aniyomi] $name home section $sectionName failed: $error',
-              );
-              continue;
-            }
-            if (items.isNotEmpty) {
-              page[sectionName] = _searchItems(items);
-            }
-          }
-          pages[index] = page;
-        } catch (error) {
-          failure ??= error;
-          talker.warning(
-            '[Aniyomi] $name home section ${sections[index]} failed: $error',
-          );
-        }
+        pages[index] = await fetchSection(sections[index]);
       }
     }
 
     await Future.wait([for (var i = 0; i < sections.length; i++) worker()]);
     final home = {for (final page in pages) ...page};
+
+    // Second wave: rows the engine only named after the first fetch (the
+    // genre rows above), and any base row whose first attempt failed.
+    final fetched = home.keys.toSet();
+    final missing = [
+      for (final name in engineNames ?? const <String>[])
+        if (!fetched.contains(name)) name,
+    ];
+    if (missing.isNotEmpty) {
+      final extra = await Future.wait([
+        for (final name in missing) fetchSection(name),
+      ]);
+      for (final page in extra) {
+        home.addAll(page);
+      }
+    }
+
     if (home.isEmpty) {
       // HomeSuccess with nothing in it draws a blank screen; every empty
       // path must surface as the error state instead.

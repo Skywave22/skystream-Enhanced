@@ -404,10 +404,14 @@ object AniyomiCore {
      * first few check boxes as sections — "Action", "Comedy" — the way a
      * CloudStream main page lists them.
      */
-    private fun genreSectionNames(source: AnimeSource): List<String> =
-        runCatching { source.getFilterList() }
-            .getOrDefault(AnimeFilterList())
-            .list
+    private fun genreSectionNames(source: AnimeSource): List<String> {
+        val filters = try {
+            source.getFilterList()
+        } catch (error: Throwable) {
+            Log.w(TAG, "filters unreadable for ${source.name}", error)
+            return emptyList()
+        }
+        val names = filters.list
             .filterIsInstance<AnimeFilter.Group<*>>()
             .filter { it.name.contains("genr", ignoreCase = true) }
             .flatMap { group -> group.state.filterIsInstance<AnimeFilter.CheckBox>() }
@@ -418,6 +422,9 @@ object AniyomiCore {
                     !name.equals("Latest", ignoreCase = true)
             }
             .distinct()
+        Log.d(TAG, "filters for ${source.name}: ${filters.list.map { it.name }} -> sections $names")
+        return names
+    }
 
     private fun rebuildUrlIndex() {
         urlIndex = jars.values
@@ -677,6 +684,9 @@ object AniyomiCore {
                         runBlockingCompat { genrePage(source, wanted) }
                     },
                 ),
+                // Warm by now (a page has been fetched), so this names the
+                // genre rows the descriptor could not know yet.
+                "names" to homeSections(source),
             )
         }
         val wantsPopular = wanted.isEmpty() || wanted.contains("popular", ignoreCase = true)
@@ -699,6 +709,11 @@ object AniyomiCore {
                         homeSectionResult(source, "Popular", popular.await()),
                         homeSectionResult(source, "Latest", latest.await()),
                     ),
+                    // After the fetches the extension's filter list is built
+                    // (AnimeStream-family builds it on the first page), so the
+                    // response names every row it can now serve - genre rows
+                    // the cold descriptor never listed.
+                    "names" to homeSections(source),
                 )
             }
         }
@@ -718,7 +733,7 @@ object AniyomiCore {
                 runBlockingCompat { source.getPopularAnime(1) }
             }
         }
-        return mapOf("sections" to sections)
+        return mapOf("sections" to sections, "names" to homeSections(source))
     }
 
     /** First page of [genre]: its filter group checked alone, then a normal filtered search. */
