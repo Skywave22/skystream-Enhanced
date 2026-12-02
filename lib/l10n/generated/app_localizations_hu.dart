@@ -2007,6 +2007,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get cloudStream => 'CloudStream';
 
   @override
+  String get searchSource => 'Search source';
+
+  @override
   String get searchTagSkyStream => 'SkyStream';
 
   @override

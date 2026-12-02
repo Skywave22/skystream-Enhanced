@@ -3648,6 +3648,12 @@ abstract class AppLocalizations {
   /// **'CloudStream'**
   String get cloudStream;
 
+  /// Search: the app-bar menu that narrows the results to one system's sections.
+  ///
+  /// In en, this message translates to:
+  /// **'Search source'**
+  String get searchSource;
+
   /// Search: tag on a section of SkyStream extensions' results; the app's name, never translated.
   ///
   /// In en, this message translates to:
