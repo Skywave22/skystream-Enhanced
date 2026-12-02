@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:skystream/core/cloudstream/cloudstream_provider.dart';
+import 'package:skystream/core/aniyomi/aniyomi_repository.dart';
 import 'package:skystream/core/domain/entity/multimedia_item.dart';
 import 'package:skystream/core/utils/image_fallbacks.dart';
 import 'package:skystream/shared/widgets/cards_wrapper.dart';
@@ -698,13 +699,18 @@ class RecommendationsCarousel extends StatelessWidget {
 /// without, as everywhere else in the app.
 /// The headers an episode's preview is fetched with: a CloudStream
 /// extension's parent headers (posters carry what the plugin defines),
-/// everything else the preview image's own origin — AnimeXin-style
-/// uploads 403 without a Referer, and the preview may sit on another host
-/// from the poster.
-Map<String, String>? episodeArtworkHeaders(MultimediaItem parent, String? previewUrl) =>
-    CloudStreamProvider.isCloudStreamId(parent.provider)
-        ? artworkHeaders(parent)
-        : artworkHeadersFor(previewUrl);
+/// an Aniyomi preview the image's own origin (uploads 403 without a
+/// Referer, and the preview may sit on another host from the poster),
+/// and a custom plugin's headers stay off episode art entirely.
+Map<String, String>? episodeArtworkHeaders(MultimediaItem parent, String? previewUrl) {
+  if (CloudStreamProvider.isCloudStreamId(parent.provider)) {
+    return artworkHeaders(parent);
+  }
+  if (AniyomiProvider.isAniyomiId(parent.provider)) {
+    return artworkHeadersFor(previewUrl) ?? artworkHeaders(parent);
+  }
+  return null;
+}
 
 Map<String, String>? artworkHeaders(MultimediaItem item) {
   if (CloudStreamProvider.isCloudStreamId(item.provider)) return item.headers;
