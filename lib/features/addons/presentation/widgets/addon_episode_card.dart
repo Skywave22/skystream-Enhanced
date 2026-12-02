@@ -11,6 +11,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../shared/widgets/cards_wrapper.dart';
 import '../../../../shared/widgets/thumbnail_error_placeholder.dart';
 import '../../../library/presentation/history_provider.dart';
+import 'package:skystream/core/utils/image_utils.dart';
 
 /// A Stremio show's episode, drawn as a CloudStream title's is (`EpisodeCard`):
 /// its thumbnail with progress and a play icon, its number and name, when it
@@ -212,6 +213,7 @@ class AddonEpisodeCard extends ConsumerWidget {
                   ? ColoredBox(color: theme.colorScheme.surfaceContainerHighest)
                   : CachedNetworkImage(
                       imageUrl: thumbnail,
+                      memCacheWidth: ImageUtils.thumbDecodeWidth(context, 140),
                       fit: BoxFit.cover,
                       errorWidget: (context, url, error) =>
                           const ThumbnailErrorPlaceholder(),

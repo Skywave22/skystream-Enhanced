@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skystream/features/tracking/data/sync_manager.dart';
 import 'package:skystream/l10n/generated/app_localizations.dart';
 import 'package:skystream/core/services/notification_service.dart';
+import 'package:skystream/core/utils/image_utils.dart';
 
 class SyncedProgressCard extends ConsumerWidget {
   final SyncProgressItem item;
@@ -111,6 +112,7 @@ class SyncedProgressCard extends ConsumerWidget {
                       left: Radius.circular(12),
                     ),
                     child: CachedNetworkImage(
+                      memCacheWidth: ImageUtils.thumbDecodeWidth(context, width),
                       imageUrl:
                           AppImageFallbacks.tmdbPoster(
                             item.posterUrl,

@@ -37,6 +37,9 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import uy.kohesive.injekt.Injekt
@@ -612,17 +615,38 @@ object AniyomiCore {
     private fun AnimeSource.searchPage(query: String): AnimesPage =
         runBlockingCompat { getSearchAnime(1, query, AnimeFilterList()) }
 
-    private fun homeResponse(source: AnimeSource, section: String?): Map<String, Any?> {
+    private suspend fun homeResponse(source: AnimeSource, section: String?): Map<String, Any?> {
         val wanted = section?.trim().orEmpty()
-        val sections = mutableListOf<Map<String, Any?>>()
         val wantsPopular = wanted.isEmpty() || wanted.contains("popular", ignoreCase = true)
         val wantsLatest = wanted.isEmpty() || wanted.contains("latest", ignoreCase = true)
-        if (wantsPopular || !wantsLatest) {
+        val fetchPopular = wantsPopular || !wantsLatest
+        val fetchLatest = wantsLatest && source.supportsLatest
+        // Popular and Latest are two independent pages: fetched together, or a
+        // slow network pays both round trips back to back and home takes twice
+        // as long to show anything.
+        if (fetchPopular && fetchLatest) {
+            return coroutineScope {
+                val popular = async(Dispatchers.IO) {
+                    runCatching { source.getPopularAnime(1) }
+                }
+                val latest = async(Dispatchers.IO) {
+                    runCatching { source.getLatestUpdates(1) }
+                }
+                mapOf(
+                    "sections" to listOf(
+                        homeSectionResult(source, "Popular", popular.await()),
+                        homeSectionResult(source, "Latest", latest.await()),
+                    ),
+                )
+            }
+        }
+        val sections = mutableListOf<Map<String, Any?>>()
+        if (fetchPopular) {
             sections += homeSection(source, "Popular") {
                 runBlockingCompat { source.getPopularAnime(1) }
             }
         }
-        if (wantsLatest && source.supportsLatest) {
+        if (fetchLatest) {
             sections += homeSection(source, "Latest") {
                 runBlockingCompat { source.getLatestUpdates(1) }
             }
@@ -640,15 +664,25 @@ object AniyomiCore {
         name: String,
         fetch: () -> AnimesPage,
     ): Map<String, Any?> = try {
-        val page = fetch()
-        mapOf(
-            "name" to name,
-            "items" to page.animes.map { it.toItemMap() },
-            "error" to null,
-        )
+        homeSectionOf(name, fetch())
     } catch (error: Throwable) {
+        homeSectionFailed(source, name, error)
+    }
+
+    /** One section's payload: the shared shape of the serial and parallel paths. */
+    private fun homeSectionOf(name: String, page: AnimesPage): Map<String, Any?> = mapOf(
+        "name" to name,
+        "items" to page.animes.map { it.toItemMap() },
+        "error" to null,
+    )
+
+    private fun homeSectionFailed(
+        source: AnimeSource,
+        name: String,
+        error: Throwable,
+    ): Map<String, Any?> {
         Log.w(TAG, "home '$name' failed for ${source.name}", error)
-        mapOf(
+        return mapOf(
             "name" to name,
             "items" to emptyList<Any>(),
             // NCDFE-style messages name the class, not the missing type
@@ -656,6 +690,16 @@ object AniyomiCore {
             "error" to describeError(error),
         )
     }
+
+    /** The parallel path's half: an already-taken section result. */
+    private fun homeSectionResult(
+        source: AnimeSource,
+        name: String,
+        result: Result<AnimesPage>,
+    ): Map<String, Any?> = result.fold(
+        onSuccess = { homeSectionOf(name, it) },
+        onFailure = { homeSectionFailed(source, name, it) },
+    )
 
     /** The error and its causes, innermost last: for spotting an rx UOE. */
     private fun Throwable.causeChain(): List<Throwable> {

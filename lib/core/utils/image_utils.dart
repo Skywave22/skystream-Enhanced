@@ -51,6 +51,18 @@ class ImageUtils {
     return physicalWidth.round();
   }
 
+  /// Decode bound for a thumbnail painted [width] logical px wide: a
+  /// cover-crop of a box this wide never needs a bigger bitmap, whatever
+  /// the source's aspect — a 1920x1080 episode preview behind a 140 px
+  /// row is otherwise a multi-megabyte decode per row while the list
+  /// scrolls.
+  static int? thumbDecodeWidth(BuildContext context, double width) {
+    if (!width.isFinite || width <= 0) return null;
+    final physicalWidth = width * View.of(context).devicePixelRatio;
+    if (!physicalWidth.isFinite || physicalWidth <= 0) return null;
+    return physicalWidth.round();
+  }
+
   /// Decode width of the [isImagePortrait] probe. The answer is one boolean
   /// and 64 px keeps the aspect ratio readable to ~1.5%, so a full-size decode
   /// would buy nothing.

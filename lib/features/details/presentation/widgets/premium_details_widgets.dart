@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:skystream/core/cloudstream/cloudstream_provider.dart';
 import 'package:skystream/core/aniyomi/aniyomi_repository.dart';
 import 'package:skystream/core/domain/entity/multimedia_item.dart';
+import 'package:skystream/core/utils/image_utils.dart';
 import 'package:skystream/core/utils/image_fallbacks.dart';
 import 'package:skystream/shared/widgets/cards_wrapper.dart';
 import 'package:skystream/shared/widgets/shimmer_placeholder.dart';
@@ -656,6 +657,8 @@ class RecommendationsCarousel extends StatelessWidget {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(8),
                           child: CachedNetworkImage(
+                            memCacheWidth:
+                                ImageUtils.thumbDecodeWidth(context, cardWidth),
                             imageUrl:
                                 AppImageFallbacks.poster(
                                   item.posterUrl,
