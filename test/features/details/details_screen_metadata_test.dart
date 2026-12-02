@@ -23,6 +23,7 @@ import 'package:skystream/features/details/presentation/widgets/premium_details_
 import 'package:skystream/features/library/presentation/library_provider.dart';
 import 'package:skystream/features/library/presentation/library_state.dart';
 import 'package:skystream/l10n/generated/app_localizations.dart';
+import 'package:skystream/shared/widgets/artwork_headers.dart';
 
 const String _kUrl = 'https://ext.test/title';
 const String _kExtension = 'cs3:repo/Ext/Ext';
@@ -190,11 +191,22 @@ void main() {
         tester,
       ) async {
         // A JavaScript plugin's `headers` aren't defined for images (some
-        // carry API headers), and other hosts' art would get them.
+        // carry API headers): art goes with the shared origin-Referer
+        // helper instead — hotlink-protected sources 403 without one —
+        // and the plugin's own values never ride along.
         await _pump(tester, _film(provider: 'some.plugin'), size);
         expect(_artwork(tester), isNotEmpty);
         for (final image in _artwork(tester)) {
-          expect(image.httpHeaders, isNull, reason: image.imageUrl);
+          expect(
+            image.httpHeaders,
+            artworkHeadersFor(image.imageUrl),
+            reason: image.imageUrl,
+          );
+          expect(
+            image.httpHeaders?['Referer'],
+            isNot(_kHeaders['Referer']),
+            reason: image.imageUrl,
+          );
         }
       });
 
