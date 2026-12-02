@@ -823,18 +823,24 @@ object AniyomiCore {
         val full = try {
             runBlockingCompat { source.getAnimeDetails(anime) }
         } catch (error: Throwable) {
-            if (error.causeChain().any { it is UninitializedPropertyAccessException }) {
-                // The parse hit a lateinit it never set (a page the selector
-                // did not recognise). The url we came with still opens the
-                // episode list; the title falls back to the list's own.
-                Log.w(TAG, "details left fields unset for ${source.name}: $url", error)
-                anime
-            } else if (error.causeChain().none { it is UnsupportedOperationException }) throw error
-            try {
-                @Suppress("DEPRECATION")
-                source.fetchAnimeDetails(anime).toBlocking().first()
-            } catch (fallback: Throwable) {
-                throw error
+            when {
+                error.causeChain().any { it is UninitializedPropertyAccessException } -> {
+                    // The parse hit a lateinit it never set (a page the
+                    // selector did not recognise). The url we came with still
+                    // opens the episode list; the title falls back to the
+                    // list's own.
+                    Log.w(TAG, "details left fields unset for ${source.name}: $url", error)
+                    anime
+                }
+                // Sources that only implement the rx entry point: give it a
+                // turn before calling the title unopenable.
+                error.causeChain().none { it is UnsupportedOperationException } -> throw error
+                else -> try {
+                    @Suppress("DEPRECATION")
+                    source.fetchAnimeDetails(anime).toBlocking().first()
+                } catch (fallback: Throwable) {
+                    throw error
+                }
             }
         }
         // An extension's details parse may hand back a fresh SAnime without
