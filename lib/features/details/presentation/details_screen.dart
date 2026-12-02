@@ -620,6 +620,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                             ) ??
                             '',
                         httpHeaders: artworkHeaders(item),
+                        memCacheWidth: ImageUtils.thumbDecodeWidth(context, 100),
                         width: 100,
                         height: 150,
                         fit: BoxFit.cover,

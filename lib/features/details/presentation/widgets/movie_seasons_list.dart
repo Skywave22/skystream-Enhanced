@@ -19,6 +19,7 @@ import '../../../../shared/widgets/loading_indicator.dart';
 import 'package:skystream/core/services/notification_service.dart';
 
 import '../../../../shared/focus/app_focus.dart';
+import 'package:skystream/core/utils/image_utils.dart';
 
 class MovieSeasonsList extends ConsumerStatefulWidget {
   final int movieId;
@@ -273,6 +274,8 @@ class _MovieSeasonsListState extends ConsumerState<MovieSeasonsList> {
                                 borderRadius: BorderRadius.circular(10),
                                 child: CachedNetworkImage(
                                   imageUrl: season.posterImageUrl ?? '',
+                                  memCacheWidth:
+                                      ImageUtils.thumbDecodeWidth(context, 120),
                                   fit: BoxFit.cover,
                                   width: double.infinity,
                                   errorWidget: (_, _, _) =>
