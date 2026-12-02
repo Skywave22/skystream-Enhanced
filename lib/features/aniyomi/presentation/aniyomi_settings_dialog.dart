@@ -7,6 +7,7 @@ import '../../../core/aniyomi/aniyomi_models.dart';
 import '../../../core/aniyomi/aniyomi_repository.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/loading_indicator.dart';
+import '../../../shared/widgets/text_input_dialog.dart';
 
 /// Opens [plugin]'s own settings screen — the one its
 /// `setupPreferenceScreen` declares (a Google Drive path, a preferred
@@ -83,38 +84,22 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
     final key = pref['key'] as String?;
     if (key == null) return;
     final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController(text: (pref['value'] as String?) ?? '');
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text((pref['title'] as String?) ?? ''),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLines: 3,
-          minLines: 1,
-          decoration: InputDecoration(
-            hintText: (pref['summary'] as String?)?.isEmpty == true
-                ? null
-                : (pref['summary'] as String?),
-            border: const OutlineInputBorder(),
-          ),
-          onSubmitted: (value) => Navigator.pop(dialogContext, true),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(l10n.save),
-          ),
-        ],
-      ),
+    // The shared one-off prompt owns its controller in its own State: a
+    // controller created here would outlive this await while the route's exit
+    // transition still rebuilds the field.
+    final value = await TextInputDialog.show(
+      context,
+      title: (pref['title'] as String?) ?? '',
+      initialText: (pref['value'] as String?) ?? '',
+      hintText: (pref['summary'] as String?)?.isEmpty == true
+          ? null
+          : (pref['summary'] as String?),
+      confirmLabel: l10n.save,
+      allowEmpty: true,
+      trim: false, // a plugin's setting is stored exactly as typed
     );
-    if (saved != true || !mounted) return;
-    await _set(key, controller.text);
+    if (value == null || !mounted) return;
+    await _set(key, value);
   }
 
   Future<void> _pickList(Map<String, dynamic> pref) async {
