@@ -696,8 +696,19 @@ void main() {
     container.read(cloudStreamRepositoryProvider);
     final plugin = await installOne(container);
     host.announce(plugin.filePath, {'providers': host.providers, 'hasSettings': true});
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    expect(container.read(cloudStreamRepositoryProvider).installed.single.hasSettings, isTrue);
+    // The repository folds the announce in on the event queue; a shared CI
+    // runner can take longer than a fixed blink to deliver it, so wait for
+    // the flag rather than guessing at a delay.
+    bool? hasSettings;
+    for (var i = 0; i < 200 && hasSettings != true; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      hasSettings = container
+          .read(cloudStreamRepositoryProvider)
+          .installed
+          .single
+          .hasSettings;
+    }
+    expect(hasSettings, isTrue);
     final saved = jsonDecode(File('${support.path}/extensions/cloudstream/installed.json').readAsStringSync()) as List;
     expect((saved.single as Map)['hasSettings'], isTrue);
   });
