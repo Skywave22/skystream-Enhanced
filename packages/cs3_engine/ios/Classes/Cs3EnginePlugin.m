@@ -91,7 +91,6 @@ static id AniyomiResultFromResponse(NSString *response) {
   id result = parsed[@"result"];
   return result ?: [NSNull null];
 }
-}
 
 #pragma mark - Events
 
