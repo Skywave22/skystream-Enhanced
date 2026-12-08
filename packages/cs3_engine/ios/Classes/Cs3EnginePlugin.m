@@ -19,6 +19,7 @@ static jclass gAniyomiEntry;
 static jmethodID gAniyomiStart;
 static jmethodID gAniyomiSubmit;
 static FlutterMethodChannel *gAniyomiChannel;
+static FlutterEventChannel *gAniyomiEventsChannel;
 // FlutterEventSink is a block type, not a protocol: no id<> qualifier.
 static FlutterEventSink gAniyomiSink;
 
@@ -193,17 +194,29 @@ static NSString *StartVM(NSString *engineDir, NSString *dataDir) {
 
   // The Aniyomi engine's entry rides the same VM; its start() runs lazily, on
   // the first Aniyomi request, so a user who never opens one pays nothing.
+  // Registration is best-effort: jars that predate the embed must not take
+  // CloudStream's own engine down with them — Aniyomi calls then report the
+  // mismatch (see ensureAniyomiStartedWithDataDir).
   jclass aniyomi = (*env)->FindClass(env, "dev/akash/skystream/aniyomi/jvm/AniyomiEmbeddedEntry");
-  if (aniyomi == NULL) return PendingExceptionMessage(env) ?: @"AniyomiEmbeddedEntry not found";
-  gAniyomiEntry = (*env)->NewGlobalRef(env, aniyomi);
-  gAniyomiStart = (*env)->GetStaticMethodID(env, gAniyomiEntry, "start", "(Ljava/lang/String;)V");
-  gAniyomiSubmit = (*env)->GetStaticMethodID(env, gAniyomiEntry, "submit", "(JLjava/lang/String;)V");
-  JNINativeMethod aniyomiNatives[] = {
-      {(char *)"emit", (char *)"(Ljava/lang/String;)V", (void *)AniyomiEmit},
-      {(char *)"reply", (char *)"(JLjava/lang/String;)V", (void *)Reply},
-  };
-  if ((*env)->RegisterNatives(env, gAniyomiEntry, aniyomiNatives, 2) != JNI_OK) {
-    return PendingExceptionMessage(env) ?: @"AniyomiEmbeddedEntry's native methods could not be registered";
+  if (aniyomi == NULL) {
+    (*env)->ExceptionClear(env);
+  } else {
+    gAniyomiEntry = (*env)->NewGlobalRef(env, aniyomi);
+    gAniyomiStart = (*env)->GetStaticMethodID(env, gAniyomiEntry, "start", "(Ljava/lang/String;)V");
+    gAniyomiSubmit = (*env)->GetStaticMethodID(env, gAniyomiEntry, "submit", "(JLjava/lang/String;)V");
+    if (gAniyomiStart == NULL || gAniyomiSubmit == NULL) {
+      (*env)->ExceptionClear(env);
+      gAniyomiEntry = NULL;
+    } else {
+      JNINativeMethod aniyomiNatives[] = {
+          {(char *)"emit", (char *)"(Ljava/lang/String;)V", (void *)AniyomiEmit},
+          {(char *)"reply", (char *)"(JLjava/lang/String;)V", (void *)Reply},
+      };
+      if ((*env)->RegisterNatives(env, gAniyomiEntry, aniyomiNatives, 2) != JNI_OK) {
+        (*env)->ExceptionClear(env);
+        gAniyomiEntry = NULL;
+      }
+    }
   }
 
   (*env)->CallStaticVoidMethod(env, gEntry, gStart, JStringFrom(env, dataDir), JStringFrom(env, @"ios"));
@@ -322,6 +335,9 @@ static NSString *StartVM(NSString *engineDir, NSString *dataDir) {
 /// directory as the CloudStream engine, so both stand-ins share one root.
 - (NSString *)ensureAniyomiStartedWithDataDir:(NSString *)dataDir {
   @synchronized(self) {
+    if (gAniyomiEntry == NULL) {
+      return @"the engine jars predate the Aniyomi embed (rebuild with tool/build_engine.sh)";
+    }
     if (!_aniyomiStarted) {
       JNIEnv *jni = NULL;
       if ((*gVM)->GetEnv(gVM, (void **)&jni, JNI_VERSION_1_8) != JNI_OK) {
@@ -380,9 +396,9 @@ static NSString *StartVM(NSString *engineDir, NSString *dataDir) {
   gAniyomiChannel = [FlutterMethodChannel methodChannelWithName:@"dev.akash.skystream/aniyomi"
                                                  binaryMessenger:[registrar messenger]];
   [registrar addMethodCallDelegate:instance channel:gAniyomiChannel];
-  FlutterEventChannel *events = [FlutterEventChannel eventChannelWithName:@"dev.akash.skystream/aniyomi/events"
-                                                          binaryMessenger:[registrar messenger]];
-  [events setStreamHandler:[[AniyomiEventStreamHandler alloc] init]];
+  gAniyomiEventsChannel = [FlutterEventChannel eventChannelWithName:@"dev.akash.skystream/aniyomi/events"
+                                                    binaryMessenger:[registrar messenger]];
+  [gAniyomiEventsChannel setStreamHandler:[[AniyomiEventStreamHandler alloc] init]];
 }
 
 - (void)handleMethodCall:(FlutterMethodCall *)call result:(FlutterResult)result {
