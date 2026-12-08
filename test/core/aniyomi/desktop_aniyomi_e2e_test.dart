@@ -6,7 +6,6 @@
 ///     test/core/aniyomi/desktop_aniyomi_e2e_test.dart
 library;
 
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
