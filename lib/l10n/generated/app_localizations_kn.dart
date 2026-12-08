@@ -2441,4 +2441,53 @@ class AppLocalizationsKn extends AppLocalizations {
   String playerBehindLive(String time) {
     return 'ಲೈವ್‌ಗಿಂತ $time ಹಿಂದೆ';
   }
+
+  @override
+  String get aniyomi => 'Aniyomi';
+
+  @override
+  String get aniyomiAddRepoDescription =>
+      'ಲಭ್ಯವಿರುವ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳನ್ನು ಬ್ರೌಸ್ ಮಾಡಿ ಇಲ್ಲಿ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲು ರಿಪಾಸಿಟರಿ ವಿಳಾಸವನ್ನು ಸೇರಿಸಿ.';
+
+  @override
+  String get aniyomiAddRepositoryMessage =>
+      'Aniyomi ಎಕ್ಸ್‌ಟೆನ್ಶನ್ ರಿಪಾಸಿಟರಿಯ index.min.json ವಿಳಾಸವನ್ನು ಅಂಟಿಸಿ.';
+
+  @override
+  String get aniyomiAddRepositoryTitle => 'Aniyomi ರಿಪಾಸಿಟರಿ ಸೇರಿಸಿ';
+
+  @override
+  String get aniyomiExtensions => 'Aniyomi Extensions';
+
+  @override
+  String get aniyomiExtensionsSubtitle =>
+      'Install and manage Aniyomi (.jar) extensions';
+
+  @override
+  String get aniyomiOff =>
+      'ಆಫ್: ಯಾವುದೇ Aniyomi ಎಕ್ಸ್‌ಟೆನ್ಶನ್ ಲೋಡ್ ಆಗುವುದಿಲ್ಲ, ಮತ್ತು ಅವುಗಳ ಪ್ರೊವೈಡರ್‌ಗಳು ಎಲ್ಲೆಡೆ ಮರೆಯಾಗುತ್ತವೆ. ಏನನ್ನೂ ಅನ್‌ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲಾಗುವುದಿಲ್ಲ.';
+
+  @override
+  String get extensionNeedsSetup => 'ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗೆ ಸೆಟಪ್ ಅಗತ್ಯವಿದೆ';
+
+  @override
+  String get extensionSetupHint =>
+      'ವಿಷಯ ಲೋಡ್ ಮಾಡುವ ಮೊದಲು ಈ ಎಕ್ಸ್‌ಟೆನ್ಶನ್ ಕಾನ್ಫಿಗರ್ ಆಗಬೇಕು. ಪ್ರೊವೈಡರ್ ಅಥವಾ ಎಕ್ಸ್‌ಟೆನ್ಶನ್ ಪರದೆಯಿಂದ ಅದರ ಸೆಟ್ಟಿಂಗ್ಸ್ ತೆರೆಯಿರಿ.';
+
+  @override
+  String get noContentFromSite => 'ತೋರಿಸಲು ಏನಿಲ್ಲ';
+
+  @override
+  String get noContentFromSiteHint =>
+      'ಸೈಟ್ ಉತ್ತರಿಸಿತು, ಆದರೆ ಈ ಬಾರಿ ಯಾವುದೇ ವಿಷಯ ಇರಲಿಲ್ಲ. ಅದು ಖಾಲಿಯಾಗಿರಬಹುದು, ತಡೆಯಲ್ಪಟ್ಟಿರಬಹುದು ಅಥವಾ ಬೇರೆ ಪ್ರೊವೈಡರ್ ಬೇಕಾಗಿರಬಹುದು.';
+
+  @override
+  String get providerSearchHint => 'ಪ್ರೊವೈಡರ್ ಹುಡುಕಿ';
+
+  @override
+  String get exploreLoadFailed =>
+      'ಎಕ್ಸ್‌ಪ್ಲೋರ್ ವಿಷಯ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಇಂಟರ್‌ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಅಥವಾ ನಿಮ್ಮ TMDB API ಕೀ ಪರಿಶೀಲಿಸಿ.';
+
+  @override
+  String get searchTagAniyomi => 'Aniyomi';
 }

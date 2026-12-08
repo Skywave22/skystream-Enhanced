@@ -133,6 +133,10 @@ class MultimediaItem {
   final String? description;
   final MultimediaContentType contentType;
   final List<Episode>? episodes;
+
+  /// Why the episode list came back empty, when the source said: shown under
+  /// a greyed-out Play instead of leaving the person guessing.
+  final String? episodesError;
   final String? provider;
   final Map<String, String>? headers;
 
@@ -187,6 +191,7 @@ class MultimediaItem {
     this.description,
     this.contentType = MultimediaContentType.movie,
     List<Episode>? episodes,
+    this.episodesError,
     this.provider,
     this.headers,
     this.year,
@@ -255,6 +260,7 @@ class MultimediaItem {
                 )
                 .toList()
           : null,
+      episodesError: json['episodesError'] as String?,
       streams: json['streams'] != null
           ? (json['streams'] as List)
                 .map<StreamResult>(
@@ -472,6 +478,7 @@ class MultimediaItem {
     String? description,
     MultimediaContentType? contentType,
     List<Episode>? episodes,
+    String? episodesError,
     String? provider,
     Map<String, String>? headers,
     int? year,
@@ -506,6 +513,7 @@ class MultimediaItem {
       description: description ?? this.description,
       contentType: contentType ?? this.contentType,
       episodes: episodes ?? this.episodes,
+      episodesError: episodesError ?? this.episodesError,
       provider: provider ?? this.provider,
       headers: headers ?? this.headers,
       year: year ?? this.year,
@@ -543,6 +551,7 @@ class MultimediaItem {
       'description': description,
       'type': contentType.name,
       'episodes': episodes?.map((e) => e.toJson()).toList(),
+      'episodesError': episodesError,
       'provider': provider,
       'headers': headers,
       'year': year,

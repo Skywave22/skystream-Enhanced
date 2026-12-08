@@ -697,14 +697,19 @@ class ActiveProvider extends _$ActiveProvider {
         state = p;
         _targetProviderId = null;
         ref.read(providerResolutionLoadingProvider.notifier).set(false);
-      } else if (!ref
-          .read(extensionManagerProvider.notifier)
-          .hasPendingExternalSources()) {
-        // Full sync finished and provider is truly gone — clear stale setting.
-        _targetProviderId = null;
-        ref.read(settingsRepositoryProvider).setActiveProviderId(null);
-        ref.read(providerResolutionLoadingProvider.notifier).set(false);
-      }
+        } else if (!ref
+            .read(extensionManagerProvider.notifier)
+            .hasPendingExternalSources()) {
+          // Full sync finished and provider is truly gone — clear stale setting.
+          _targetProviderId = null;
+          try {
+            ref.read(settingsRepositoryProvider).setActiveProviderId(null);
+          } catch (_) {
+            // Storage unavailable: the id stays stale and is retried on the
+            // next selection — never let it break the sync listener.
+          }
+          ref.read(providerResolutionLoadingProvider.notifier).set(false);
+        }
     });
 
     ref.listen(extensionManagerProvider, (previous, next) {
@@ -729,7 +734,11 @@ class ActiveProvider extends _$ActiveProvider {
           // Full sync is done and the provider is still missing — it was
           // removed/uninstalled. Clear the stale setting.
           _targetProviderId = null;
-          ref.read(settingsRepositoryProvider).setActiveProviderId(null);
+          try {
+            ref.read(settingsRepositoryProvider).setActiveProviderId(null);
+          } catch (_) {
+            // Storage unavailable: stale id, retried on the next selection.
+          }
           ref.read(providerResolutionLoadingProvider.notifier).set(false);
         }
         // Otherwise sync is still in progress — keep waiting.
@@ -762,16 +771,27 @@ class ActiveProvider extends _$ActiveProvider {
   }
 
   void _loadFromStorage(List<SkyStreamProvider> currentProviders) {
-    final storage = ref.read(settingsRepositoryProvider);
-    final id = storage.getActiveProviderId();
+    final String? id;
+    try {
+      id = ref.read(settingsRepositoryProvider).getActiveProviderId();
+    } catch (_) {
+      // Storage unavailable (fresh process, locked profile): keep whatever
+      // the session already holds instead of failing the whole listener.
+      return;
+    }
 
     if (id == null) {
       state = null;
       _targetProviderId = null;
       ref.read(providerResolutionLoadingProvider.notifier).set(false);
     } else {
-      _targetProviderId = id;
-      final p = ref.read(extensionManagerProvider.notifier).getProvider(id);
+      // An in-memory target set by this session (a rename that just followed
+      // a selection) is newer than whatever storage still holds — resolve it,
+      // not the stale id.
+      _targetProviderId ??= id;
+      final p = ref
+          .read(extensionManagerProvider.notifier)
+          .getProvider(_targetProviderId!);
       if (p != null) {
         state = p;
         _targetProviderId = null;
@@ -790,7 +810,38 @@ class ActiveProvider extends _$ActiveProvider {
     _targetProviderId = null;
     ref.read(providerResolutionLoadingProvider.notifier).set(false);
 
-    final storage = ref.read(settingsRepositoryProvider);
-    await storage.setActiveProviderId(provider?.packageName);
+    // The selection applies to the session either way; persisting it is
+    // best-effort — a storage hiccup must not undo what the person chose.
+    try {
+      final storage = ref.read(settingsRepositoryProvider);
+      await storage.setActiveProviderId(provider?.packageName);
+    } catch (_) {
+      // Unavailable storage: the id is retried on the next selection.
+    }
+  }
+
+  /// The provider list renamed [oldId] — an extension replaced its placeholder
+  /// with the real sources on first load. Follow the rename so a selection is
+  /// not dropped back to "Select Provider" by a change that is not a removal.
+  void migrateId(String oldId, String newId) {
+    if (oldId == newId) return;
+    if (_targetProviderId == oldId) _targetProviderId = newId;
+    // The rename must never fail the caller that is only following it along;
+    // storage trouble leaves the selection on the old id at worst.
+    try {
+      final storage = ref.read(settingsRepositoryProvider);
+      if (storage.getActiveProviderId() == oldId) {
+        unawaited(storage.setActiveProviderId(newId));
+      }
+    } catch (_) {
+      // Storage unavailable (a test container, a locked profile): keep the
+      // in-memory follow-through below, which needs no I/O.
+    }
+    if (state != null && state!.packageName == oldId) {
+      // The old object cannot match the list about to publish: hand the
+      // listener a waiting target instead, so it resolves [newId] on publish.
+      state = null;
+      _targetProviderId = newId;
+    }
   }
 }

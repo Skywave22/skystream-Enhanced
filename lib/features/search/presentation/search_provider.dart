@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/addons/data/addon_client.dart';
 import '../../../../core/addons/data/addon_repository.dart';
+import '../../../../core/aniyomi/aniyomi_repository.dart';
 import '../../../../core/cloudstream/cloudstream_provider.dart';
 import '../../../../core/extensions/extension_manager.dart';
 import '../../../../core/extensions/base_provider.dart';
@@ -47,6 +48,8 @@ class ProviderSearchResult {
            source?.kind ??
            (CloudStreamProvider.isCloudStreamId(providerId)
                ? SearchSourceKind.cloudstream
+               : AniyomiProvider.isAniyomiId(providerId)
+               ? SearchSourceKind.aniyomi
                : SearchSourceKind.skystream);
 }
 

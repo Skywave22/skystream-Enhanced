@@ -342,7 +342,7 @@ class _PlayerStartupViewState extends State<PlayerStartupView> {
                 const SizedBox(height: 10),
                 Text(
                   status,
-                  maxLines: 2,
+                  maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -356,7 +356,9 @@ class _PlayerStartupViewState extends State<PlayerStartupView> {
                 const SizedBox(height: 4),
                 Text(
                   detail,
-                  maxLines: 1,
+                  // The failure text IS the diagnostics the viewer forwards to
+                  // us; one ellipsised line cut it mid-exception.
+                  maxLines: 6,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -369,7 +371,7 @@ class _PlayerStartupViewState extends State<PlayerStartupView> {
                 const SizedBox(height: 4),
                 Text(
                   reason,
-                  maxLines: 2,
+                  maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white38, fontSize: 13),

@@ -544,7 +544,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
           )
         else if (detailsState is AsyncError)
           Text(
-            "Error: ${detailsState.error}",
+            l10n.errorPrefix(detailsState.error.toString()),
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           )
         else if (!isMovie && details?.episodes != null)
@@ -620,6 +620,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
                             ) ??
                             '',
                         httpHeaders: artworkHeaders(item),
+                        memCacheWidth: ImageUtils.thumbDecodeWidth(context, 100),
                         width: 100,
                         height: 150,
                         fit: BoxFit.cover,

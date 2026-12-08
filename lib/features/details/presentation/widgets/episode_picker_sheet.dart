@@ -9,6 +9,7 @@ import '../../../sources/presentation/plugin_sources_sheet.dart';
 import '../../../sources/presentation/source_sheet_widgets.dart';
 import '../tmdb_details_controller.dart';
 import '../../../../shared/focus/app_focus.dart';
+import 'package:skystream/core/utils/image_utils.dart';
 
 /// Season / episode picker for "Search in Nuvio plugins" on a series.
 ///
@@ -279,6 +280,7 @@ class _EpisodeItemCardState extends State<_EpisodeItemCard> {
                           widget.imageUrl != null && widget.imageUrl!.isNotEmpty
                           ? CachedNetworkImage(
                               imageUrl: widget.imageUrl!,
+                              memCacheWidth: ImageUtils.thumbDecodeWidth(context, 120),
                               fit: BoxFit.cover,
                               placeholder: (_, _) =>
                                   ColoredBox(color: glass.imageFill),

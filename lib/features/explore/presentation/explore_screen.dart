@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/tmdb_config.dart';
+import '../../../core/utils/error_classification.dart';
 import '../../settings/presentation/widgets/settings_dialogs.dart';
 import '../../../shared/widgets/cards_wrapper.dart';
 import '../../../shared/widgets/no_scrollbar_behavior.dart';
@@ -444,12 +445,22 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen>
 
     if (isAllFailedOrEmpty) {
       final firstError = allSections.firstWhereOrNull((s) => s.hasError)?.error;
+      final details = firstError?.toString();
+      // A TMDB-key problem is a setup ask, not a dead site: name it as one
+      // and the key button below is the obvious next step.
+      final kind = details == null
+          ? ContentErrorKind.empty
+          : classifyContentError(details, noInternet: l10n.noInternetError);
       return _buildNeedsKeyOrErrorState(
         context,
         icon: Icons.cloud_off_rounded,
-        title: l10n.siteNotReachable,
-        subtitle: 'Could not load Explore content. Check your internet connection or verify your TMDB API key.',
-        errorDetails: firstError?.toString(),
+        title: switch (kind) {
+          ContentErrorKind.setup => l10n.extensionNeedsSetup,
+          ContentErrorKind.empty => l10n.noContentFromSite,
+          _ => l10n.siteNotReachable,
+        },
+        subtitle: l10n.exploreLoadFailed,
+        errorDetails: details,
         showApiKeyButton: true,
       );
     }

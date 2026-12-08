@@ -430,7 +430,31 @@ class SliverDetailsDesktopEpisodeGrid extends ConsumerWidget {
     var episodes = detailsState.seasonMap[detailsState.selectedSeason] ?? [];
 
     if (episodes.isEmpty) {
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
+      // Still loading or already reported as an error: nothing to add here.
+      // Loaded with nothing to list: say so — with the source's own reason
+      // when it gave one — instead of a greyed-out Play and no explanation.
+      if (detailsState.details.isLoading || detailsState.details.hasError) {
+        return const SliverToBoxAdapter(child: SizedBox.shrink());
+      }
+      final l10n = AppLocalizations.of(context)!;
+      final failure = parentItem.episodesError;
+      final hasFailure = failure != null && failure.isNotEmpty;
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: LayoutConstants.spacingMd,
+          ),
+          child: Text(
+            hasFailure ? l10n.errorPrefix(failure) : l10n.noEpisodesFound,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: hasFailure
+                  ? Theme.of(context).colorScheme.error
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
     }
 
     final hasDub = episodes.any((e) => e.dubStatus == DubStatus.dubbed);
@@ -555,7 +579,31 @@ class SliverDetailsEpisodeList extends ConsumerWidget {
     var episodes = detailsState.seasonMap[detailsState.selectedSeason] ?? [];
 
     if (episodes.isEmpty) {
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
+      // Still loading or already reported as an error: nothing to add here.
+      // Loaded with nothing to list: say so — with the source's own reason
+      // when it gave one — instead of a greyed-out Play and no explanation.
+      if (detailsState.details.isLoading || detailsState.details.hasError) {
+        return const SliverToBoxAdapter(child: SizedBox.shrink());
+      }
+      final l10n = AppLocalizations.of(context)!;
+      final failure = parentItem.episodesError;
+      final hasFailure = failure != null && failure.isNotEmpty;
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: LayoutConstants.spacingMd,
+          ),
+          child: Text(
+            hasFailure ? l10n.errorPrefix(failure) : l10n.noEpisodesFound,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: hasFailure
+                  ? Theme.of(context).colorScheme.error
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
     }
 
     final hasDub = episodes.any((e) => e.dubStatus == DubStatus.dubbed);
@@ -993,7 +1041,28 @@ class DetailsDesktopEpisodeColumn extends ConsumerWidget {
     final detailsState = ref.watch(detailsControllerProvider(itemUrl));
     var episodes = detailsState.seasonMap[detailsState.selectedSeason] ?? [];
 
-    if (episodes.isEmpty) return const SizedBox.shrink();
+    if (episodes.isEmpty) {
+      // Same message as the phone layout: loaded, nothing to list, and the
+      // source's own reason when it gave one.
+      if (detailsState.details.isLoading || detailsState.details.hasError) {
+        return const SizedBox.shrink();
+      }
+      final l10n = AppLocalizations.of(context)!;
+      final failure = parentItem.episodesError;
+      final hasFailure = failure != null && failure.isNotEmpty;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: LayoutConstants.spacingMd),
+        child: Text(
+          hasFailure ? l10n.errorPrefix(failure) : l10n.noEpisodesFound,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: hasFailure
+                ? Theme.of(context).colorScheme.error
+                : Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
 
     final hasDub = episodes.any((e) => e.dubStatus == DubStatus.dubbed);
     final hasSub = episodes.any((e) => e.dubStatus == DubStatus.subbed);

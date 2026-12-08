@@ -659,5 +659,19 @@
   "devQoeLog": "QoE लॉग",
   "devQoeLogSubtitle": "प्लेबैक के समय ऐप लॉग में लिखता है",
   "playerGoLive": "लाइव पर जाएँ",
-  "playerBehindLive": "लाइव से {time} पीछे"
+  "playerBehindLive": "लाइव से {time} पीछे",
+  "aniyomi": "Aniyomi",
+  "aniyomiAddRepoDescription": "जो एक्सटेंशन उपलब्ध हैं उन्हें ब्राउज़ करने और यहाँ इंस्टॉल करने के लिए रिपॉज़िटरी का पता जोड़ें।",
+  "aniyomiAddRepositoryMessage": "Aniyomi एक्सटेंशन रिपॉज़िटरी का index.min.json पता पेस्ट करें।",
+  "aniyomiAddRepositoryTitle": "Aniyomi रिपॉज़िटरी जोड़ें",
+  "aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
+  "aniyomiOff": "बंद: कोई Aniyomi एक्सटेंशन लोड नहीं होता, और उनके प्रोवाइडर हर जगह छिपे रहते हैं। कुछ भी अनइंस्टॉल नहीं होता।",
+  "extensionNeedsSetup": "एक्सटेंशन की सेटअप ज़रूरी है",
+  "extensionSetupHint": "कंटेंट लोड करने से पहले इस एक्सटेंशन को कॉन्फ़िगर करना होगा। प्रोवाइडर या एक्सटेंशन स्क्रीन से इसकी सेटिंग्स खोलें।",
+  "noContentFromSite": "दिखाने के लिए कुछ नहीं",
+  "noContentFromSiteHint": "साइट ने जवाब दिया, लेकिन इस बार कोई कंटेंट नहीं था। यह खाली, ब्लॉक या किसी दूसरे प्रोवाइडर की ज़रूरत वाला हो सकता है।",
+  "providerSearchHint": "प्रोवाइडर खोजें",
+  "exploreLoadFailed": "एक्सप्लोर कंटेंट लोड नहीं हो सका। अपना इंटरनेट कनेक्शन जाँचें या अपनी TMDB API कुंजी सत्यापित करें।",
+  "searchTagAniyomi": "Aniyomi"
 }

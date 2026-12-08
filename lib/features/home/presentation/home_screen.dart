@@ -24,12 +24,14 @@ import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/no_scrollbar_behavior.dart';
 import '../../extensions/providers/extensions_controller.dart';
 import '../../../core/extensions/models/extension_plugin.dart';
+import '../../../core/aniyomi/aniyomi_repository.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 
 import 'package:skystream/core/extensions/extension_manager.dart';
 import 'package:skystream/core/extensions/base_provider.dart';
 import 'package:skystream/core/router/app_router.dart';
+import 'package:skystream/core/utils/error_classification.dart';
 
 import 'delegates/home_search_delegate.dart';
 import '../../../shared/widgets/cards_wrapper.dart';
@@ -511,7 +513,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             FilledButton.icon(
               onPressed: () => _showProviderSelector(context, ref),
               icon: const Icon(Icons.extension_rounded),
-              label: const Text('Select Provider'),
+              label: Text(l10n.selectProvider),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
@@ -533,7 +535,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Widget _buildErrorState(BuildContext context, String error, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final bool isOffline = error == l10n.noInternetError;
+    // Classify first: a setup request or an empty answer is not the network's
+    // fault, and saying "Site Not Reachable, try a VPN" for either sends the
+    // person the wrong way.
+    final kind = classifyContentError(error, noInternet: l10n.noInternetError);
+    final colors = Theme.of(context).colorScheme;
+
+    final (icon, title, body) = switch (kind) {
+      ContentErrorKind.offline => (
+        Icons.wifi_off_rounded,
+        l10n.noInternetConnection,
+        l10n.checkConnectionOrDownloads,
+      ),
+      ContentErrorKind.setup => (
+        Icons.settings_suggest_rounded,
+        l10n.extensionNeedsSetup,
+        l10n.extensionSetupHint,
+      ),
+      ContentErrorKind.empty => (
+        Icons.block_rounded,
+        l10n.noContentFromSite,
+        l10n.noContentFromSiteHint,
+      ),
+      ContentErrorKind.network => (
+        Icons.cloud_off_rounded,
+        l10n.siteNotReachable,
+        l10n.tryVpnOrConnection,
+      ),
+    };
+    // The message itself is the instruction in a setup failure and the
+    // source's own words in an empty one — always worth showing. Offline
+    // needs no details: it says everything already.
+    final showDetails = kind != ContentErrorKind.offline;
+    // Downloads are the offline/network answer; a setup or empty site is not
+    // fixed by opening the library.
+    final showDownloads =
+        kind == ContentErrorKind.offline || kind == ContentErrorKind.network;
 
     return Center(
       child: Padding(
@@ -541,33 +578,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              isOffline ? Icons.wifi_off_rounded : Icons.cloud_off_rounded,
-              size: 80,
-              color: Theme.of(context).colorScheme.error,
-            ),
+            Icon(icon, size: 80, color: colors.error),
             const SizedBox(height: 24),
             Text(
-              isOffline ? l10n.noInternetConnection : l10n.siteNotReachable,
+              title,
               style: Theme.of(context).textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
-              isOffline
-                  ? l10n.checkConnectionOrDownloads
-                  : l10n.tryVpnOrConnection,
+              body,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                color: colors.onSurfaceVariant,
               ),
             ),
-            if (!isOffline) ...[
+            if (showDetails) ...[
               const SizedBox(height: 24),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  color: colors.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: SelectableText(
@@ -575,7 +606,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   style: TextStyle(
                     fontFamily: 'monospace',
                     fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -591,19 +622,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   icon: const Icon(Icons.refresh_rounded),
                   label: Text(l10n.retry),
                 ),
-                ElevatedButton.icon(
-                  onPressed: () => const LibraryRoute().push<void>(context),
-                  icon: const Icon(Icons.download_for_offline_rounded),
-                  label: Text(l10n.goToDownloads),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .secondaryContainer,
-                    foregroundColor: Theme.of(context)
-                        .colorScheme
-                        .onSecondaryContainer,
+                if (showDownloads)
+                  ElevatedButton.icon(
+                    onPressed: () => const LibraryRoute().push<void>(context),
+                    icon: const Icon(Icons.download_for_offline_rounded),
+                    label: Text(l10n.goToDownloads),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colors.secondaryContainer,
+                      foregroundColor: colors.onSecondaryContainer,
+                    ),
                   ),
-                ),
               ],
             ),
           ],
@@ -805,6 +833,9 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
   final ScrollController _chipsScrollController = ScrollController();
   bool _didInitialScroll = false;
 
+  /// What the search field narrows the list by; empty shows everything.
+  String _query = '';
+
   @override
   void dispose() {
     _scrollController.dispose();
@@ -841,6 +872,20 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: TextField(
+                onChanged: (value) => setState(() => _query = value),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: l10n.providerSearchHint,
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
             Consumer(
               builder: (context, ref, _) {
                 final currentFilter = ref.watch(homeFilterProvider);
@@ -900,16 +945,33 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                   );
                   final installedPlugins = extensionsState.installedPlugins;
 
-                  final filteredProviders = filter == null
-                      ? providers
-                      : providers
-                            .where((p) => p.supportedTypes.contains(filter))
-                            .toList();
+                  final query = _query.trim().toLowerCase();
+                  final filteredProviders = [
+                    for (final p in providers)
+                      if ((filter == null ||
+                              p.supportedTypes.contains(filter)) &&
+                          (query.isEmpty ||
+                              p.name.toLowerCase().contains(query) ||
+                              p.packageName
+                                  .toLowerCase()
+                                  .contains(query)))
+                        p,
+                  ];
+                  // With a search running the "None" row is noise: the list
+                  // is already narrowed to matches.
+                  final showNone = filter == null && query.isEmpty;
+                  // Several sources can share one display name (a language
+                  // each, from a single Aniyomi jar); those rows show their
+                  // language so they can be told apart.
+                  final nameCounts = <String, int>{};
+                  for (final p in filteredProviders) {
+                    nameCounts[p.name] = (nameCounts[p.name] ?? 0) + 1;
+                  }
 
                   // Auto-scroll to selected provider on initial show
                   int targetIndex = -1;
                   if (activeProvider == null) {
-                    if (filter == null) {
+                    if (showNone) {
                       targetIndex = 0;
                     }
                   } else {
@@ -917,7 +979,7 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                       (p) => p.packageName == activeProvider.packageName,
                     );
                     if (idx != -1) {
-                      targetIndex = filter == null ? idx + 1 : idx;
+                      targetIndex = showNone ? idx + 1 : idx;
                     } else {
                       targetIndex = 0;
                     }
@@ -961,9 +1023,9 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                         shrinkWrap: true,
                         padding: EdgeInsets.zero,
                         itemCount:
-                            (filter == null ? 1 : 0) + filteredProviders.length,
+                            (showNone ? 1 : 0) + filteredProviders.length,
                         itemBuilder: (context, index) {
-                          if (filter == null && index == 0) {
+                          if (showNone && index == 0) {
                             return SizedBox(
                               height: 56.0,
                               child: Center(
@@ -984,18 +1046,36 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                           }
 
                           final p =
-                              filteredProviders[filter == null
+                              filteredProviders[showNone
                                   ? index - 1
                                   : index];
                           final isDebug = p.isDebug;
                           final cloudStream = p is CloudStreamProvider ? p : null;
                           // A CloudStream extension can register several providers (one
                           // plugin, "Netflix" and "Prime Video"): then name the extension too.
+                          // Aniyomi jars register one provider per source the same
+                          // way, so their rows carry the extension's name as well.
+                          final isAniyomi = AniyomiProvider.isAniyomiId(
+                            p.packageName,
+                          );
                           final isSubprovider = p.packageName.contains('::') ||
+                              isAniyomi ||
                               (cloudStream != null && cloudStream.plugin.providers.length > 1);
                           String pluginTag = '';
                           if (cloudStream != null) {
                             pluginTag = cloudStream.pluginName;
+                          } else if (isAniyomi) {
+                            final internalName = p.packageName.substring(
+                              AniyomiProvider.idPrefix.length,
+                              p.packageName.indexOf(
+                                '/',
+                                AniyomiProvider.idPrefix.length,
+                              ),
+                            );
+                            final anPlugin = ref
+                                .read(aniyomiRepositoryProvider)
+                                .installed[internalName];
+                            pluginTag = anPlugin?.info.name ?? internalName;
                           } else if (isSubprovider) {
                             final parentPackageName = p.packageName.substring(
                               0,
@@ -1019,7 +1099,10 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                                   children: [
                                     Flexible(
                                       child: Text(
-                                        p.name,
+                                        (nameCounts[p.name] ?? 0) > 1 &&
+                                                p.languages.isNotEmpty
+                                            ? '${p.name} (${p.languages.join(', ')})'
+                                            : p.name,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),

@@ -16,6 +16,7 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/utils/file_size_formatter.dart';
 import '../../../../shared/widgets/loading_indicator.dart';
+import 'package:skystream/core/utils/image_utils.dart';
 
 class DownloadsTab extends ConsumerStatefulWidget {
   const DownloadsTab({super.key});
@@ -219,6 +220,7 @@ class _GroupedDownloadTile extends ConsumerWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(LayoutConstants.radiusMd),
               child: CachedNetworkImage(
+                memCacheWidth: ImageUtils.thumbDecodeWidth(context, 80),
                 imageUrl:
                     AppImageFallbacks.poster(
                       firstItem.item.posterUrl,
@@ -402,6 +404,7 @@ class _DownloadItemTile extends ConsumerWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(LayoutConstants.radiusMd),
           child: CachedNetworkImage(
+            memCacheWidth: ImageUtils.thumbDecodeWidth(context, 80),
             imageUrl:
                 AppImageFallbacks.poster(
                   item.item.posterUrl,

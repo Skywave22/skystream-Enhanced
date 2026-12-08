@@ -23,6 +23,7 @@ import 'package:skystream/l10n/generated/app_localizations.dart';
 import 'package:skystream/core/services/notification_service.dart';
 
 import '../../../../shared/focus/app_focus.dart';
+import 'package:skystream/core/utils/image_utils.dart';
 
 /// A Stremio title's page, through the add-on it came from and the type it
 /// published: a bridge such as CNCVerse describes a show it published as
@@ -358,6 +359,8 @@ class _ContinueWatchingCardState extends ConsumerState<ContinueWatchingCard> {
                     child: bannerUrl != null
                         ? CachedNetworkImage(
                             imageUrl: bannerUrl,
+                            memCacheWidth:
+                                ImageUtils.thumbDecodeWidth(context, widget.width),
                             fit: BoxFit.cover,
                             placeholder: (_, _) => const SizedBox.shrink(),
                             errorWidget: (_, _, _) => const SizedBox.shrink(),

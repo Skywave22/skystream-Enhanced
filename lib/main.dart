@@ -15,6 +15,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:challenge_browser/challenge_browser.dart' show PageDialog;
 
 import 'core/theme/theme_provider.dart';
+import 'core/aniyomi/aniyomi_repository.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/storage/storage_service.dart';
@@ -250,6 +251,10 @@ class _MyAppState extends ConsumerState<MyApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(downloadServiceProvider).init();
       unawaited(_loadInstalledExtensions());
+      // Aniyomi's repositories and installed `.jar`s are read from disk and
+      // published to the provider list, so their providers are on Home, in
+      // search and in the provider list from this launch; no engine starts here.
+      ref.read(aniyomiRepositoryProvider);
       // CloudStream providers are listed from what was installed; no engine starts here.
       // Repositories its plugins add (MegaRepo's) are announced like a collection's.
       _cloudStreamNews = ref.read(cloudStreamRepositoryProvider.notifier).watchNews().listen((report) {

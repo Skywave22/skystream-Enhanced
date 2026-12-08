@@ -1877,5 +1877,31 @@
   "@devQoeLog": {"description": "Developer options: the switch that writes playback-quality (QoE) events to the app log. \"QoE\" stays as it is."},
   "@devQoeLogSubtitle": {"description": "Developer options: the line under the QoE log switch."},
   "@playerGoLive": {"description": "Player, live stream: the button that jumps back to the live edge."},
-  "@playerBehindLive": {"description": "Player, live stream: spoken label for how far behind the live edge playback is, such as \"0:42 behind live\".", "placeholders": {"time": {"type": "String", "example": "0:42"}}}
+  "@playerBehindLive": {"description": "Player, live stream: spoken label for how far behind the live edge playback is, such as \"0:42 behind live\".", "placeholders": {"time": {"type": "String", "example": "0:42"}}},
+  "aniyomi": "Aniyomi",
+  "aniyomiAddRepoDescription": "Add a repository address to browse the extensions it offers and install them here.",
+  "aniyomiAddRepositoryMessage": "Paste the index.min.json address of an Aniyomi extension repository.",
+  "aniyomiAddRepositoryTitle": "Add Aniyomi Repository",
+  "aniyomiExtensions": "Aniyomi Extensions",
+  "aniyomiExtensionsSubtitle": "Install and manage Aniyomi (.jar) extensions",
+  "aniyomiOff": "Off: no Aniyomi extension is loaded, and their providers are hidden everywhere. Nothing is uninstalled.",
+  "extensionNeedsSetup": "Extension Needs Setup",
+  "extensionSetupHint": "This extension needs configuration before it can load content. Open its settings from the provider or the Extensions screen.",
+  "noContentFromSite": "Nothing to Show",
+  "noContentFromSiteHint": "The site answered, but there was no content this time. It may be empty, blocked, or need a different provider.",
+  "providerSearchHint": "Search providers",
+  "exploreLoadFailed": "Could not load Explore content. Check your internet connection or verify your TMDB API key.",
+  "searchTagAniyomi": "Aniyomi",
+  "@aniyomiExtensions": {
+    "description": "Settings tile title that opens the Aniyomi extension management page."
+  },
+  "@aniyomiExtensionsSubtitle": {
+    "description": "Subtitle of the Settings tile that opens the Aniyomi screen. \".jar\" is a file extension; keep it."
+  },
+  "@providerSearchHint": {
+    "description": "Home, the provider list: the field that looks for a provider by name."
+  },
+  "@searchTagAniyomi": {
+    "description": "Search: tag on a section of Aniyomi extension results; the extension system's name, never translated."
+  }
 }

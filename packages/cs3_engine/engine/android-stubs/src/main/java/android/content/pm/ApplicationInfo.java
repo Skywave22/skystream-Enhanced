@@ -6,6 +6,9 @@ public class ApplicationInfo {
     public CharSequence nonLocalizedLabel;
     public String dataDir;
     public String sourceDir;
+    public String publicSourceDir;
+    /** The manifest's &lt;meta-data&gt;, filled by PackageManager.getPackageArchiveInfo. */
+    public android.os.Bundle metaData;
     public String nativeLibraryDir;
     public int flags;
     public int targetSdkVersion = 35;

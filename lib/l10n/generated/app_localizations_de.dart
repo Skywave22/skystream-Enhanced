@@ -2442,4 +2442,53 @@ class AppLocalizationsDe extends AppLocalizations {
   String playerBehindLive(String time) {
     return '$time hinter Live';
   }
+
+  @override
+  String get aniyomi => 'Aniyomi';
+
+  @override
+  String get aniyomiAddRepoDescription =>
+      'Add a repository address to browse the extensions it offers and install them here.';
+
+  @override
+  String get aniyomiAddRepositoryMessage =>
+      'Paste the index.min.json address of an Aniyomi extension repository.';
+
+  @override
+  String get aniyomiAddRepositoryTitle => 'Add Aniyomi Repository';
+
+  @override
+  String get aniyomiExtensions => 'Aniyomi Extensions';
+
+  @override
+  String get aniyomiExtensionsSubtitle =>
+      'Install and manage Aniyomi (.jar) extensions';
+
+  @override
+  String get aniyomiOff =>
+      'Off: no Aniyomi extension is loaded, and their providers are hidden everywhere. Nothing is uninstalled.';
+
+  @override
+  String get extensionNeedsSetup => 'Extension Needs Setup';
+
+  @override
+  String get extensionSetupHint =>
+      'This extension needs configuration before it can load content. Open its settings from the provider or the Extensions screen.';
+
+  @override
+  String get noContentFromSite => 'Nothing to Show';
+
+  @override
+  String get noContentFromSiteHint =>
+      'The site answered, but there was no content this time. It may be empty, blocked, or need a different provider.';
+
+  @override
+  String get providerSearchHint => 'Search providers';
+
+  @override
+  String get exploreLoadFailed =>
+      'Could not load Explore content. Check your internet connection or verify your TMDB API key.';
+
+  @override
+  String get searchTagAniyomi => 'Aniyomi';
 }

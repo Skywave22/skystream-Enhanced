@@ -1,0 +1,585 @@
+/// Aniyomi's repository against a fake network and a fake engine: what an
+/// index reads as, what installing saves, what comes back on the next launch,
+/// what the toggle and removal do, and what the engine's events change.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:skystream/core/aniyomi/aniyomi_engine_host.dart';
+import 'package:skystream/core/aniyomi/aniyomi_models.dart';
+import 'package:skystream/core/aniyomi/aniyomi_repository.dart';
+import 'package:skystream/core/domain/entity/multimedia_item.dart';
+import 'package:skystream/core/extensions/base_provider.dart';
+import 'package:skystream/core/extensions/extension_manager.dart';
+import 'package:skystream/core/network/dio_client_provider.dart';
+
+const _repoUrl = 'https://repo.test/index.min.json';
+const _internalName = 'aniyomi.test.ext';
+
+/// Serves one Aniyomi index and the `.apk` it lists; [failIndex] makes the
+/// index fail, and every `raw.githubusercontent.com` address fails, so the
+/// jsDelivr mirror has something to fall back from.
+class _FakeIndex implements HttpClientAdapter {
+  final List<String> requested = [];
+  bool failIndex = false;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final url = options.uri.toString();
+    requested.add(url);
+    if (options.uri.host == 'raw.githubusercontent.com') {
+      return ResponseBody.fromString('down', 500);
+    }
+    if (url.endsWith('/index.min.json')) {
+      if (failIndex) return ResponseBody.fromString('down', 500);
+      return ResponseBody.fromString(
+        jsonEncode([
+          {
+            'pkg': _internalName,
+            'name': 'Aniyomi: Test Ext',
+            'apk': 'test-1.0.0.apk',
+            'lang': 'en',
+            'code': 7,
+            'sources': [
+              {'name': 'TestSource', 'lang': 'en', 'id': 1},
+            ],
+          },
+        ]),
+        200,
+      );
+    }
+    if (url.endsWith('.apk')) {
+      return ResponseBody.fromString('PK fake jar bytes', 200);
+    }
+    return ResponseBody.fromString('not found', 404);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// An engine host whose events the test sends and whose calls are recorded;
+/// nothing ever starts by itself.
+class _FakeHost implements AniyomiEngineHost {
+  final _events = StreamController<Map<String, dynamic>>.broadcast();
+  final loaded = <String>[];
+  final unloaded = <String>[];
+  final actions = <({
+    int session,
+    int node,
+    String action,
+    Object? value,
+    String? sourceName,
+    String? sourceLang,
+  })>[];
+
+  /// What [listProviders] answers.
+  List<Map<String, Object?>> providers = const [];
+
+  /// What [uiAction] answers.
+  Map<String, dynamic> answer = const {};
+
+  /// Where [download] saves, so an engine-side install has a file to find.
+  String? saveTo;
+
+  /// When set, [loadJar] fails with it — the engine is not on this device.
+  Object? loadFailure;
+
+  @override
+  Stream<Map<String, dynamic>> get events => _events.stream;
+
+  void send(Map<String, dynamic> event) => _events.add(event);
+
+  @override
+  Future<int> loadJar(String jarUrl) async {
+    loaded.add(jarUrl);
+    final failure = loadFailure;
+    if (failure != null) throw failure;
+    return 42;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listProviders(String jarUrl) async => providers;
+
+  @override
+  Future<Map<String, dynamic>> uiAction(
+    int session,
+    int node,
+    String action, [
+    Object? value,
+    String? sourceName,
+    String? sourceLang,
+  ]) async {
+    actions.add((
+      session: session,
+      node: node,
+      action: action,
+      value: value,
+      sourceName: sourceName,
+      sourceLang: sourceLang,
+    ));
+    return answer;
+  }
+
+  @override
+  Future<void> download(String jarUrl, Map<String, dynamic> item) async {
+    final to = saveTo;
+    if (to != null) {
+      await File('$to/${item['internalName']}.jar').writeAsBytes([1, 2, 3]);
+    }
+  }
+
+  @override
+  Future<void> unloadJar(String jarUrl) async => unloaded.add(jarUrl);
+
+  @override
+  Future<void> openSource(int sourceId, int node) async {}
+
+  @override
+  Future<void> navigate(int page, Map<String, dynamic> details) async {}
+
+  @override
+  Future<void> closeUi(int session, {bool force = false}) async {}
+
+  @override
+  Future<void> typeText(int session, int node, String text) async {}
+
+  @override
+  Future<void> dispose() async {}
+}
+
+/// No JS plugins, but the real handling of other extension systems' providers.
+class _NoopExtensionManager extends ExtensionManager {
+  @override
+  List<SkyStreamProvider> build() => const <SkyStreamProvider>[];
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory support;
+  late _FakeIndex network;
+  late _FakeHost host;
+
+  setUp(() {
+    support = Directory.systemTemp.createTempSync('aniyomi_repository_test');
+    // A launch with no repositories file seeds the default index, and this
+    // suite adds its own; write the file the way a launch that has run once
+    // before leaves it, so load() reads it instead of seeding.
+    Directory('${support.path}/extensions/aniyomi').createSync(recursive: true);
+    File('${support.path}/extensions/aniyomi/repositories.json')
+        .writeAsStringSync('[]');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => support.path,
+    );
+    network = _FakeIndex();
+    host = _FakeHost();
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      null,
+    );
+    if (support.existsSync()) support.deleteSync(recursive: true);
+  });
+
+  ProviderContainer boot() {
+    final container = ProviderContainer(
+      overrides: [
+        dioClientProvider.overrideWithValue(Dio()..httpClientAdapter = network),
+        extensionManagerProvider.overrideWith(_NoopExtensionManager.new),
+        aniyomiEngineHostProvider.overrideWithValue(host),
+      ],
+    );
+    addTearDown(container.dispose);
+    return container;
+  }
+
+  /// The repository of a fresh launch, with everything it had saved read back.
+  Future<({ProviderContainer container, AniyomiRepository repo})> launch() async {
+    final container = boot();
+    final repo = container.read(aniyomiRepositoryProvider);
+    await repo.loaded;
+    return (container: container, repo: repo);
+  }
+
+  Future<AnPluginInfo> addPlugin(AniyomiRepository repo) async {
+    await repo.addRepository(_repoUrl);
+    return repo.repositories.single.plugins.single;
+  }
+
+  test('adding a repository reads its index and lists its plugins', () async {
+    final (:container, :repo) = await launch();
+    final plugin = await addPlugin(repo);
+
+    final repository = repo.repositories.single;
+    expect(repository.error, isNull);
+    expect(repository.name, 'repo.test');
+    expect(plugin.internalName, _internalName);
+    expect(plugin.name, 'Test Ext', reason: "Aniyomi's own prefix is stripped");
+    expect(plugin.version, 7);
+    expect(plugin.languages, ['en']);
+    expect(plugin.url, 'https://repo.test/apk/test-1.0.0.apk');
+    expect(plugin.iconUrl, 'https://repo.test/icon/$_internalName.png');
+    expect(plugin.description, 'TestSource');
+
+    // The external source that was expected at launch has now reported.
+    expect(container.read(extensionManagerProvider.notifier).hasPendingExternalSources(), isFalse);
+  });
+
+  test('a repository that cannot be read says so and is kept', () async {
+    network.failIndex = true;
+    final (:repo, :container) = await launch();
+    await expectLater(repo.addRepository(_repoUrl), throwsA(isA<Exception>()));
+
+    expect(repo.repositories.single.error, isNotNull);
+    expect(repo.repositories.single.plugins, isEmpty);
+    // Answered even on the failure path: nothing waits on it forever.
+    expect(container.read(extensionManagerProvider.notifier).hasPendingExternalSources(), isFalse);
+  });
+
+  test('a raw.githubusercontent index falls back to its jsDelivr mirror', () async {
+    final launched = await launch();
+    final repo = launched.repo;
+    await repo.addRepository('https://raw.githubusercontent.com/owner/repo/master/index.min.json');
+
+    expect(
+      network.requested,
+      contains('https://cdn.jsdelivr.net/gh/owner/repo@master/index.min.json'),
+    );
+    expect(repo.repositories.single.plugins, hasLength(1));
+  });
+
+  test("installing saves the jar under Aniyomi's folder and publishes it", () async {
+    final (:container, :repo) = await launch();
+    final plugin = await addPlugin(repo);
+
+    await repo.installPluginFromUrl(plugin);
+
+    final installed = repo.installed[plugin.internalName]!;
+    expect(installed.filePath, startsWith('${support.path}/extensions/aniyomi/'));
+    expect(installed.filePath, endsWith('.jar'));
+    final file = File(installed.filePath);
+    expect(file.existsSync(), isTrue);
+    expect(file.readAsBytesSync(), isNotEmpty);
+    // The engine has not said what it registers yet: one placeholder, so it
+    // lists as installed and can be run.
+    expect(installed.providers.single.name, 'Test Ext');
+    // It must list under every Home filter and offer a home page, so picking
+    // it attempts a load and Home reports the engine instead of an empty
+    // screen.
+    expect(installed.providers.single.hasMainPage, isTrue);
+
+    final published = container.read(extensionManagerProvider);
+    expect(published.single.packageName, 'aniyomi:$_internalName/Test Ext');
+    expect(
+      published.single.supportedTypes,
+      {
+        ProviderType.anime,
+        ProviderType.movie,
+        ProviderType.series,
+        ProviderType.livestream,
+      },
+    );
+  });
+
+  test('a placeholder an older build saved lists like a fresh install', () async {
+    final first = await launch();
+    final plugin = await addPlugin(first.repo);
+    await first.repo.installPluginFromUrl(plugin);
+
+    // What older builds wrote to disk: no types and no home — which hid the
+    // install behind a Home filter and left an empty screen when it was picked.
+    final file = File('${(await AniyomiPaths.root()).path}/installed.json');
+    final saved =
+        (jsonDecode(file.readAsStringSync()) as List).cast<Map<String, dynamic>>();
+    for (final entry in saved) {
+      for (final provider
+          in (entry['providers'] as List).cast<Map<String, dynamic>>()) {
+        provider
+          ..['types'] = <String>[]
+          ..['sections'] = <String>[]
+          ..['hasMainPage'] = false;
+      }
+    }
+    file.writeAsStringSync(jsonEncode(saved));
+
+    final (:container, :repo) = await launch();
+    final upgraded = repo.installed[_internalName]!.providers.single;
+    expect(upgraded.hasMainPage, isTrue);
+    expect(upgraded.types, isNotEmpty);
+    expect(
+      container.read(extensionManagerProvider).single.supportedTypes,
+      contains(ProviderType.anime),
+    );
+  });
+
+  test('a jar the engine cannot load says so where Home shows it', () async {
+    final (:container, :repo) = await launch();
+    final plugin = await addPlugin(repo);
+    await repo.installPluginFromUrl(plugin);
+    host.loadFailure = Exception('no implementation found');
+
+    final provider =
+        container.read(extensionManagerProvider).single as AniyomiProvider;
+    await expectLater(
+      provider.getHome(),
+      throwsA(
+        predicate(
+          (e) => e.toString().contains('Aniyomi engine unavailable'),
+        ),
+      ),
+    );
+  });
+
+  test('what is installed and what was added are back on the next launch', () async {
+    final first = await launch();
+    final plugin = await addPlugin(first.repo);
+    await first.repo.installPluginFromUrl(plugin);
+
+    final (:container, :repo) = await launch();
+    expect(repo.repositories.single.plugins, hasLength(1));
+    final installed = repo.installed[_internalName]!;
+    expect(File(installed.filePath).existsSync(), isTrue);
+    expect(container.read(extensionManagerProvider).single.packageName, 'aniyomi:$_internalName/Test Ext');
+  });
+
+  test('removing takes the file, the provider, and the next launch with them', () async {
+    final first = await launch();
+    final plugin = await addPlugin(first.repo);
+    await first.repo.installPluginFromUrl(plugin);
+    final file = first.repo.installed[plugin.internalName]!.filePath;
+
+    await first.repo.removePlugin(plugin.internalName);
+
+    expect(first.repo.installed, isEmpty);
+    expect(File(file).existsSync(), isFalse);
+    expect(host.unloaded, [plugin.url]);
+    expect(first.container.read(extensionManagerProvider), isEmpty);
+
+    final (:container, :repo) = await launch();
+    expect(repo.installed, isEmpty);
+    expect(container.read(extensionManagerProvider), isEmpty);
+  });
+
+  test('the toggle unpublishes, and comes back off on the next launch', () async {
+    final first = await launch();
+    final plugin = await addPlugin(first.repo);
+    await first.repo.installPluginFromUrl(plugin);
+
+    first.repo.setEnabled(false);
+    expect(first.container.read(extensionManagerProvider), isEmpty);
+    await pumpEventQueue();
+
+    final (:container, :repo) = await launch();
+    expect(repo.enabled, isFalse);
+    expect(container.read(extensionManagerProvider), isEmpty);
+
+    repo.setEnabled(true);
+    expect(container.read(extensionManagerProvider), hasLength(1));
+    // The toggle's save is fire-and-forget; let it land before the temp
+    // directory this test runs in is torn down.
+    await pumpEventQueue();
+  });
+
+  test("what the engine's jarLoaded and providersListed events say is what is installed",
+      () async {
+    final first = await launch();
+    final plugin = await addPlugin(first.repo);
+    await first.repo.installPluginFromUrl(plugin);
+
+    host.send({'event': 'jarLoaded', 'channelId': 42, 'jarUrl': plugin.url});
+    host.send({
+      'event': 'providersListed',
+      'channelId': 42,
+      'providers': [
+        {
+          'name': 'RealSource',
+          'mainUrl': 'https://real.test',
+          'lang': 'en',
+          'types': ['ANIME'],
+          'hasMainPage': true,
+          'sections': ['Latest'],
+        },
+      ],
+    });
+    await pumpEventQueue();
+
+    // Adoption writes the jar's record to disk before it publishes, so wait
+    // for the publish instead of guessing how many queue turns the write needs
+    // while other test files compete for the disk.
+    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    bool adopted() {
+      final list = first.container.read(extensionManagerProvider);
+      return list.length == 1 && list.single.name == 'RealSource';
+    }
+
+    while (!adopted() && DateTime.now().isBefore(deadline)) {
+      await pumpEventQueue(times: 2);
+    }
+
+    final installed = first.repo.installed[_internalName]!;
+    expect(installed.providers.single.name, 'RealSource');
+    final published = first.container.read(extensionManagerProvider);
+    expect(published.single.name, 'RealSource');
+
+    // And it is saved as such, for the next launch.
+    final (:container, :repo) = await launch();
+    expect(repo.installed[_internalName]!.providers.single.name, 'RealSource');
+    expect(container.read(extensionManagerProvider).single.name, 'RealSource');
+  });
+
+  test('a selection follows the placeholder onto the real sources', () async {
+    final first = await launch();
+    final plugin = await addPlugin(first.repo);
+    await first.repo.installPluginFromUrl(plugin);
+
+    // The install published the placeholder the engine had not answered for
+    // yet; that is what Home lands on.
+    final placeholder = first.container.read(extensionManagerProvider).single;
+    expect(placeholder.name, 'Test Ext');
+    await first.container.read(activeProviderProvider.notifier).set(placeholder);
+    await pumpEventQueue();
+
+    host.send({'event': 'jarLoaded', 'channelId': 42, 'jarUrl': plugin.url});
+    host.send({
+      'event': 'providersListed',
+      'channelId': 42,
+      'providers': [
+        {
+          'name': 'RealSource',
+          'mainUrl': 'https://real.test',
+          'lang': 'en',
+          'types': ['ANIME'],
+          'hasMainPage': true,
+          'sections': <String>[],
+        },
+      ],
+    });
+
+    SkyStreamProvider? active() => first.container.read(activeProviderProvider);
+    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    while (active()?.name != 'RealSource' && DateTime.now().isBefore(deadline)) {
+      await pumpEventQueue(times: 2);
+    }
+
+    final selected = first.container.read(activeProviderProvider);
+    expect(selected, isNotNull, reason: 'the selection survives the rename');
+    expect(selected!.name, 'RealSource');
+    expect(selected.mainUrl, 'https://real.test');
+  });
+
+  test("a plugin's settings read and write through the engine", () async {
+    final first = await launch();
+    final plugin = await addPlugin(first.repo);
+    await first.repo.installPluginFromUrl(plugin);
+    final installed = first.repo.installed[_internalName]!;
+
+    host.answer = {
+      'preferences': [
+        {
+          'key': 'drivePath',
+          'title': 'Drive path',
+          'type': 'editText',
+          'value': '/old',
+          'summary': '',
+          'enabled': true,
+        },
+      ],
+    };
+    final prefs = await first.repo.fetchPreferences(installed);
+    expect(prefs.single['key'], 'drivePath');
+    expect(host.actions.last.action, 'preferences');
+
+    host.answer = {
+      'ok': true,
+      'preferences': [
+        {
+          'key': 'drivePath',
+          'title': 'Drive path',
+          'type': 'editText',
+          'value': '/new',
+          'summary': '',
+          'enabled': true,
+        },
+      ],
+    };
+    final after = await first.repo.setPluginPreference(installed, 'drivePath', '/new');
+    expect(after.single['value'], '/new');
+    final write = host.actions.last;
+    expect(write.action, 'setPreference');
+    expect((write.value as Map)['key'], 'drivePath');
+    expect((write.value as Map)['value'], '/new');
+  });
+
+  test('a provider call loads the jar once and addresses it by its channel', () async {
+    final (:container, :repo) = await launch();
+    final plugin = await addPlugin(repo);
+    await repo.installPluginFromUrl(plugin);
+    host.answer = {
+      'items': [
+        {'url': 'https://real.test/x', 'name': 'X', 'type': 'Anime'},
+      ],
+    };
+
+    final provider = container.read(extensionManagerProvider).single as AniyomiProvider;
+    final results = await provider.search('first');
+    expect(results.single.title, 'X');
+    expect(results.single.contentType, MultimediaContentType.anime);
+    expect(host.loaded, [plugin.url], reason: 'loaded exactly once, from its URL');
+    expect(host.actions.single.session, 42, reason: "the jar's channel, not a hash code");
+    expect(host.actions.single.action, 'search');
+    expect(host.actions.single.value, 'first');
+
+    await provider.search('second');
+    expect(host.loaded, hasLength(1), reason: 'the second call reuses the channel');
+    expect(host.actions, hasLength(2));
+  });
+
+  test('an engine-side install saves where the folder put it and takes what it lists', () async {
+    final (:container, :repo) = await launch();
+    final plugin = await addPlugin(repo);
+    host.saveTo = '${support.path}/extensions/aniyomi';
+    host.providers = const [
+      {
+        'name': 'EngineSource',
+        'mainUrl': 'https://engine.test',
+        'lang': 'en',
+        'types': ['ANIME'],
+        'hasMainPage': false,
+        'sections': <String>[],
+      },
+    ];
+    final folder = AniyomiDiskFolder(await AniyomiPaths.root());
+
+    await repo.installPlugin(plugin, folder);
+
+    final installed = repo.installed[plugin.internalName]!;
+    expect(File(installed.filePath).readAsBytesSync(), isNotEmpty);
+    expect(installed.providers.single.name, 'EngineSource');
+    expect(container.read(extensionManagerProvider).single.name, 'EngineSource');
+  });
+
+  test('an install whose file never arrives fails instead of pretending', () async {
+    final launched = await launch();
+    final repo = launched.repo;
+    final plugin = await addPlugin(repo);
+    // saveTo stays null: the engine downloads nothing.
+
+    await expectLater(repo.installPlugin(plugin, AniyomiDiskFolder(await AniyomiPaths.root())),
+        throwsA(isA<StateError>()));
+    expect(repo.installed, isEmpty);
+  });
+}

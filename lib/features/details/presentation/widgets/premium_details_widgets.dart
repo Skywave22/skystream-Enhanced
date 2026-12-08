@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:skystream/core/cloudstream/cloudstream_provider.dart';
+import 'package:skystream/core/aniyomi/aniyomi_repository.dart';
 import 'package:skystream/core/domain/entity/multimedia_item.dart';
+import 'package:skystream/core/utils/image_utils.dart';
 import 'package:skystream/core/utils/image_fallbacks.dart';
 import 'package:skystream/shared/widgets/cards_wrapper.dart';
 import 'package:skystream/shared/widgets/shimmer_placeholder.dart';
@@ -14,6 +16,7 @@ import 'package:skystream/l10n/generated/app_localizations.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import 'details_layout_widgets.dart';
+import '../../../../shared/widgets/artwork_headers.dart';
 
 class MetadataBar extends ConsumerWidget {
   final MultimediaItem item;
@@ -654,6 +657,8 @@ class RecommendationsCarousel extends StatelessWidget {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(8),
                           child: CachedNetworkImage(
+                            memCacheWidth:
+                                ImageUtils.thumbDecodeWidth(context, cardWidth),
                             imageUrl:
                                 AppImageFallbacks.poster(
                                   item.posterUrl,
@@ -695,8 +700,30 @@ class RecommendationsCarousel extends StatelessWidget {
 /// poster headers (a Referer, say). Other sources' `headers` aren't defined
 /// for images (a plugin can keep API headers there), so their art goes
 /// without, as everywhere else in the app.
-Map<String, String>? artworkHeaders(MultimediaItem item) =>
-    CloudStreamProvider.isCloudStreamId(item.provider) ? item.headers : null;
+/// The headers an episode's preview is fetched with: a CloudStream
+/// extension's parent headers (posters carry what the plugin defines),
+/// an Aniyomi preview the image's own origin (uploads 403 without a
+/// Referer, and the preview may sit on another host from the poster),
+/// and a custom plugin's headers stay off episode art entirely.
+Map<String, String>? episodeArtworkHeaders(MultimediaItem parent, String? previewUrl) {
+  if (CloudStreamProvider.isCloudStreamId(parent.provider)) {
+    return artworkHeaders(parent);
+  }
+  if (AniyomiProvider.isAniyomiId(parent.provider)) {
+    return artworkHeadersFor(previewUrl) ?? artworkHeaders(parent);
+  }
+  return null;
+}
+
+Map<String, String>? artworkHeaders(MultimediaItem item) {
+  if (CloudStreamProvider.isCloudStreamId(item.provider)) return item.headers;
+  // Aniyomi art is hotlink-protected at some sources (AnimeXin answers 403
+  // without a Referer): send the image's own origin, the same headers the
+  // home grids use.
+  return artworkHeadersFor(
+    item.posterUrl.isNotEmpty ? item.posterUrl : item.bannerUrl,
+  );
+}
 
 /// Whether [item]'s next episode is still to come. One that has passed is not
 /// shown: CloudStream hides it, where the countdown used to say "Airing now"

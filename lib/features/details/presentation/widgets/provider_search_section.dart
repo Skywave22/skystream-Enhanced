@@ -21,6 +21,7 @@ import 'package:skystream/l10n/generated/app_localizations.dart';
 
 import '../../../search/presentation/widgets/check_section.dart';
 import 'source_section_card.dart';
+import 'package:skystream/core/utils/image_utils.dart';
 
 part 'provider_search_section.g.dart';
 
@@ -300,6 +301,8 @@ class _ProviderSearchSectionState extends ConsumerState<ProviderSearchSection> {
                                     width: 90,
                                     height: double.infinity,
                                     child: CachedNetworkImage(
+                                      memCacheWidth:
+                                          ImageUtils.thumbDecodeWidth(context, 90),
                                       imageUrl:
                                           AppImageFallbacks.poster(
                                             item.posterUrl,

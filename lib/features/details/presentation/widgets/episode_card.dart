@@ -12,6 +12,7 @@ import 'package:skystream/core/storage/history_repository.dart';
 import 'package:skystream/core/storage/episode_watch_repository.dart';
 import 'package:skystream/core/services/download_service.dart';
 import 'package:skystream/core/utils/layout_constants.dart';
+import 'package:skystream/core/utils/image_utils.dart';
 
 import '../../../../shared/widgets/thumbnail_error_placeholder.dart';
 import '../../../library/presentation/history_provider.dart';
@@ -597,8 +598,10 @@ class EpisodeCard extends HookConsumerWidget {
               aspectRatio: 16 / 9,
               child: CachedNetworkImage(
                 imageUrl: episode.posterUrl ?? '',
-                // A CloudStream extension's artwork can need its headers.
-                httpHeaders: artworkHeaders(parentItem),
+                memCacheWidth: ImageUtils.thumbDecodeWidth(context, 140),
+                // A CloudStream extension's artwork can need its headers;
+                // an Aniyomi preview needs the Referer of its own host.
+                httpHeaders: episodeArtworkHeaders(parentItem, episode.posterUrl),
                 fit: BoxFit.cover,
                 errorWidget: (context, url, error) =>
                     const ThumbnailErrorPlaceholder(),

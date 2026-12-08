@@ -4247,6 +4247,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{time} behind live'**
   String playerBehindLive(String time);
+
+  /// No description provided for @aniyomi.
+  ///
+  /// In en, this message translates to:
+  /// **'Aniyomi'**
+  String get aniyomi;
+
+  /// No description provided for @aniyomiAddRepoDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a repository address to browse the extensions it offers and install them here.'**
+  String get aniyomiAddRepoDescription;
+
+  /// No description provided for @aniyomiAddRepositoryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the index.min.json address of an Aniyomi extension repository.'**
+  String get aniyomiAddRepositoryMessage;
+
+  /// No description provided for @aniyomiAddRepositoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Aniyomi Repository'**
+  String get aniyomiAddRepositoryTitle;
+
+  /// Settings tile title that opens the Aniyomi extension management page.
+  ///
+  /// In en, this message translates to:
+  /// **'Aniyomi Extensions'**
+  String get aniyomiExtensions;
+
+  /// Subtitle of the Settings tile that opens the Aniyomi screen. ".jar" is a file extension; keep it.
+  ///
+  /// In en, this message translates to:
+  /// **'Install and manage Aniyomi (.jar) extensions'**
+  String get aniyomiExtensionsSubtitle;
+
+  /// No description provided for @aniyomiOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: no Aniyomi extension is loaded, and their providers are hidden everywhere. Nothing is uninstalled.'**
+  String get aniyomiOff;
+
+  /// No description provided for @extensionNeedsSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Extension Needs Setup'**
+  String get extensionNeedsSetup;
+
+  /// No description provided for @extensionSetupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension needs configuration before it can load content. Open its settings from the provider or the Extensions screen.'**
+  String get extensionSetupHint;
+
+  /// No description provided for @noContentFromSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to Show'**
+  String get noContentFromSite;
+
+  /// No description provided for @noContentFromSiteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The site answered, but there was no content this time. It may be empty, blocked, or need a different provider.'**
+  String get noContentFromSiteHint;
+
+  /// Home, the provider list: the field that looks for a provider by name.
+  ///
+  /// In en, this message translates to:
+  /// **'Search providers'**
+  String get providerSearchHint;
+
+  /// No description provided for @exploreLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load Explore content. Check your internet connection or verify your TMDB API key.'**
+  String get exploreLoadFailed;
+
+  /// Search: tag on a section of Aniyomi extension results; the extension system's name, never translated.
+  ///
+  /// In en, this message translates to:
+  /// **'Aniyomi'**
+  String get searchTagAniyomi;
 }
 
 class _AppLocalizationsDelegate
