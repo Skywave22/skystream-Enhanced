@@ -1,16 +1,17 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-part 'notification_service.g.dart';
-
-@Riverpod(keepAlive: true)
-// A service object: widgets listen to it directly (the ListenableBuilder in
-// m3_toast_overlay.dart), and the provider only hands it out.
-// ignore: riverpod_lint/unsupported_provider_value
-NotificationService notificationService(Ref ref) {
+/// Hands out the app's toast/snackbar service. Widgets listen to it directly
+/// (the ListenableBuilder in m3_toast_overlay.dart); the provider only hands
+/// it out. A manual [Provider], not `@riverpod`: riverpod_lint's
+/// `unsupported_provider_value` rule passes an argument to a message that
+/// takes none, which crashes the analysis server as soon as the rule fires on
+/// a ChangeNotifier-valued functional provider - site ignores cannot filter a
+/// diagnostic that never gets created.
+final notificationServiceProvider = Provider<NotificationService>((ref) {
   return NotificationService();
-}
+});
 
 enum ToastType { info, success, error, extension }
 
