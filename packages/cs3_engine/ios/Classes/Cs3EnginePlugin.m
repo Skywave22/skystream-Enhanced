@@ -19,7 +19,8 @@ static jclass gAniyomiEntry;
 static jmethodID gAniyomiStart;
 static jmethodID gAniyomiSubmit;
 static FlutterMethodChannel *gAniyomiChannel;
-static id<FlutterEventSink> gAniyomiSink;
+// FlutterEventSink is a block type, not a protocol: no id<> qualifier.
+static FlutterEventSink gAniyomiSink;
 
 // Requests the engine has not answered yet, by token.
 static NSMutableDictionary<NSNumber *, void (^)(NSString *)> *gPending;
@@ -109,7 +110,7 @@ static void JNICALL AniyomiEmit(JNIEnv *env, jclass entry, jstring event) {
   NSString *message = NSStringFrom(env, event);
   if (message == nil) return;
   dispatch_async(dispatch_get_main_queue(), ^{
-    id<FlutterEventSink> sink = gAniyomiSink;
+    FlutterEventSink sink = gAniyomiSink;
     if (sink == nil) return;
     id object = [NSJSONSerialization JSONObjectWithData:[message dataUsingEncoding:NSUTF8StringEncoding]
                                                options:0
