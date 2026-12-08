@@ -537,10 +537,35 @@ class _SidecarTransport implements _Transport {
         return '${(home.stdout as String).trim()}/bin/java';
     }
     final javaHome = Platform.environment['JAVA_HOME'];
-    if (javaHome != null && javaHome.isNotEmpty)
-      return '$javaHome${_sep}bin${_sep}java';
+    if (javaHome != null && javaHome.isNotEmpty) {
+      final candidate = '$javaHome${_sep}bin${_sep}java${Platform.isWindows ? '.exe' : ''}';
+      if (await File(candidate).exists()) return candidate;
+    }
     final userHome =
         Platform.environment[Platform.isWindows ? 'USERPROFILE' : 'HOME'] ?? '';
+    if (Platform.isLinux) {
+      // The distro's JVMs, newest first — only 17+, which the engine needs:
+      // a PATH that still points at an old `java` must not win over a newer
+      // one the package manager installed beside it.
+      try {
+        final homes = Directory('/usr/lib/jvm')
+            .listSync()
+            .whereType<Directory>()
+            .map((d) => d.path)
+            .toList()
+          ..sort((a, b) => b.compareTo(a));
+        for (final home in homes) {
+          if (!RegExp(r'java-(1[7-9]|2\d)').hasMatch(home)) continue;
+          final candidate = '$home${_sep}bin${_sep}java';
+          if (await File(candidate).exists()) return candidate;
+        }
+      } catch (_) {
+        // No /usr/lib/jvm (or unreadable): carry on.
+      }
+      // sdkman's current JDK, when the shell has switched to one.
+      final sdkman = '$userHome/.sdkman/candidates/java/current/bin/java';
+      if (await File(sdkman).exists()) return sdkman;
+    }
     final androidStudio = [
       if (Platform.isMacOS)
         '/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java',

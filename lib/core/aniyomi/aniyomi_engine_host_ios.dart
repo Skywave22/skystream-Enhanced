@@ -1,9 +1,11 @@
 /// iOS implementation of [AniyomiEngineHost]: talks to the embedded VM engine
 /// over a Flutter `MethodChannel`.
 ///
-/// The Swift side lives in `AppDelegate` and registers a handler on channel
-/// `dev.akash.skystream/aniyomi`.  Until it does, every call surfaces as a
-/// clear error instead of a crash.
+/// `Cs3EnginePlugin.m` (which owns the one JVM the app runs) registers the
+/// handler on channel `dev.akash.skystream/aniyomi` and feeds its events
+/// channel, with the same method names and shapes as Android's
+/// `AniyomiEngineChannel.kt`. A channel with no handler surfaces as a clear
+/// error instead of a crash.
 library;
 
 import 'dart:async';
@@ -11,6 +13,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 import 'package:flutter/services.dart';
 
+import '../cloudstream/cloudstream_engine.dart' show CloudStreamPaths;
 import 'aniyomi_engine_host.dart';
 
 /// The channel the iOS engine host listens on, matched by AppDelegate.
@@ -55,7 +58,6 @@ class IosAniyomiEngineHost implements AniyomiEngineHost {
 
   /// Converts a `PlatformException` into a clear, non-crashing failure.
   ///
-  /// The native side is not yet implemented, so MethodChannel calls throw.
   /// Rather than crash the extension page, we surface the failure as a typed
   /// error the repository layer can record and show.
   static Never _fail(Object error, String what) {
@@ -71,43 +73,38 @@ class IosAniyomiEngineHost implements AniyomiEngineHost {
     throw Exception('Aniyomi engine unavailable: $what ($error)');
   }
 
+  /// One channel call with the engine's data dir attached — the native side
+  /// roots the engine there, exactly as the CloudStream channel's `call` does.
+  Future<T?> _invoke<T>(String method, [Map<String, Object?> args = const {}]) async {
+    try {
+      final dataDir = (await CloudStreamPaths.engine()).path;
+      return await _channel.invokeMethod<T>(method, {...args, 'dataDir': dataDir});
+    } on Exception catch (e) {
+      return _fail(e, method);
+    }
+  }
+
   @override
   Future<int> loadJar(String jarUrl) async {
-    try {
-      final result = await _channel.invokeMethod<int>('loadJar', {'jarUrl': jarUrl});
-      if (result == null) {
-        _fail(StateError('the engine returned no channel for $jarUrl'), 'loadJar');
-      }
-      return result;
-    } on Exception catch (e) {
-      _fail(e, 'loadJar');
+    final result = await _invoke<int>('loadJar', {'jarUrl': jarUrl});
+    if (result == null || result == 0) {
+      _fail(StateError('the engine returned no channel for $jarUrl'), 'loadJar');
     }
+    return result;
   }
 
   @override
   Future<List<Map<String, dynamic>>> listProviders(String jarUrl) async {
-    try {
-      final result = await _channel.invokeMethod<List<Object?>>('listProviders', {'jarUrl': jarUrl});
-      return (result ?? const [])
-          .whereType<Map<Object?, Object?>>()
-          .map((e) => Map<String, dynamic>.from(e.cast<Object?, Object?>()))
-          .toList();
-    } on Exception catch (e) {
-      _fail(e, 'listProviders');
-    }
+    final result = await _invoke<List<Object?>>('listProviders', {'jarUrl': jarUrl});
+    return (result ?? const [])
+        .whereType<Map<Object?, Object?>>()
+        .map((e) => Map<String, dynamic>.from(e.cast<Object?, Object?>()))
+        .toList();
   }
 
   @override
-  Future<void> openSource(int sourceId, int node) async {
-    try {
-      await _channel.invokeMethod<void>('openSource', {
-        'sourceId': sourceId,
-        'node': node,
-      });
-    } on Exception catch (e) {
-      _fail(e, 'openSource');
-    }
-  }
+  Future<void> openSource(int sourceId, int node) =>
+      _invoke<void>('openSource', {'sourceId': sourceId, 'node': node});
 
   @override
   Future<Map<String, dynamic>> uiAction(
@@ -118,78 +115,35 @@ class IosAniyomiEngineHost implements AniyomiEngineHost {
     String? sourceName,
     String? sourceLang,
   ]) async {
-    try {
-      final result = await _channel.invokeMethod<Map<Object?, Object?>>('uiAction', {
-        'session': session,
-        'node': node,
-        'action': action,
-        'value': value,
-        'sourceName': sourceName,
-        'sourceLang': sourceLang,
-      });
-      return Map<String, dynamic>.from(result?.cast<Object?, Object?>() ?? const {});
-    } on Exception catch (e) {
-      _fail(e, 'uiAction');
-    }
+    final result = await _invoke<Map<Object?, Object?>>('uiAction', {
+      'session': session,
+      'node': node,
+      'action': action,
+      'value': value,
+      'sourceName': sourceName,
+      'sourceLang': sourceLang,
+    });
+    return Map<String, dynamic>.from(result?.cast<Object?, Object?>() ?? const {});
   }
 
   @override
-  Future<void> navigate(int page, Map<String, dynamic> details) async {
-    try {
-      await _channel.invokeMethod<void>('navigate', {
-        'page': page,
-        'details': details,
-      });
-    } on Exception catch (e) {
-      _fail(e, 'navigate');
-    }
-  }
+  Future<void> navigate(int page, Map<String, dynamic> details) =>
+      _invoke<void>('navigate', {'page': page, 'details': details});
 
   @override
-  Future<void> closeUi(int session, {bool force = false}) async {
-    try {
-      await _channel.invokeMethod<void>('closeUi', {
-        'session': session,
-        'force': force,
-      });
-    } on Exception catch (e) {
-      _fail(e, 'closeUi');
-    }
-  }
+  Future<void> closeUi(int session, {bool force = false}) =>
+      _invoke<void>('closeUi', {'session': session, 'force': force});
 
   @override
-  Future<void> download(String jarUrl, Map<String, dynamic> item) async {
-    try {
-      await _channel.invokeMethod<void>('download', {
-        'jarUrl': jarUrl,
-        'item': item,
-      });
-    } on Exception catch (e) {
-      _fail(e, 'download');
-    }
-  }
+  Future<void> download(String jarUrl, Map<String, dynamic> item) =>
+      _invoke<void>('download', {'jarUrl': jarUrl, 'item': item});
 
   @override
-  Future<void> typeText(int session, int node, String text) async {
-    try {
-      await _channel.invokeMethod<void>('typeText', {
-        'session': session,
-        'node': node,
-        'text': text,
-      });
-    } on Exception catch (e) {
-      _fail(e, 'typeText');
-    }
-  }
+  Future<void> typeText(int session, int node, String text) =>
+      _invoke<void>('typeText', {'session': session, 'node': node, 'text': text});
 
   @override
-  Future<void> unloadJar(String jarUrl) async {
-    try {
-      await _channel.invokeMethod<void>('unloadJar', {'jarUrl': jarUrl});
-    } on Exception catch (e) {
-      _fail(e, 'unloadJar');
-    }
-  }
+  Future<void> unloadJar(String jarUrl) => _invoke<void>('unloadJar', {'jarUrl': jarUrl});
 
   @override
   Future<void> dispose() async {

@@ -14,6 +14,13 @@ static jmethodID gStart;
 static jmethodID gSubmit;
 static FlutterMethodChannel *gChannel;
 
+// The Aniyomi engine shares this VM: its own entry class, channel and event sink.
+static jclass gAniyomiEntry;
+static jmethodID gAniyomiStart;
+static jmethodID gAniyomiSubmit;
+static FlutterMethodChannel *gAniyomiChannel;
+static id<FlutterEventSink> gAniyomiSink;
+
 // Requests the engine has not answered yet, by token.
 static NSMutableDictionary<NSNumber *, void (^)(NSString *)> *gPending;
 static int64_t gNextToken;
@@ -60,6 +67,32 @@ static NSString *ErrorResponse(NSString *type, NSString *message) {
   return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
 }
 
+/// The Aniyomi engine answers `{"id":…,"result":…}` or `{"id":…,"error":…}`; Flutter
+/// wants the value itself, or an `aniyomi` error the Dart host turns into a message.
+static id AniyomiResultFromResponse(NSString *response) {
+  id parsed = nil;
+  if (response != nil) {
+    parsed = [NSJSONSerialization JSONObjectWithData:[response dataUsingEncoding:NSUTF8StringEncoding]
+                                             options:0
+                                               error:nil];
+  }
+  if (![parsed isKindOfClass:[NSDictionary class]]) {
+    return [FlutterError errorWithCode:@"aniyomi" message:@"unreadable engine response" details:response];
+  }
+  id error = parsed[@"error"];
+  if ([error isKindOfClass:[NSDictionary class]]) {
+    id type = error[@"type"];
+    id message = error[@"message"];
+    NSString *text = [NSString stringWithFormat:@"%@: %@",
+                                       [type isKindOfClass:[NSString class]] ? type : @"error",
+                                       [message isKindOfClass:[NSString class]] ? message : @"engine error"];
+    return [FlutterError errorWithCode:@"aniyomi" message:text details:nil];
+  }
+  id result = parsed[@"result"];
+  return result ?: [NSNull null];
+}
+}
+
 #pragma mark - Events
 
 /// EmbeddedEntry.emit: an event from the engine, on one of its own threads; Dart hears it on the channel.
@@ -68,6 +101,21 @@ static void JNICALL Emit(JNIEnv *env, jclass entry, jstring event) {
   if (message == nil) return;
   dispatch_async(dispatch_get_main_queue(), ^{
     [gChannel invokeMethod:@"event" arguments:message];
+  });
+}
+
+/// AniyomiEmbeddedEntry.emit: an Aniyomi event (a JSON line) on one of its own threads;
+/// Dart hears it on the events channel, as the Map its repository listens for.
+static void JNICALL AniyomiEmit(JNIEnv *env, jclass entry, jstring event) {
+  NSString *message = NSStringFrom(env, event);
+  if (message == nil) return;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    id<FlutterEventSink> sink = gAniyomiSink;
+    if (sink == nil) return;
+    id object = [NSJSONSerialization JSONObjectWithData:[message dataUsingEncoding:NSUTF8StringEncoding]
+                                               options:0
+                                                 error:nil];
+    if ([object isKindOfClass:[NSDictionary class]]) sink(object);
   });
 }
 
@@ -142,6 +190,22 @@ static NSString *StartVM(NSString *engineDir, NSString *dataDir) {
   if ((*env)->RegisterNatives(env, gEntry, natives, 2) != JNI_OK) {
     return PendingExceptionMessage(env) ?: @"EmbeddedEntry's native methods could not be registered";
   }
+
+  // The Aniyomi engine's entry rides the same VM; its start() runs lazily, on
+  // the first Aniyomi request, so a user who never opens one pays nothing.
+  jclass aniyomi = (*env)->FindClass(env, "dev/akash/skystream/aniyomi/jvm/AniyomiEmbeddedEntry");
+  if (aniyomi == NULL) return PendingExceptionMessage(env) ?: @"AniyomiEmbeddedEntry not found";
+  gAniyomiEntry = (*env)->NewGlobalRef(env, aniyomi);
+  gAniyomiStart = (*env)->GetStaticMethodID(env, gAniyomiEntry, "start", "(Ljava/lang/String;)V");
+  gAniyomiSubmit = (*env)->GetStaticMethodID(env, gAniyomiEntry, "submit", "(JLjava/lang/String;)V");
+  JNINativeMethod aniyomiNatives[] = {
+      {(char *)"emit", (char *)"(Ljava/lang/String;)V", (void *)AniyomiEmit},
+      {(char *)"reply", (char *)"(JLjava/lang/String;)V", (void *)Reply},
+  };
+  if ((*env)->RegisterNatives(env, gAniyomiEntry, aniyomiNatives, 2) != JNI_OK) {
+    return PendingExceptionMessage(env) ?: @"AniyomiEmbeddedEntry's native methods could not be registered";
+  }
+
   (*env)->CallStaticVoidMethod(env, gEntry, gStart, JStringFrom(env, dataDir), JStringFrom(env, @"ios"));
   return PendingExceptionMessage(env);
 }
@@ -151,6 +215,7 @@ static NSString *StartVM(NSString *engineDir, NSString *dataDir) {
 @interface Cs3JvmWorkers : NSObject
 - (instancetype)initWithEngineDir:(NSString *)engineDir;
 - (void)submitRequest:(NSString *)request dataDir:(NSString *)dataDir completion:(void (^)(NSString *))completion;
+- (void)submitAniyomiRequest:(NSString *)request dataDir:(NSString *)dataDir completion:(void (^)(NSString *))completion;
 @end
 
 @implementation Cs3JvmWorkers {
@@ -159,6 +224,7 @@ static NSString *StartVM(NSString *engineDir, NSString *dataDir) {
   NSMutableArray<dispatch_block_t> *_queue;
   NSString *_startError;
   BOOL _started;
+  BOOL _aniyomiStarted;
 }
 
 - (instancetype)initWithEngineDir:(NSString *)engineDir {
@@ -188,12 +254,19 @@ static NSString *StartVM(NSString *engineDir, NSString *dataDir) {
   }
 }
 
-- (void)submitRequest:(NSString *)request dataDir:(NSString *)dataDir completion:(void (^)(NSString *))completion {
+/// One request to one of the engine entries; [aniyomi] picks AniyomiEmbeddedEntry
+/// (and starts its engine first). The entry classes are read inside the job: the
+/// first one creates the VM, which is what makes them exist at all.
+- (void)submit:(NSString *)request
+         aniyomi:(BOOL)aniyomi
+        dataDir:(NSString *)dataDir
+     completion:(void (^)(NSString *))completion {
   __weak Cs3JvmWorkers *weakSelf = self;
   [_condition lock];
   [_queue addObject:^{
     Cs3JvmWorkers *strongSelf = weakSelf;
     NSString *error = [strongSelf ensureStartedWithDataDir:dataDir];
+    if (error == nil && aniyomi) error = [strongSelf ensureAniyomiStartedWithDataDir:dataDir];
     if (error != nil) {
       completion(ErrorResponse(@"EngineStartError", error));
       return;
@@ -209,7 +282,9 @@ static NSString *StartVM(NSString *engineDir, NSString *dataDir) {
       gPending[@(token)] = completion;
     }
     jstring jRequest = JStringFrom(jni, request);
-    (*jni)->CallStaticVoidMethod(jni, gEntry, gSubmit, (jlong)token, jRequest);
+    jclass entry = aniyomi ? gAniyomiEntry : gEntry;
+    jmethodID submitMethod = aniyomi ? gAniyomiSubmit : gSubmit;
+    (*jni)->CallStaticVoidMethod(jni, entry, submitMethod, (jlong)token, jRequest);
     (*jni)->DeleteLocalRef(jni, jRequest);
     NSString *exception = PendingExceptionMessage(jni);
     if (exception != nil) {
@@ -223,6 +298,14 @@ static NSString *StartVM(NSString *engineDir, NSString *dataDir) {
   [_condition unlock];
 }
 
+- (void)submitRequest:(NSString *)request dataDir:(NSString *)dataDir completion:(void (^)(NSString *))completion {
+  [self submit:request aniyomi:NO dataDir:dataDir completion:completion];
+}
+
+- (void)submitAniyomiRequest:(NSString *)request dataDir:(NSString *)dataDir completion:(void (^)(NSString *))completion {
+  [self submit:request aniyomi:YES dataDir:dataDir completion:completion];
+}
+
 /// The first job to arrive creates the VM on its own (big-stack) worker thread.
 - (NSString *)ensureStartedWithDataDir:(NSString *)dataDir {
   @synchronized(self) {
@@ -233,6 +316,44 @@ static NSString *StartVM(NSString *engineDir, NSString *dataDir) {
     }
     return _startError;
   }
+}
+
+/// The first Aniyomi request starts its engine, on this worker: same data
+/// directory as the CloudStream engine, so both stand-ins share one root.
+- (NSString *)ensureAniyomiStartedWithDataDir:(NSString *)dataDir {
+  @synchronized(self) {
+    if (!_aniyomiStarted) {
+      JNIEnv *jni = NULL;
+      if ((*gVM)->GetEnv(gVM, (void **)&jni, JNI_VERSION_1_8) != JNI_OK) {
+        (*gVM)->AttachCurrentThread(gVM, (void **)&jni, NULL);
+      }
+      jstring jDataDir = JStringFrom(jni, dataDir);
+      (*jni)->CallStaticVoidMethod(jni, gAniyomiEntry, gAniyomiStart, jDataDir);
+      (*jni)->DeleteLocalRef(jni, jDataDir);
+      NSString *exception = PendingExceptionMessage(jni);
+      if (exception != nil) return exception;
+      _aniyomiStarted = YES;
+    }
+    return nil;
+  }
+}
+@end
+
+#pragma mark - Aniyomi events
+
+/// The Dart host listens on `dev.akash.skystream/aniyomi/events`; the sink only
+/// exists while somebody is listening.
+@interface AniyomiEventStreamHandler : NSObject <FlutterStreamHandler>
+@end
+
+@implementation AniyomiEventStreamHandler
+- (FlutterError *)onListenWithArguments:(id)arguments eventSink:(FlutterEventSink)events {
+  gAniyomiSink = events;
+  return nil;
+}
+- (FlutterError *)onCancelWithArguments:(id)arguments {
+  gAniyomiSink = nil;
+  return nil;
 }
 @end
 
@@ -252,11 +373,21 @@ static NSString *StartVM(NSString *engineDir, NSString *dataDir) {
   NSString *key = [registrar lookupKeyForAsset:@"assets/engine" fromPackage:@"cs3_engine"];
   instance->_engineDir = [[NSBundle mainBundle] pathForResource:key ofType:nil];
   [registrar addMethodCallDelegate:instance channel:channel];
+
+  // The Aniyomi engine rides the same VM; the channel name and shapes match
+  // AniyomiEngineChannel.kt on Android, so Dart's IosAniyomiEngineHost speaks
+  // one contract everywhere.
+  gAniyomiChannel = [FlutterMethodChannel methodChannelWithName:@"dev.akash.skystream/aniyomi"
+                                                 binaryMessenger:[registrar messenger]];
+  [registrar addMethodCallDelegate:instance channel:gAniyomiChannel];
+  FlutterEventChannel *events = [FlutterEventChannel eventChannelWithName:@"dev.akash.skystream/aniyomi/events"
+                                                          binaryMessenger:[registrar messenger]];
+  [events setStreamHandler:[[AniyomiEventStreamHandler alloc] init]];
 }
 
 - (void)handleMethodCall:(FlutterMethodCall *)call result:(FlutterResult)result {
   if (![call.method isEqualToString:@"call"]) {
-    result(FlutterMethodNotImplemented);
+    [self handleAniyomiCall:call result:result];
     return;
   }
   // Threads, and then the VM, only once the app uses the engine: registration starts nothing.
@@ -268,6 +399,41 @@ static NSString *StartVM(NSString *engineDir, NSString *dataDir) {
                    result(response);
                  });
                }];
+}
+
+/// Aniyomi's verbs — loadJar, listProviders, uiAction, download, … — each become
+/// one engine request; the data dir rides along (it is how the native side knows
+/// where to root the engine, exactly as the CloudStream channel does).
+- (void)handleAniyomiCall:(FlutterMethodCall *)call result:(FlutterResult)result {
+  if (![call.arguments isKindOfClass:[NSDictionary class]]) {
+    result([FlutterError errorWithCode:@"BadArguments" message:@"arguments must be a map" details:nil]);
+    return;
+  }
+  NSString *dataDir = call.arguments[@"dataDir"];
+  if (![dataDir isKindOfClass:[NSString class]] || dataDir.length == 0) {
+    result([FlutterError errorWithCode:@"BadArguments" message:@"dataDir missing" details:nil]);
+    return;
+  }
+  NSMutableDictionary *params = [call.arguments mutableCopy];
+  [params removeObjectForKey:@"dataDir"];
+  NSDictionary *request = @{@"id" : @0, @"method" : call.method, @"params" : params};
+  NSError *jsonError = nil;
+  NSData *requestData = [NSJSONSerialization dataWithJSONObject:request options:0 error:&jsonError];
+  if (requestData == nil) {
+    result([FlutterError errorWithCode:@"BadArguments"
+                              message:jsonError.localizedDescription ?: @"arguments are not JSON"
+                              details:nil]);
+    return;
+  }
+  if (_workers == nil) _workers = [[Cs3JvmWorkers alloc] initWithEngineDir:_engineDir];
+  NSString *requestJson = [[NSString alloc] initWithData:requestData encoding:NSUTF8StringEncoding];
+  [_workers submitAniyomiRequest:requestJson
+                         dataDir:dataDir
+                      completion:^(NSString *response) {
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                          result(AniyomiResultFromResponse(response));
+                        });
+                      }];
 }
 
 @end

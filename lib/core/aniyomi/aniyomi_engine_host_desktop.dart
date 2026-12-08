@@ -21,7 +21,17 @@ import 'aniyomi_engine_host.dart';
 
 /// Desktop engine host: every call crosses stdin/stdout of the sidecar.
 class DesktopAniyomiEngineHost implements AniyomiEngineHost {
-  DesktopAniyomiEngineHost();
+  /// [java], [assetsDir] and [dataDir] default to the packaged runtime and the
+  /// app's engine directory; the tests point them at a fake sidecar, or at the
+  /// real jars with an extension APK at hand.
+  DesktopAniyomiEngineHost({String? java, String? assetsDir, String? dataDir})
+    : _java = java,
+      _assetsDir = assetsDir,
+      _dataDir = dataDir;
+
+  final String? _java;
+  final String? _assetsDir;
+  final String? _dataDir;
 
   /// Started on first use, once: the sidecar's data dir lives beside the
   /// CloudStream engine's (`…/extensions/cloudstream/engine/aniyomi`), so the
@@ -34,12 +44,14 @@ class DesktopAniyomiEngineHost implements AniyomiEngineHost {
   Stream<Map<String, dynamic>> get events => _eventController.stream;
 
   Future<_AniyomiSidecar> _start() async {
-    final engineDir = await CloudStreamPaths.engine();
-    final dataDir = '${engineDir.path}${Platform.pathSeparator}aniyomi';
+    final dataDir =
+        _dataDir ??
+        '${(await CloudStreamPaths.engine()).path}${Platform.pathSeparator}aniyomi';
     await Directory(dataDir).create(recursive: true);
-    final executable = await Cs3Engine.desktopJava(dataDir);
+    final executable = await Cs3Engine.desktopJava(dataDir, java: _java);
     final classpath =
-        '${Cs3Engine.engineAssetsDir}${Platform.pathSeparator}engine${Platform.pathSeparator}*';
+        '${_assetsDir ?? Cs3Engine.engineAssetsDir}'
+        '${Platform.pathSeparator}engine${Platform.pathSeparator}*';
     try {
       // Same detached-on-Linux rule as the CloudStream sidecar: while Dart
       // waits on a child it started, it collects any child of the app that
@@ -240,7 +252,12 @@ class _AniyomiSidecar {
       if (!_events.isClosed) _events.add(message);
       return;
     }
-    final completer = _pending.remove(message['id']);
+    // The sidecar echoes the request's id. It arrives as a JSON number in
+    // current builds and as a string in older ones; both must find their waiter.
+    final rawId = message['id'];
+    final id = rawId is int ? rawId : int.tryParse('$rawId');
+    if (id == null) return;
+    final completer = _pending.remove(id);
     if (completer == null) return;
     final error = message['error'] as Map<String, dynamic>?;
     if (error != null) {

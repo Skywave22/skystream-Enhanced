@@ -35,6 +35,7 @@ import java.io.IOException
 import java.lang.reflect.InvocationTargetException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLConnection
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -1127,9 +1128,15 @@ object AniyomiCore {
     }
 
     private fun downloadTo(jarUrl: String, target: File) {
-        val connection = URL(jarUrl).openConnection() as HttpURLConnection
+        // http(s) in production, file: for local testing — both hand over a
+        // stream; only the HTTP kind has statuses and redirects to check.
+        val connection = URL(jarUrl).openConnection()
         connection.connectTimeout = 30_000
         connection.readTimeout = 60_000
+        if (connection !is HttpURLConnection) {
+            placeConnection(connection, target)
+            return
+        }
         connection.instanceFollowRedirects = true
         connection.setRequestProperty(
             "User-Agent",
@@ -1139,16 +1146,21 @@ object AniyomiCore {
             if (connection.responseCode !in 200..299) {
                 throw IOException("HTTP ${connection.responseCode} fetching $jarUrl")
             }
-            val temp = File(target.parentFile, target.name + ".part")
-            connection.inputStream.use { input ->
-                temp.outputStream().use { output -> input.copyTo(output) }
-            }
-            if (!temp.renameTo(target)) {
-                target.delete()
-                if (!temp.renameTo(target)) throw IOException("cannot place $target")
-            }
+            placeConnection(connection, target)
         } finally {
             connection.disconnect()
+        }
+    }
+
+    /** Streams [connection] into [target] through a `.part` file, so a half-fetched jar never lands. */
+    private fun placeConnection(connection: URLConnection, target: File) {
+        val temp = File(target.parentFile, target.name + ".part")
+        connection.inputStream.use { input ->
+            temp.outputStream().use { output -> input.copyTo(output) }
+        }
+        if (!temp.renameTo(target)) {
+            target.delete()
+            if (!temp.renameTo(target)) throw IOException("cannot place $target")
         }
     }
 
