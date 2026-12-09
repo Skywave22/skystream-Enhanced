@@ -50,6 +50,7 @@ class _AniyomiExtensionPageState extends ConsumerState<AniyomiExtensionPage> {
     final l10n = AppLocalizations.of(context)!;
     final repo = ref.watch(aniyomiRepositoryProvider);
     ref.watch(extensionManagerProvider);
+    final newest = _newestOffered(repo);
 
     return DefaultTabController(
       length: 2,
@@ -93,12 +94,14 @@ class _AniyomiExtensionPageState extends ConsumerState<AniyomiExtensionPage> {
                       children: [
                         _InstalledTab(
                           repo: repo,
+                          newest: newest,
                           onChanged: () {
                             if (mounted) setState(() {});
                           },
                         ),
                         _RepositoriesTab(
                           repo: repo,
+                          newest: newest,
                           onChanged: () {
                             if (mounted) setState(() {});
                           },
@@ -143,21 +146,10 @@ class _HeaderState extends ConsumerState<_Header> {
   /// Installed plugins a repository offers a newer version of, across every
   /// repository that lists them.
   int _updateCount(AniyomiRepository repo) {
-    var count = 0;
-    for (final installed in repo.installed.values) {
-      for (final repository in repo.repositories) {
-        final newer = repository.plugins.any(
-          (p) =>
-              p.internalName == installed.info.internalName &&
-              p.version > installed.info.version,
-        );
-        if (newer) {
-          count++;
-          break;
-        }
-      }
-    }
-    return count;
+    final newest = _newestOffered(repo);
+    return repo.installed.values
+        .where((installed) => _updateFor(installed, newest) != null)
+        .length;
   }
 
   Future<void> _addRepository() async {
@@ -377,9 +369,14 @@ class _ButtonLabel extends StatelessWidget {
 }
 
 class _InstalledTab extends StatelessWidget {
-  const _InstalledTab({required this.repo, required this.onChanged});
+  const _InstalledTab({
+    required this.repo,
+    required this.newest,
+    required this.onChanged,
+  });
 
   final AniyomiRepository repo;
+  final Map<String, AnPluginInfo> newest;
   final VoidCallback onChanged;
 
   @override
@@ -406,6 +403,7 @@ class _InstalledTab extends StatelessWidget {
           repo: repo,
           info: plugin.info,
           installed: plugin,
+          newer: _updateFor(plugin, newest),
           onChanged: onChanged,
         );
       },
@@ -413,21 +411,39 @@ class _InstalledTab extends StatelessWidget {
   }
 }
 
-class _RepositoriesTab extends StatelessWidget {
+class _RepositoriesTab extends StatefulWidget {
   const _RepositoriesTab({
     required this.repo,
+    required this.newest,
     required this.onChanged,
     required this.onInstalled,
   });
 
   final AniyomiRepository repo;
+  final Map<String, AnPluginInfo> newest;
   final VoidCallback onChanged;
   final void Function(AnPluginInfo plugin) onInstalled;
 
   @override
+  State<_RepositoriesTab> createState() => _RepositoriesTabState();
+}
+
+/// One flat, lazily built list — a header per repository and, when it is
+/// open, a row per plugin. Large indexes list a thousand extensions or more:
+/// built eagerly (as an expansion tile's children are) every row and its icon
+/// would be laid out at once, which is what made this tab stutter.
+class _RepositoriesTabState extends State<_RepositoriesTab> {
+  /// Repositories whose open/closed state the person has toggled; the rest
+  /// follow the default (open when short).
+  final Map<String, bool> _expanded = {};
+
+  bool _isExpanded(AnRepository repository) =>
+      _expanded[repository.url] ?? repository.plugins.length <= 12;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final repositories = repo.repositories;
+    final repositories = widget.repo.repositories;
 
     if (repositories.isEmpty) {
       return _Empty(
@@ -436,35 +452,71 @@ class _RepositoriesTab extends StatelessWidget {
         message: l10n.aniyomiAddRepoDescription,
       );
     }
-    return ListView(
+
+    // Row i is a header (plugin == null) or a plugin under the last header.
+    final rows = <({AnRepository repository, AnPluginInfo? plugin})>[];
+    for (final repository in repositories) {
+      rows.add((repository: repository, plugin: null));
+      if (_isExpanded(repository)) {
+        for (final plugin in repository.plugins) {
+          rows.add((repository: repository, plugin: plugin));
+        }
+      }
+    }
+
+    return ListView.builder(
       padding: EdgeInsets.only(
         bottom: LayoutConstants.shellBottomContentPadding(context),
       ),
-      children: [
-        for (final repository in repositories)
-          _RepositoryCard(
-            repo: repo,
+      itemCount: rows.length,
+      itemBuilder: (context, index) {
+        final (:repository, :plugin) = rows[index];
+        if (plugin == null) {
+          return _RepositoryHeader(
+            key: ValueKey('an_repo_${repository.url}'),
+            repo: widget.repo,
             repository: repository,
-            onChanged: onChanged,
-            onInstalled: onInstalled,
+            expanded: _isExpanded(repository),
+            onToggle: () => setState(
+              () => _expanded[repository.url] = !_isExpanded(repository),
+            ),
+            onChanged: widget.onChanged,
+          );
+        }
+        final installed = widget.repo.installed[plugin.internalName];
+        return Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: LayoutConstants.spacingMd,
           ),
-      ],
+          child: _PluginTile(
+            repo: widget.repo,
+            info: plugin,
+            installed: installed,
+            newer: _updateFor(installed, widget.newest),
+            onChanged: widget.onChanged,
+            onInstalled: widget.onInstalled,
+          ),
+        );
+      },
     );
   }
 }
 
-class _RepositoryCard extends StatelessWidget {
-  const _RepositoryCard({
+class _RepositoryHeader extends StatelessWidget {
+  const _RepositoryHeader({
+    super.key,
     required this.repo,
     required this.repository,
+    required this.expanded,
+    required this.onToggle,
     required this.onChanged,
-    required this.onInstalled,
   });
 
   final AniyomiRepository repo;
   final AnRepository repository;
+  final bool expanded;
+  final VoidCallback onToggle;
   final VoidCallback onChanged;
-  final void Function(AnPluginInfo plugin) onInstalled;
 
   Future<void> _confirmRemove(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
@@ -536,68 +588,65 @@ class _RepositoryCard extends StatelessWidget {
         vertical: LayoutConstants.spacingXs,
       ),
       clipBehavior: Clip.antiAlias,
-      child: ExpansionTile(
-        key: PageStorageKey('an_repo_${repository.url}'),
-        shape: const Border(),
-        collapsedShape: const Border(),
-        initiallyExpanded: repository.plugins.length <= 12,
-        title: Text(
-          repository.name,
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: cs.primary,
-            fontWeight: FontWeight.bold,
-          ),
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text(
-          [
-            l10n.cloudStreamRepositorySummary(
-              repository.plugins.length,
-              installedCount,
-            ),
-            if (repository.error != null) l10n.cloudStreamLastCheckFailed,
-          ].join(' · '),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: repository.error != null ? cs.error : cs.onSurfaceVariant,
-          ),
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: LayoutConstants.spacingSm,
+          ListTile(
+            onTap: onToggle,
+            title: Text(
+              repository.name,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: cs.primary,
+                fontWeight: FontWeight.bold,
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    repository.url,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+            subtitle: Text(
+              [
+                l10n.cloudStreamRepositorySummary(
+                  repository.plugins.length,
+                  installedCount,
                 ),
-                IconButton(
-                  tooltip: l10n.cloudStreamRefreshRepository,
-                  icon: const Icon(Icons.refresh_rounded),
-                  onPressed: () => unawaited(_refresh(context)),
-                ),
-                IconButton(
-                  tooltip: l10n.removeRepository,
-                  icon: Icon(Icons.delete_outline, color: cs.error),
-                  onPressed: () => unawaited(_confirmRemove(context)),
-                ),
-              ],
+                if (repository.error != null) l10n.cloudStreamLastCheckFailed,
+              ].join(' · '),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: repository.error != null
+                    ? cs.error
+                    : cs.onSurfaceVariant,
+              ),
+            ),
+            trailing: Icon(
+              expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
             ),
           ),
-          const Divider(height: 1),
-          for (final plugin in repository.plugins)
-            _PluginTile(
-              repo: repo,
-              info: plugin,
-              installed: repo.installed[plugin.internalName],
-              onChanged: onChanged,
-              onInstalled: onInstalled,
+          if (expanded)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: LayoutConstants.spacingSm,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      repository.url,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.cloudStreamRefreshRepository,
+                    icon: const Icon(Icons.refresh_rounded),
+                    onPressed: () => unawaited(_refresh(context)),
+                  ),
+                  IconButton(
+                    tooltip: l10n.removeRepository,
+                    icon: Icon(Icons.delete_outline, color: cs.error),
+                    onPressed: () => unawaited(_confirmRemove(context)),
+                  ),
+                ],
+              ),
             ),
         ],
       ),
@@ -610,6 +659,7 @@ class _PluginTile extends StatefulWidget {
     required this.repo,
     required this.info,
     required this.installed,
+    required this.newer,
     required this.onChanged,
     this.onInstalled,
   });
@@ -617,6 +667,9 @@ class _PluginTile extends StatefulWidget {
   final AniyomiRepository repo;
   final AnPluginInfo info;
   final AnInstalledPlugin? installed;
+
+  /// A newer version some repository offers, if any.
+  final AnPluginInfo? newer;
   final VoidCallback onChanged;
 
   /// Fires on a fresh install (not an update): the provider lands on Home.
@@ -628,21 +681,6 @@ class _PluginTile extends StatefulWidget {
 
 class _PluginTileState extends State<_PluginTile> {
   bool _busy = false;
-
-  /// A repository somewhere lists a newer version of this plugin.
-  AnPluginInfo? get _newer {
-    final installed = widget.installed;
-    if (installed == null) return null;
-    for (final repository in widget.repo.repositories) {
-      for (final plugin in repository.plugins) {
-        if (plugin.internalName == installed.info.internalName &&
-            plugin.version > installed.info.version) {
-          return plugin;
-        }
-      }
-    }
-    return null;
-  }
 
   Future<void> _install(AnPluginInfo info, {required bool isUpdate}) async {
     if (_busy) return;
@@ -700,7 +738,7 @@ class _PluginTileState extends State<_PluginTile> {
   Widget build(BuildContext context) {
     final info = widget.info;
     final installed = widget.installed;
-    final newer = _newer;
+    final newer = widget.newer;
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
@@ -850,6 +888,10 @@ class _PluginIcon extends StatelessWidget {
         icon,
         width: 40,
         height: 40,
+        // Decoded at the size shown, not the 512 px an index usually serves:
+        // a long list of full-size icons is most of this page's memory and
+        // decode time.
+        cacheWidth: (40 * MediaQuery.devicePixelRatioOf(context)).round(),
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => fallback,
         loadingBuilder: (context, child, progress) =>
@@ -923,4 +965,32 @@ class _Empty extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The newest version any repository offers of each plugin, by internal name.
+/// Built once per page build: tiles look their update up here instead of each
+/// scanning every repository, which was quadratic on large indexes.
+Map<String, AnPluginInfo> _newestOffered(AniyomiRepository repo) {
+  final newest = <String, AnPluginInfo>{};
+  for (final repository in repo.repositories) {
+    for (final plugin in repository.plugins) {
+      final known = newest[plugin.internalName];
+      if (known == null || plugin.version > known.version) {
+        newest[plugin.internalName] = plugin;
+      }
+    }
+  }
+  return newest;
+}
+
+/// The version of [installed] newer than its own that [newest] offers, if any.
+AnPluginInfo? _updateFor(
+  AnInstalledPlugin? installed,
+  Map<String, AnPluginInfo> newest,
+) {
+  if (installed == null) return null;
+  final offered = newest[installed.info.internalName];
+  return offered != null && offered.version > installed.info.version
+      ? offered
+      : null;
 }
