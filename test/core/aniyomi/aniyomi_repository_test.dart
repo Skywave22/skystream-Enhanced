@@ -173,12 +173,6 @@ void main() {
 
   setUp(() {
     support = Directory.systemTemp.createTempSync('aniyomi_repository_test');
-    // A launch with no repositories file seeds the default index, and this
-    // suite adds its own; write the file the way a launch that has run once
-    // before leaves it, so load() reads it instead of seeding.
-    Directory('${support.path}/extensions/aniyomi').createSync(recursive: true);
-    File('${support.path}/extensions/aniyomi/repositories.json')
-        .writeAsStringSync('[]');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('plugins.flutter.io/path_provider'),
       (call) async => support.path,
@@ -219,6 +213,62 @@ void main() {
     await repo.addRepository(_repoUrl);
     return repo.repositories.single.plugins.single;
   }
+
+  test('a fresh launch ships no repository of its own', () async {
+    final (:container, :repo) = await launch();
+
+    expect(repo.repositories, isEmpty, reason: 'the person adds their own');
+    expect(repo.installed, isEmpty);
+    expect(network.requested, isEmpty, reason: 'nothing is fetched behind their back');
+    expect(container.read(extensionManagerProvider), isEmpty);
+  });
+
+  test('the first launch after upgrading drops the seeded index and stale gears', () async {
+    final first = await launch();
+    final plugin = await addPlugin(first.repo);
+    await first.repo.installPluginFromUrl(plugin);
+    await pumpEventQueue();
+
+    // What an older build left: the index it seeded beside the person's own,
+    // a gear saved for every ConfigurableAnimeSource, and no migration mark.
+    final root = (await AniyomiPaths.root()).path;
+    final repositories = File('$root/repositories.json');
+    repositories.writeAsStringSync(jsonEncode([
+      ...(jsonDecode(repositories.readAsStringSync()) as List),
+      {'url': legacySeededAniyomiRepositoryUrl, 'name': 'Jellyfin, Stremio, and Torbox', 'plugins': []},
+    ]));
+    final installed = File('$root/installed.json');
+    final saved = (jsonDecode(installed.readAsStringSync()) as List).cast<Map<String, dynamic>>();
+    for (final entry in saved) {
+      entry['hasSettings'] = true;
+    }
+    installed.writeAsStringSync(jsonEncode(saved));
+    File('$root/config.json').writeAsStringSync(jsonEncode({'enabled': true}));
+
+    final (:container, :repo) = await launch();
+    expect(repo.repositories.map((r) => r.url), [_repoUrl], reason: "the person's own stays");
+    expect(repo.installed[_internalName]!.hasSettings, isNull,
+        reason: 'unknown until the engine probes the screen again');
+    expect(repo.installed, hasLength(1), reason: 'what they installed is theirs');
+    final config = jsonDecode(File('$root/config.json').readAsStringSync()) as Map;
+    expect(config['migrationV2'], isTrue);
+  });
+
+  test('the toggle keeps the migration mark, so a re-added index stays', () async {
+    final first = await launch();
+    first.repo.setEnabled(false);
+    await pumpEventQueue();
+
+    // The person adds that index on purpose after the migration ran.
+    final root = (await AniyomiPaths.root()).path;
+    File('$root/repositories.json').writeAsStringSync(jsonEncode([
+      {'url': legacySeededAniyomiRepositoryUrl, 'name': 'Secozzi', 'plugins': []},
+    ]));
+
+    final (:container, :repo) = await launch();
+    expect(repo.enabled, isFalse);
+    expect(repo.repositories.single.url, legacySeededAniyomiRepositoryUrl);
+  });
 
   test('adding a repository reads its index and lists its plugins', () async {
     final (:container, :repo) = await launch();

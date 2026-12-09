@@ -386,11 +386,32 @@ object AniyomiCore {
                 "types" to listOf("ANIME"),
                 "hasMainPage" to true,
                 "sections" to homeSections(source),
-                // Configurable sources get a Settings screen (Google Drive's
-                // path and the like); the tile shows the gear only for these.
-                "hasSettings" to (source is ConfigurableAnimeSource),
+                "hasSettings" to declaresSettings(source),
             )
         }
+
+    /**
+     * Whether the tile should offer a Settings gear: the source declares its
+     * own screen *and* it has a field to show. Plenty of extensions implement
+     * [ConfigurableAnimeSource] with an empty `setupPreferenceScreen` — a gear
+     * that opens an empty dialog is noise, so the probe builds the screen once
+     * and asks whether anything is on it.
+     */
+    private fun declaresSettings(source: AnimeSource): Boolean {
+        if (source !is ConfigurableAnimeSource) return false
+        return try {
+            val context = AniyomiEnv.requireApplication()
+            val manager = PreferenceManager(context)
+            manager.setSharedPreferencesName("source_${source.id}")
+            val screen = manager.createPreferenceScreen(context)
+            source.setupPreferenceScreen(screen)
+            preferenceMaps(screen).any { it["type"] != "category" }
+        } catch (error: Throwable) {
+            // A screen that will not build is not a screen to offer.
+            Log.w(TAG, "settings probe failed for ${source.name}", error)
+            false
+        }
+    }
 
     private fun homeSections(source: AnimeSource): List<String> {
         val sections = mutableListOf("Popular")

@@ -29,10 +29,10 @@ import '../network/dio_client_provider.dart';
 import 'aniyomi_engine_host.dart';
 import 'aniyomi_models.dart';
 
-/// The index the Secozzi fork publishes its Aniyomi extensions in — a gzipped
-/// protobuf rather than the JSON the older indexes use. Offered on the first
-/// run, so the page starts with something to install; removing it stays put.
-const defaultAniyomiRepositoryUrl =
+/// The index older builds added on their first run. Nothing ships built in any
+/// more — the person adds the repositories they want — so this address is only
+/// kept to take that seeded entry back out once (see `_migrateOnce`).
+const legacySeededAniyomiRepositoryUrl =
     'https://raw.githubusercontent.com/Secozzi/aniyomi-extensions/refs/heads/repo/index.pb';
 
 final aniyomiRepositoryProvider = Provider<AniyomiRepository>((ref) {
@@ -222,13 +222,9 @@ class AniyomiRepository {
   /// then publishes what is installed — always, so the external source that
   /// [start] declared is answered even when there is nothing to publish.
   Future<void> load() async {
-    // No repositories file yet is a first run: the default index is offered
-    // then, and only then — one the person removed stays removed.
-    var firstRun = false;
     try {
       final root = (await AniyomiPaths.root()).path;
       final rawRepositories = await _repositoriesFile.read();
-      firstRun = rawRepositories == null;
       final saved = _each(rawRepositories, AnRepository.fromJson);
       final installed = <String, AnInstalledPlugin>{};
       for (final plugin in _each(
@@ -277,24 +273,47 @@ class AniyomiRepository {
         ..addAll(installed);
       if (upgraded) await _saveInstalled();
       downloads.clear();
-      enabled = config is Map && config['enabled'] == false ? false : true;
+      enabled = !(config is Map && config['enabled'] == false);
+      if (config is! Map || config[_migrationKey] != true) {
+        await _migrateOnce();
+        await _saveConfig();
+      }
     } catch (error) {
       talker.warning('[Aniyomi] load failed: $error');
     }
     publishInstalled();
-    if (firstRun) unawaited(_seedDefaultRepository());
   }
 
-  /// Adds [defaultAniyomiRepositoryUrl] once, on a first run: the page opens
-  /// with Aniyomi's own extensions to install instead of an empty list.
-  Future<void> _seedDefaultRepository() async {
-    try {
-      final added = await addRepository(defaultAniyomiRepositoryUrl);
-      talker.info(
-        '[Aniyomi] added the default index (${added.plugins.length} extensions)',
-      );
-    } catch (error) {
-      talker.warning('[Aniyomi] the default index did not add: $error');
+  /// One pass over what older builds left behind, on the first launch after
+  /// this version:
+  ///
+  /// - the built-in Secozzi index is dropped — it carried a single utility
+  ///   extension and users add their own repositories instead;
+  /// - saved `hasSettings` answers are cleared: the engine used to call every
+  ///   `ConfigurableAnimeSource` "has settings" and installs kept gears for
+  ///   extensions whose screen is empty. Until each plugin is listed again
+  ///   (install or first use) the answer is unknown — [null] hides the gear
+  ///   rather than showing one that opens nothing.
+  Future<void> _migrateOnce() async {
+    final builtIn = repositories.where((r) => r.url == legacySeededAniyomiRepositoryUrl).toList();
+    for (final repository in builtIn) {
+      repositories.remove(repository);
+      _pluginLists.remove(repository.url);
+    }
+    if (builtIn.isNotEmpty) {
+      await _saveRepositories();
+      talker.info('[Aniyomi] removed the built-in index');
+    }
+    var flags = 0;
+    for (final name in installed.keys.toList()) {
+      final plugin = installed[name]!;
+      if (plugin.hasSettings == null) continue;
+      installed[name] = plugin.withSettings(null);
+      flags++;
+    }
+    if (flags > 0) {
+      await _saveInstalled();
+      talker.info('[Aniyomi] cleared $flags settings flags until the engine re-answers');
     }
   }
 
@@ -334,8 +353,15 @@ class AniyomiRepository {
     if (enabled == value) return;
     enabled = value;
     publishInstalled();
-    unawaited(_configFile.write(() => {'enabled': enabled}));
+    unawaited(_saveConfig());
   }
+
+  /// Marks a `config.json` written by a build that has run [_migrateOnce]:
+  /// every write carries it, so the toggle never re-arms the migration.
+  static const _migrationKey = 'migrationV2';
+
+  Future<void> _saveConfig() =>
+      _configFile.write(() => {'enabled': enabled, _migrationKey: true});
 
   /// Sets what is installed on this device: repositories' plugin lists and each `.jar`
   /// where it lives.  Called once at startup and whenever the person installs or removes
