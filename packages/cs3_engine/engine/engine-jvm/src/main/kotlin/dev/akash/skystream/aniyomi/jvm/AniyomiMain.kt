@@ -45,7 +45,11 @@ private fun serveStdio(dataDir: File, protocol: PrintStream) {
     }
 
     val requests = SupervisorJob()
-    val scope = CoroutineScope(requests + Dispatchers.Default)
+    // IO, not Default: each request blocks its thread for a whole network
+    // round trip, and Default has one thread per core — a Home page's
+    // concurrent rows would queue behind each other and starve the engine's
+    // own CPU work.
+    val scope = CoroutineScope(requests + Dispatchers.IO)
     System.`in`.bufferedReader(Charsets.UTF_8).forEachLine { line ->
         if (line.isBlank()) return@forEachLine
         scope.launch {

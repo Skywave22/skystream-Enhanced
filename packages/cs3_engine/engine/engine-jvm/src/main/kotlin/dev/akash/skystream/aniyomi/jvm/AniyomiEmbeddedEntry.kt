@@ -17,7 +17,8 @@ import java.io.File
  * `dev.akash.skystream/aniyomi` method channel and its events channel.
  */
 object AniyomiEmbeddedEntry {
-    private val requests = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // IO: requests block for network round trips (see AniyomiMain).
+    private val requests = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Starts the engine against [dataDir]; the plugin calls this once, lazily. */
     @JvmStatic

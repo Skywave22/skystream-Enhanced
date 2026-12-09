@@ -32,6 +32,35 @@ AniyomiProvider _provider({AnProviderInfo info = const AnProviderInfo(name: 'Sou
   );
 }
 
+/// Answers each home row the way an engine does: Popular has items, Latest
+/// answers empty, and every reply names both rows.
+class _HomeHost extends MockAniyomiEngineHost {
+  final asked = <Object?>[];
+
+  @override
+  Future<Map<String, dynamic>> uiAction(
+    int session,
+    int node,
+    String action, [
+    Object? value,
+    String? sourceName,
+    String? sourceLang,
+  ]) async {
+    asked.add(value);
+    final items = value == 'Popular'
+        ? [
+            {'title': 'Show', 'url': 'https://site.test/show'},
+          ]
+        : const <Map<String, Object?>>[];
+    return {
+      'sections': [
+        {'name': value, 'items': items, 'error': null},
+      ],
+      'names': ['Popular', 'Latest'],
+    };
+  }
+}
+
 void main() {
   test('its id names its plugin and source, and reads back as Aniyomi', () {
     expect(AniyomiProvider.idFor('ext.test', 'Source'), 'aniyomi:ext.test/Source');
@@ -97,5 +126,29 @@ void main() {
 
   test('search answers nothing while the engine has none', () async {
     expect(await _provider().search('query'), isEmpty);
+  });
+
+  test('a home row that answers empty is not fetched a second time', () async {
+    const info = AnProviderInfo(
+      name: 'Source',
+      hasMainPage: true,
+      sections: ['Popular', 'Latest'],
+    );
+    final host = _HomeHost();
+    final provider = AniyomiProvider(
+      plugin: AnInstalledPlugin(
+        info: _info(),
+        filePath: '/tmp/extensions/aniyomi/ext.test.jar',
+        providers: const [info],
+      ),
+      provider: info,
+      host: host,
+      ensureLoaded: (_) async => 1,
+    );
+
+    final home = await provider.getHome();
+    expect(home.keys, ['Popular']);
+    expect(host.asked, unorderedEquals(['Popular', 'Latest']),
+        reason: 'one round trip per row; an empty answer is still an answer');
   });
 }

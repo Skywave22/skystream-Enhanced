@@ -1278,6 +1278,9 @@ class AniyomiProvider extends SkyStreamProvider {
     );
     Object? failure;
     List<String>? engineNames;
+    // Rows the engine answered, even with nothing in them: an empty row is an
+    // answer, not a failure to retry.
+    final answered = <String>{};
 
     Future<Map<String, List<MultimediaItem>>> fetchSection(
       String? section,
@@ -1308,6 +1311,7 @@ class AniyomiProvider extends SkyStreamProvider {
           final items = _list(resultSection['items']);
           final sectionName = _text(resultSection['name']) ?? provider.name;
           final error = resultSection['error'];
+          if (error == null) answered.add(sectionName);
           if (error != null) {
             // A failed section is why Home would render nothing; keep it
             // so an empty result reports the reason instead of silently
@@ -1342,11 +1346,12 @@ class AniyomiProvider extends SkyStreamProvider {
     final home = {for (final page in pages) ...page};
 
     // Second wave: rows the engine only named after the first fetch (the
-    // genre rows above), and any base row whose first attempt failed.
-    final fetched = home.keys.toSet();
+    // genre rows above), and any base row whose first attempt failed — not
+    // rows that answered empty, which would cost every Home load a second
+    // round trip for nothing.
     final missing = [
       for (final name in engineNames ?? const <String>[])
-        if (!fetched.contains(name)) name,
+        if (!home.containsKey(name) && !answered.contains(name)) name,
     ];
     if (missing.isNotEmpty) {
       final extra = await Future.wait([
