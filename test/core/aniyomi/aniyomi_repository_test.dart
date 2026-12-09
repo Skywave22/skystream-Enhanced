@@ -235,7 +235,7 @@ void main() {
     final repositories = File('$root/repositories.json');
     repositories.writeAsStringSync(jsonEncode([
       ...(jsonDecode(repositories.readAsStringSync()) as List),
-      {'url': legacySeededAniyomiRepositoryUrl, 'name': 'Jellyfin, Stremio, and Torbox', 'plugins': []},
+      {'url': legacySeededAniyomiRepositoryUrl, 'name': 'Jellyfin, Stremio, and Torbox', 'plugins': <Object?>[]},
     ]));
     final installed = File('$root/installed.json');
     final saved = (jsonDecode(installed.readAsStringSync()) as List).cast<Map<String, dynamic>>();
@@ -262,7 +262,7 @@ void main() {
     // The person adds that index on purpose after the migration ran.
     final root = (await AniyomiPaths.root()).path;
     File('$root/repositories.json').writeAsStringSync(jsonEncode([
-      {'url': legacySeededAniyomiRepositoryUrl, 'name': 'Secozzi', 'plugins': []},
+      {'url': legacySeededAniyomiRepositoryUrl, 'name': 'Secozzi', 'plugins': <Object?>[]},
     ]));
 
     final (:container, :repo) = await launch();
