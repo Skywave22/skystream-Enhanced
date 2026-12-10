@@ -188,4 +188,38 @@ void main() {
     expect(published.last, isEmpty);
     expect(Directory('${root.path}/code').listSync(), isEmpty);
   });
+
+  test('the site addresses load, are shared and cached', () async {
+    final repository = await started();
+    addTearDown(repository.dispose);
+    final source = await repository.addSource('Zenda-Cross');
+    site['$_base/urls.json'] =
+        '{"vega": {"name": "VMovies", "url": "https://vega.example"}}';
+
+    // Two providers asking at once share one request, and both get answers:
+    // a loader that waited on itself once hung every Home row forever.
+    final both = await Future.wait([
+      repository.baseUrls(source),
+      repository.baseUrls(source),
+    ]).timeout(const Duration(seconds: 5));
+    expect(both.first['vega'], {'name': 'VMovies', 'url': 'https://vega.example'});
+    expect(identical(both.first, both.last), isTrue);
+    expect(fetched.where((url) => url.contains('urls.json')), hasLength(1));
+
+    final again = await repository
+        .baseUrls(source)
+        .timeout(const Duration(seconds: 5));
+    expect(again['vega'], isNotNull);
+    expect(fetched.where((url) => url.contains('urls.json')), hasLength(1));
+  });
+
+  test('a source without site addresses still answers', () async {
+    final repository = await started();
+    addTearDown(repository.dispose);
+    final source = await repository.addSource('Zenda-Cross');
+    final urls = await repository
+        .baseUrls(source)
+        .timeout(const Duration(seconds: 5));
+    expect(urls, isEmpty);
+  });
 }

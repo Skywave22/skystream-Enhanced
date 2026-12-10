@@ -499,6 +499,9 @@ class VegaRepository extends ChangeNotifier implements VegaHost {
     if (cached != null && DateTime.now().difference(cached.at) < _baseUrlsAge) {
       return Future.value(cached.urls);
     }
+    // The callback below has a block body on purpose: `remove` returns this
+    // very future, and whenComplete waits for a future its callback returns,
+    // so `() => _baseUrlsLoading.remove(...)` would wait on itself forever.
     return _baseUrlsLoading[source.key] ??= () async {
       var urls = cached?.urls ?? const <String, dynamic>{};
       var at = DateTime.now();
@@ -512,6 +515,8 @@ class VegaRepository extends ChangeNotifier implements VegaHost {
       }
       _baseUrls[source.key] = (urls: urls, at: at);
       return urls;
-    }().whenComplete(() => _baseUrlsLoading.remove(source.key));
+    }().whenComplete(() {
+      _baseUrlsLoading.remove(source.key);
+    });
   }
 }

@@ -601,6 +601,67 @@ const String nuvioPolyfillSource = r'''
   };
   G.URLSearchParams = NuvioSearchParams;
 
+  // FormData with text fields, sent as multipart/form-data the way a browser
+  // sends it. A Blob or File value goes as its text.
+  function NuvioFormData() { this._pairs = []; }
+  NuvioFormData.prototype.append = function (k, v, filename) {
+    this._pairs.push([String(k), v == null ? '' : v, filename]);
+  };
+  NuvioFormData.prototype.set = function (k, v, filename) {
+    this.delete(k);
+    this.append(k, v, filename);
+  };
+  NuvioFormData.prototype.delete = function (k) {
+    k = String(k);
+    this._pairs = this._pairs.filter(function (p) { return p[0] !== k; });
+  };
+  NuvioFormData.prototype.get = function (k) {
+    k = String(k);
+    for (var i = 0; i < this._pairs.length; i++) {
+      if (this._pairs[i][0] === k) return this._pairs[i][1];
+    }
+    return null;
+  };
+  NuvioFormData.prototype.getAll = function (k) {
+    k = String(k);
+    return this._pairs.filter(function (p) { return p[0] === k; })
+      .map(function (p) { return p[1]; });
+  };
+  NuvioFormData.prototype.has = function (k) { return this.get(k) !== null; };
+  NuvioFormData.prototype.forEach = function (fn, thisArg) {
+    var self = this;
+    this._pairs.forEach(function (p) { fn.call(thisArg, p[1], p[0], self); });
+  };
+  NuvioFormData.prototype.entries = function () {
+    return this._pairs.map(function (p) { return [p[0], p[1]]; })[Symbol.iterator]();
+  };
+  NuvioFormData.prototype.keys = function () {
+    return this._pairs.map(function (p) { return p[0]; })[Symbol.iterator]();
+  };
+  NuvioFormData.prototype.values = function () {
+    return this._pairs.map(function (p) { return p[1]; })[Symbol.iterator]();
+  };
+  NuvioFormData.prototype[Symbol.iterator] = function () { return this.entries(); };
+  // { body, contentType } for a request.
+  NuvioFormData.prototype._encode = function () {
+    var boundary = '----SkyStreamFormBoundary' + bytesToHex(randomBytes(8));
+    var quote = function (v) { return String(v).replace(/"/g, '%22').replace(/\r?\n/g, ' '); };
+    var parts = this._pairs.map(function (p) {
+      var value = p[1];
+      var file = p[2] != null ? p[2] : (value && typeof value === 'object' && value.name);
+      var head = 'Content-Disposition: form-data; name="' + quote(p[0]) + '"';
+      if (file) head += '; filename="' + quote(file) + '"\r\nContent-Type: application/octet-stream';
+      var text = typeof value === 'string' ? value
+        : (value && typeof value._text === 'string' ? value._text : String(value));
+      return '--' + boundary + '\r\n' + head + '\r\n\r\n' + text + '\r\n';
+    });
+    return {
+      body: parts.join('') + '--' + boundary + '--\r\n',
+      contentType: 'multipart/form-data; boundary=' + boundary
+    };
+  };
+  G.FormData = NuvioFormData;
+
   // Scrapers rewrite addresses in place - `url.hostname = mirror`, then
   // `fetch(url.toString())` - so, as in the URL standard, every part is an
   // accessor over one parsed record: a change to any part shows in href, and a
@@ -919,6 +980,14 @@ const String nuvioPolyfillSource = r'''
         if (!headers['Content-Type'] && !headers['content-type']) {
           headers['Content-Type'] = 'application/x-www-form-urlencoded';
         }
+      } else if (body instanceof NuvioFormData) {
+        var form = body._encode();
+        body = form.body;
+        // The boundary is in the type, so the form's own type always wins.
+        Object.keys(headers).forEach(function (k) {
+          if (k.toLowerCase() === 'content-type') delete headers[k];
+        });
+        headers['Content-Type'] = form.contentType;
       } else if (body instanceof Uint8Array || body instanceof ArrayBuffer) {
         body = bytesToUtf8(toU8(body));
       } else {
@@ -1184,6 +1253,10 @@ const String nuvioPolyfillSource = r'''
     return id === undefined ? undefined : nodeHandle(this._doc, id);
   };
   Selection.prototype.toArray = function () { return this.get(); };
+  // `for (const el of $(sel))` and `[...$(sel)]`, as cheerio allows.
+  Selection.prototype[Symbol.iterator] = function () {
+    return this.toArray()[Symbol.iterator]();
+  };
   // What `end()` goes back to: the selection a find, filter or walk began from.
   function from(prev, next) { next._prev = prev; return next; }
   Selection.prototype.end = function () { return this._prev || this; };
@@ -1210,6 +1283,7 @@ const String nuvioPolyfillSource = r'''
     }
     var wrapped = new Selection(this._doc, []);
     wrapped.length = out.length;
+    for (var j = 0; j < out.length; j++) wrapped[j] = out[j];
     wrapped.get = function (i) { return i === undefined ? out : out[i]; };
     wrapped.toArray = function () { return out; };
     return wrapped;

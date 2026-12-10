@@ -1081,6 +1081,17 @@ void main() {
             request.response
               ..statusCode = 302
               ..headers.set('location', '/plain');
+          case final hop when hop.startsWith('/hop/'):
+            // `/hop/<n>` redirects n more times, then lands on /plain.
+            final left = int.parse(hop.substring(5));
+            request.response
+              ..statusCode = 301
+              ..headers.set('location', left > 1 ? '/hop/${left - 1}' : '/plain');
+          case '/see-other':
+            await request.drain<void>();
+            request.response
+              ..statusCode = 303
+              ..headers.set('location', '/echo-body');
           case '/echo-body':
             final body = await utf8.decoder.bind(request).join();
             request.response
@@ -1138,6 +1149,25 @@ void main() {
       });
       expect(manual['status'], 302);
       expect((manual['headers'] as Map)['location'], '/plain');
+    });
+
+    test('follows a mirror chain of many domains, as browsers do', () async {
+      final http = NuvioEngineHttp();
+      addTearDown(http.close);
+      final result = await http.fetch({'url': '$base/hop/7'});
+      expect(result['status'], 200);
+      expect(result['body'], 'hello');
+    });
+
+    test('a 303 after a post is fetched with a GET', () async {
+      final http = NuvioEngineHttp();
+      addTearDown(http.close);
+      final result = await http.fetch({
+        'url': '$base/see-other',
+        'method': 'POST',
+        'body': 'a=1',
+      });
+      expect(result['body'], 'GET:');
     });
 
     test('posts a body', () async {

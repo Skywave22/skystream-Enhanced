@@ -111,6 +111,17 @@ void main() {
               );
             case '/echo':
               response.write(await utf8.decoder.bind(request).join());
+            case '/form':
+              final type = request.headers.contentType;
+              final body = await utf8.decoder.bind(request).join();
+              response.write('${type?.mimeType}|${type?.parameters['boundary'] != null}|$body');
+            case final hop when hop.startsWith('/hop/'):
+              // A mirror that hops across domains: `/hop/<n>` redirects n
+              // more times, then lands on the page.
+              final left = int.parse(hop.substring(5));
+              response
+                ..statusCode = 301
+                ..headers.set('location', left > 1 ? '/hop/${left - 1}' : '/page');
             default:
               response.statusCode = 404;
               response.write('gone');
@@ -194,6 +205,44 @@ void main() {
         expect(post['title'], 'dark knight');
         expect(jsonDecode(post['link'] as String), {'a': 1});
         expect(post['image'], '404404');
+      });
+
+      test('runs extractor code as the shared extractors write it', () async {
+        // hubcloud's extractor walks selections with for...of, calls axios as
+        // a function, and its hosts redirect through several mirrors.
+        const code = '''
+          exports.getStream = async ({ link, providerContext }) => {
+            const { axios, cheerio } = providerContext;
+            const res = await axios(link, { maxRedirects: 5 });
+            const \$ = cheerio.load(res.data);
+            const hrefs = [];
+            for (const el of \$('.post a')) hrefs.push(\$(el).attr('href'));
+            const images = [...\$('img')].map((el) => \$(el).attr('src'));
+            const titles = \$('a').map((i, el) => \$(el).text());
+            const form = new FormData();
+            form.append('token', 'a,b');
+            const posted = await axios.post(link.replace(/hop.*/, 'form'), form);
+            return [
+              { server: hrefs.join(' '), link: images.join(' '), type: titles[1] },
+              { server: 'form', link: posted.data, type: 'text' },
+            ];
+          };
+        ''';
+        final result = await call(
+          code,
+          'getStream',
+          args: {'link': '$site/hop/7'},
+        );
+        expect(result.error, isNull);
+        final streams = (result.value! as List).cast<Map<String, dynamic>>();
+        expect(streams.first, {
+          'server': '/one /two',
+          'link': '1.jpg 2.jpg',
+          'type': 'Two',
+        });
+        final posted = streams.last['link'] as String;
+        expect(posted, startsWith('multipart/form-data|true|'));
+        expect(posted, contains('name="token"\r\n\r\na,b\r\n'));
       });
 
       test('keeps providerGlobal and kvStore from one call to the next', () async {

@@ -152,6 +152,8 @@ String vegaPrelude({
       if (body instanceof G.URLSearchParams) {
         body = body.toString();
         if (!hasHeader(headers, 'content-type')) headers['Content-Type'] = 'application/x-www-form-urlencoded';
+      } else if (body instanceof G.FormData) {
+        // fetch sends it as multipart, with the boundary in its own type.
       } else if (!(body instanceof ArrayBuffer) && !(body instanceof Uint8Array)) {
         body = JSON.stringify(body);
         if (!hasHeader(headers, 'content-type')) headers['Content-Type'] = 'application/json';
@@ -191,32 +193,39 @@ String vegaPrelude({
       }
       var read = binary ? res.arrayBuffer() : res.text();
       return read.then(function (raw) {
-        var data = raw;
-        if (!binary && config.responseType !== 'text' && typeof raw === 'string') {
-          try { data = raw ? JSON.parse(raw) : raw; } catch (e) { data = raw; }
-        }
-        var response = {
-          data: data,
-          status: res.status,
-          statusText: res.statusText,
-          headers: responseHeaders,
-          config: config,
-          request: { url: url, responseURL: res.url, res: { responseUrl: res.url } }
-        };
-        var validate = config.validateStatus === undefined
-          ? function (s) { return s >= 200 && s < 300; }
-          : config.validateStatus;
-        if (validate && !validate(res.status)) {
-          throw axiosError(
-            'Request failed with status code ' + res.status,
-            res.status >= 500 ? 'ERR_BAD_RESPONSE' : 'ERR_BAD_REQUEST',
-            config,
-            response
-          );
-        }
-        return response;
+        return { res: res, headers: responseHeaders, raw: raw };
       });
-    }, function (error) {
+    }).then(function (read) {
+      // A step of its own, not inside the read: a throw here rejects a promise
+      // that already has its handler, instead of one that gets it a turn
+      // later and is logged as an unhandled rejection meanwhile.
+      var res = read.res, responseHeaders = read.headers, raw = read.raw;
+      var data = raw;
+      if (!binary && config.responseType !== 'text' && typeof raw === 'string') {
+        try { data = raw ? JSON.parse(raw) : raw; } catch (e) { data = raw; }
+      }
+      var response = {
+        data: data,
+        status: res.status,
+        statusText: res.statusText,
+        headers: responseHeaders,
+        config: config,
+        request: { url: url, responseURL: res.url, res: { responseUrl: res.url } }
+      };
+      var validate = config.validateStatus === undefined
+        ? function (s) { return s >= 200 && s < 300; }
+        : config.validateStatus;
+      if (validate && !validate(res.status)) {
+        throw axiosError(
+          'Request failed with status code ' + res.status,
+          res.status >= 500 ? 'ERR_BAD_RESPONSE' : 'ERR_BAD_REQUEST',
+          config,
+          response
+        );
+      }
+      return response;
+    }).then(null, function (error) {
+      if (error && error.isAxiosError && error.response) throw error;
       if (timedOut) {
         throw axiosError('timeout of ' + config.timeout + 'ms exceeded', 'ECONNABORTED', config);
       }

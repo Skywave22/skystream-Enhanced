@@ -567,6 +567,10 @@ class NuvioEngineHttp {
   /// Most of a video, audio or other binary body that is read.
   static const int mediaBodyLimit = 1024 * 1024;
 
+  /// Redirects followed for one request, as browsers and OkHttp do: mirror
+  /// sites hop across several domains (movies4u: seven) before answering.
+  static const int maxRedirects = 20;
+
   /// Deliberately has no `badCertificateCallback`: this client replays the
   /// per-host cookie jar upstream and the JSON it fetches decides where the
   /// video lives, so accepting any certificate would let an on-path attacker
@@ -772,8 +776,8 @@ class NuvioEngineHttp {
   /// `{errorKey: message}` so the JS side can reject its promise.
   Future<Map<String, dynamic>> fetch(Map<String, dynamic> data) async {
     final rawUrl = data['url']?.toString() ?? '';
-    final method = (data['method']?.toString() ?? 'GET').toUpperCase();
-    final body = data['body']?.toString();
+    final initialMethod = (data['method']?.toString() ?? 'GET').toUpperCase();
+    final initialBody = data['body']?.toString();
     final follow = data['follow'] != false;
     // `responseType: 'arraybuffer'`: the bytes as they came, in base64, not
     // read as UTF-8 text that would mangle them.
@@ -789,6 +793,8 @@ class NuvioEngineHttp {
     Future<Map<String, dynamic>> doFetch({bool persistent = true}) async {
       var uri = Uri.parse(rawUrl);
       var redirects = 0;
+      var method = initialMethod;
+      var body = initialBody;
       while (true) {
         if (_closed) return {errorKey: 'client closed'};
         final request = await _client.openUrl(method, uri);
@@ -833,10 +839,18 @@ class NuvioEngineHttp {
             response.statusCode >= 300 &&
             response.statusCode < 400 &&
             location != null;
-        if (isRedirect && follow && redirects < 5) {
+        if (isRedirect && follow && redirects < maxRedirects) {
           redirects++;
           unawaited(response.drain<void>().catchError((_) {}));
           uri = uri.resolve(location);
+          // As browsers do: a 303, and a 301 or 302 to a POST, is followed
+          // with a GET and no body; 307 and 308 repeat the request as is.
+          final status = response.statusCode;
+          if (status == 303 && method != 'HEAD' ||
+              (status == 301 || status == 302) && method == 'POST') {
+            method = 'GET';
+            body = null;
+          }
           continue;
         }
 
@@ -893,9 +907,9 @@ class NuvioEngineHttp {
 
     Map<String, dynamic> asked(String url) => {
       'url': url,
-      'method': method,
+      'method': initialMethod,
       'headers': headers,
-      'body': body,
+      'body': initialBody,
     };
 
     // A site that lets only the browser through is asked from its page.
