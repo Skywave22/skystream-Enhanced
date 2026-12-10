@@ -10,6 +10,7 @@
 #include <functional>
 #include <future>
 #include <ctime>
+#include <vector>
 #ifdef _MSC_VER
 #define DLLEXPORT __declspec(dllexport)
 #else
@@ -344,12 +345,53 @@ extern "C"
         return new JSValue(JS_NULL);
     }
 
+    // A promise rejected with no handler yet. Held until the job queue
+    // drains: code that awaits a call which already failed attaches its
+    // handler a job later, and only what is still unhandled then is reported.
+    struct PendingRejection {
+      JSContext *ctx;
+      JSValue promise;
+      JSValue reason;
+    };
+
     struct RuntimeOpaque {
       JSChannel * channel;
       int64_t timeout;
       int64_t start;
       volatile int32_t interrupted;
+      std::vector<PendingRejection> rejections;
     };
+
+    static void free_rejection(JSRuntime *rt, PendingRejection &rejection)
+    {
+        JS_FreeValueRT(rt, rejection.promise);
+        JS_FreeValueRT(rt, rejection.reason);
+    }
+
+    // Reports the rejections still unhandled, once the job queue is empty.
+    static void report_rejections(JSRuntime *rt, RuntimeOpaque *opaque)
+    {
+        std::vector<PendingRejection> pending;
+        pending.swap(opaque->rejections);
+        for (auto &rejection : pending) {
+            opaque->channel(rejection.ctx, JSChannelType_PROMISE_TRACK, &rejection.reason);
+            free_rejection(rt, rejection);
+        }
+    }
+
+    // Forgets the rejections of [ctx] (all of them when null) unreported.
+    static void drop_rejections(JSRuntime *rt, RuntimeOpaque *opaque, JSContext *ctx)
+    {
+        auto &list = opaque->rejections;
+        for (auto it = list.begin(); it != list.end();) {
+            if (ctx == nullptr || it->ctx == ctx) {
+                free_rejection(rt, *it);
+                it = list.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
 
     JSModuleDef *js_module_loader(
       JSContext *ctx,
@@ -383,9 +425,21 @@ extern "C"
                                     JSValueConst reason,
                                     bool is_handled, void *opaque)
     {
-        if (is_handled)
-        return;
-        ((RuntimeOpaque *)opaque)->channel(ctx, JSChannelType_PROMISE_TRACK, &reason);
+        auto *op = (RuntimeOpaque *)opaque;
+        // The runtime is being freed: nothing is left to report to.
+        if (JS_GetRuntimeOpaque(JS_GetRuntime(ctx)) == nullptr) return;
+        if (is_handled) {
+            auto &list = op->rejections;
+            for (auto it = list.begin(); it != list.end(); ++it) {
+                if (JS_VALUE_GET_PTR(it->promise) == JS_VALUE_GET_PTR(promise)) {
+                    free_rejection(JS_GetRuntime(ctx), *it);
+                    list.erase(it);
+                    break;
+                }
+            }
+            return;
+        }
+        op->rejections.push_back({ctx, JS_DupValue(ctx, promise), JS_DupValue(ctx, reason)});
     }
 
     int js_interrupt_handler(JSRuntime * rt, void * opaque) {
@@ -483,6 +537,8 @@ extern "C"
 
     DLLEXPORT void jsFreeRuntime(JSRuntime *rt)
     {
+        auto *opaque = (RuntimeOpaque *)JS_GetRuntimeOpaque(rt);
+        if (opaque) drop_rejections(rt, opaque, nullptr);
         JS_SetRuntimeOpaque(rt, nullptr);
         JS_FreeRuntime(rt);
     }
@@ -500,6 +556,9 @@ extern "C"
 
     DLLEXPORT void jsFreeContext(JSContext *ctx)
     {
+        JSRuntime *rt = JS_GetRuntime(ctx);
+        auto *opaque = (RuntimeOpaque *)JS_GetRuntimeOpaque(rt);
+        if (opaque) drop_rejections(rt, opaque, ctx);
         JS_FreeContext(ctx);
     }
 
@@ -758,6 +817,10 @@ extern "C"
         JS_UpdateStackTop(rt);
         JSContext *ctx;
         int ret = JS_ExecutePendingJob(rt, &ctx);
+        if (ret == 0) {
+            auto *opaque = (RuntimeOpaque *)JS_GetRuntimeOpaque(rt);
+            if (opaque && !opaque->rejections.empty()) report_rejections(rt, opaque);
+        }
         return ret;
     }
 
