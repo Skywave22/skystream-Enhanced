@@ -1,10 +1,13 @@
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:open_file/open_file.dart';
+
 import '../utils/app_utils.dart';
+import 'local_proxy_service.dart';
 
 /// Represents an external video player that can be launched from Skystream.
 class ExternalPlayer {
@@ -52,8 +55,46 @@ enum ExternalHeaderSupport {
   any,
 }
 
+/// What to hand an external player: see [ExternalPlayerService.handoff].
+@immutable
+class ExternalHandoff {
+  const ExternalHandoff({
+    required this.url,
+    this.headers,
+    this.dropped = const <String>[],
+  });
+
+  final String url;
+  final Map<String, String>? headers;
+
+  /// Header names the player will not send. Empty means it makes the same
+  /// request the source was resolved with.
+  final List<String> dropped;
+}
+
 class ExternalPlayerService {
   ExternalPlayerService._();
+
+  /// Builds the local proxy URL for a hand-off; null when there is none.
+  /// Replaced in tests, where binding a real socket cannot complete.
+  @visibleForTesting
+  Future<String?> Function(String url, Map<String, String> headers) proxyUrl =
+      _localProxyUrl;
+
+  static Future<String?> _localProxyUrl(
+    String url,
+    Map<String, String> headers,
+  ) async {
+    final proxy = LocalProxyService.instance;
+    await proxy.startServer();
+    if (proxy.port == 0) return null;
+    return proxy.getProxyUrl(
+      url,
+      headers: headers,
+      options: ProxyOptions.forHeaders(headers),
+    );
+  }
+
   static final ExternalPlayerService instance = ExternalPlayerService._();
 
   /// All known external players across platforms.
@@ -333,6 +374,39 @@ class ExternalPlayerService {
   /// here on.
   /// [playerId] — the external player ID to use
   /// [title] — optional video title for players that support it
+  /// [url] and [headers] as [player] can actually be handed them.
+  ///
+  /// When the player cannot send every header the link needs, the link goes
+  /// through SkyStream's local proxy instead, as the built-in player's does:
+  /// the player asks the proxy for a plain loopback URL and the proxy makes the
+  /// real request with every header, across redirects and for each HLS
+  /// segment. Without it a Referer-bound link - most Aniyomi and many
+  /// CloudStream sources - reached the other app as a 403 it shows as a black
+  /// screen.
+  ///
+  /// iOS is the exception: SkyStream is suspended, and its proxy with it, as
+  /// soon as the other app is in front. There, and if the proxy cannot start,
+  /// the link goes as it is and [ExternalHandoff.dropped] says what is lost.
+  Future<ExternalHandoff> handoff(
+    ExternalPlayer player,
+    String url,
+    Map<String, String>? headers, {
+    TargetPlatform? platform,
+  }) async {
+    final dropped = unsupportedHeaders(player, headers, platform: platform);
+    if (dropped.isEmpty) return ExternalHandoff(url: url, headers: headers);
+
+    final scheme = Uri.tryParse(url)?.scheme;
+    final proxiable =
+        (platform ?? defaultTargetPlatform) != TargetPlatform.iOS &&
+        (scheme == 'http' || scheme == 'https');
+    if (proxiable) {
+      final proxied = await proxyUrl(url, headers!);
+      if (proxied != null) return ExternalHandoff(url: proxied);
+    }
+    return ExternalHandoff(url: url, headers: headers, dropped: dropped);
+  }
+
   Future<bool> launch(
     String videoUrl, {
     Map<String, String>? headers,
@@ -388,14 +462,16 @@ class ExternalPlayerService {
       // into `HTTP_HEADERS` and friends). They are best-effort: VLC, MX and
       // Just Player read them, other players ignore them, so the header
       // table above still counts Android as carrying nothing guaranteed.
-      final result = await _playerChannel
-          .invokeMethod<bool>('launchVideoInPlayer', {
-            'url': videoUrl,
-            'package': player.androidPackage,
-            'mimeType': 'video/*',
-            'title': ?title,
-            'headers': headers,
-          });
+      final result = await _playerChannel.invokeMethod<bool>(
+        'launchVideoInPlayer',
+        {
+          'url': videoUrl,
+          'package': player.androidPackage,
+          'mimeType': 'video/*',
+          'title': ?title,
+          'headers': headers,
+        },
+      );
       return result ?? false;
     } on PlatformException catch (e) {
       if (kDebugMode) debugPrint('Android external player error: ${e.message}');

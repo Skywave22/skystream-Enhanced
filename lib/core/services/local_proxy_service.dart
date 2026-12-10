@@ -30,6 +30,25 @@ class ProxyOptions {
       referer: json['referer']?.toString(),
     );
   }
+
+  /// Options that present [headers] on the proxied request unchanged.
+  ///
+  /// The proxy strips Cookie by default, so a source whose link answers only
+  /// to its cookies would lose them on exactly the route meant to carry them;
+  /// this keeps the cookies [headers] names, and only those.
+  factory ProxyOptions.forHeaders(Map<String, String> headers) {
+    for (final entry in headers.entries) {
+      if (entry.key.toLowerCase() != 'cookie') continue;
+      return ProxyOptions(
+        keepCookies: entry.value
+            .split(';')
+            .map((pair) => pair.split('=').first.trim())
+            .where((name) => name.isNotEmpty)
+            .toList(),
+      );
+    }
+    return ProxyOptions();
+  }
 }
 
 class LocalProxyService {

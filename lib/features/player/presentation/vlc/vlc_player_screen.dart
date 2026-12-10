@@ -4974,24 +4974,11 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
       LocalProxyService.instance.getProxyUrl(
         uri.toString(),
         headers: headers,
-        // Without this the proxy strips Cookie outright
-        // (local_proxy_service.dart:563), which would defeat the whole point
-        // of routing through it. Keep exactly the cookies the source supplied.
-        options: ProxyOptions(keepCookies: _cookieNames(headers)),
+        // Without this the proxy strips Cookie outright, which would defeat
+        // the whole point of routing through it.
+        options: ProxyOptions.forHeaders(headers),
       ),
     );
-  }
-
-  List<String> _cookieNames(Map<String, String> headers) {
-    for (final entry in headers.entries) {
-      if (entry.key.toLowerCase() != 'cookie') continue;
-      return entry.value
-          .split(';')
-          .map((pair) => pair.split('=').first.trim())
-          .where((name) => name.isNotEmpty)
-          .toList();
-    }
-    return const <String>[];
   }
 
   /// Keeps libVLC's length for an HLS stream honest - see

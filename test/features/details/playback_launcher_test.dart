@@ -13,6 +13,7 @@ import 'package:skystream/core/extensions/base_provider.dart';
 import 'package:skystream/core/extensions/extension_manager.dart';
 import 'package:skystream/core/router/app_router.dart';
 import 'package:skystream/core/services/download_service.dart';
+import 'package:skystream/core/services/external_player_service.dart';
 import 'package:skystream/core/services/notification_service.dart';
 import 'package:skystream/features/details/presentation/playback_launcher.dart';
 import 'package:skystream/features/settings/presentation/player_settings_provider.dart';
@@ -124,12 +125,26 @@ void main() {
   });
 
   group('headers the chosen player cannot carry', () {
-    testWidgets('are reported before the hand-off, not dropped into it', (
+    StreamResult refererBound() => const StreamResult(
+      url: 'https://cdn.test/a.mkv',
+      source: 'alpha',
+      headers: <String, String>{'Referer': 'https://origin.test/'},
+    );
+
+    final realProxy = ExternalPlayerService.instance.proxyUrl;
+    tearDown(() => ExternalPlayerService.instance.proxyUrl = realProxy);
+
+    testWidgets('go through the local proxy, which sends them itself', (
       tester,
     ) async {
-      // A widget test runs as Android, and the intent MainActivity.kt builds
-      // has no slot for a header: a source bound to its Referer cannot be
-      // played by any app we hand it to there.
+      // A widget test runs as Android, where the intent has no slot a player
+      // must honour for a header. The proxy makes the request instead, so the
+      // player is handed a loopback URL and nothing is lost.
+      final handed = <String, Map<String, String>>{};
+      ExternalPlayerService.instance.proxyUrl = (url, headers) async {
+        handed[url] = headers;
+        return 'http://127.0.0.1:9/proxy';
+      };
       final _Harness harness = await _pump(
         tester,
         preferredPlayer: 'mx_player',
@@ -140,13 +155,42 @@ void main() {
           harness.context,
           item: item,
           videoUrl: 'tmdb:603',
-          streams: const <StreamResult>[
-            StreamResult(
-              url: 'https://cdn.test/a.mkv',
-              source: 'alpha',
-              headers: <String, String>{'Referer': 'https://origin.test/'},
-            ),
-          ],
+          streams: <StreamResult>[refererBound()],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(handed, <String, Map<String, String>>{
+        'https://cdn.test/a.mkv': <String, String>{
+          'Referer': 'https://origin.test/',
+        },
+      });
+      for (final ToastItem toast in harness.notifications.toasts) {
+        expect(toast.message, isNot(contains('cannot send')));
+      }
+      // MX Player is not on this host, so the hand-off still falls back; the
+      // built-in player gets the original link, headers and all.
+      expect(find.text('player'), findsOneWidget);
+      expect(harness.pushed!.preloadedStreams!.single.headers, <String, String>{
+        'Referer': 'https://origin.test/',
+      });
+      await _drainToasts(tester);
+    });
+
+    testWidgets('are reported before the hand-off when no proxy can carry '
+        'them', (tester) async {
+      ExternalPlayerService.instance.proxyUrl = (_, _) async => null;
+      final _Harness harness = await _pump(
+        tester,
+        preferredPlayer: 'mx_player',
+      );
+
+      unawaited(
+        harness.launcher.playResolved(
+          harness.context,
+          item: item,
+          videoUrl: 'tmdb:603',
+          streams: <StreamResult>[refererBound()],
         ),
       );
       await tester.pumpAndSettle();
@@ -278,52 +322,18 @@ void main() {
   });
 
   group("a Play an extension's own full-screen screen took", () {
-    testWidgets('ends quietly with a chosen player too: no fallback to the built-in one, which would open it again', (
-      tester,
-    ) async {
-      // Phase 7c's §4: the game played in its own screen during the links call.
-      final _Harness harness = await _pump(
-        tester,
-        preferredPlayer: 'mx_player',
-        overrides: [
-          activeProviderProvider.overrideWithValue(_ScreenProvider()),
-          downloadServiceProvider.overrideWith((Ref ref) => _NoDownloads(ref)),
-        ],
-      );
-      unawaited(
-        harness.launcher.play(
-          harness.context,
-          'cs3data:cG9rZW1vbg==',
-          baseItem: MultimediaItem(title: 'Pokemon', url: '', posterUrl: ''),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('player'), findsNothing);
-      expect(find.text('home'), findsOneWidget);
-      expect(harness.notifications.toasts, isEmpty);
-    });
-
-    for (final outcome in ['ends quietly', 'answers links', 'fails']) {
-      testWidgets('with a chosen player, a call that $outcome under the screen still up takes away its dialog only', (
-        tester,
-      ) async {
-        // The screen is the extension's to close: a bare pop took it instead of the dialog under it.
-        final game = MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('game')));
-        late final _Harness harness;
-        void shown() => unawaited(Navigator.of(harness.context, rootNavigator: true).push(game));
-        harness = await _pump(
+    testWidgets(
+      'ends quietly with a chosen player too: no fallback to the built-in one, which would open it again',
+      (tester) async {
+        // Phase 7c's §4: the game played in its own screen during the links call.
+        final _Harness harness = await _pump(
           tester,
           preferredPlayer: 'mx_player',
           overrides: [
-            activeProviderProvider.overrideWithValue(switch (outcome) {
-              'answers links' => _ScreenProvider(
-                shown: shown,
-                links: const [StreamResult(url: 'https://cdn.test/a.mkv', source: 'alpha')],
-              ),
-              'fails' => _ScreenProvider(shown: shown, error: Exception('boom')),
-              _ => _ScreenProvider(shown: shown),
-            }),
-            downloadServiceProvider.overrideWith((Ref ref) => _NoDownloads(ref)),
+            activeProviderProvider.overrideWithValue(_ScreenProvider()),
+            downloadServiceProvider.overrideWith(
+              (Ref ref) => _NoDownloads(ref),
+            ),
           ],
         );
         unawaited(
@@ -334,10 +344,66 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('game', skipOffstage: false), findsOneWidget);
-        expect(find.byType(LoadingDialog, skipOffstage: false), findsNothing);
-        await _drainToasts(tester);
-      });
+        expect(find.text('player'), findsNothing);
+        expect(find.text('home'), findsOneWidget);
+        expect(harness.notifications.toasts, isEmpty);
+      },
+    );
+
+    for (final outcome in ['ends quietly', 'answers links', 'fails']) {
+      testWidgets(
+        'with a chosen player, a call that $outcome under the screen still up takes away its dialog only',
+        (tester) async {
+          // The screen is the extension's to close: a bare pop took it instead of the dialog under it.
+          final game = MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('game')),
+          );
+          late final _Harness harness;
+          void shown() => unawaited(
+            Navigator.of(harness.context, rootNavigator: true).push(game),
+          );
+          harness = await _pump(
+            tester,
+            preferredPlayer: 'mx_player',
+            overrides: [
+              activeProviderProvider.overrideWithValue(switch (outcome) {
+                'answers links' => _ScreenProvider(
+                  shown: shown,
+                  links: const [
+                    StreamResult(
+                      url: 'https://cdn.test/a.mkv',
+                      source: 'alpha',
+                    ),
+                  ],
+                ),
+                'fails' => _ScreenProvider(
+                  shown: shown,
+                  error: Exception('boom'),
+                ),
+                _ => _ScreenProvider(shown: shown),
+              }),
+              downloadServiceProvider.overrideWith(
+                (Ref ref) => _NoDownloads(ref),
+              ),
+            ],
+          );
+          unawaited(
+            harness.launcher.play(
+              harness.context,
+              'cs3data:cG9rZW1vbg==',
+              baseItem: MultimediaItem(
+                title: 'Pokemon',
+                url: '',
+                posterUrl: '',
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('game', skipOffstage: false), findsOneWidget);
+          expect(find.byType(LoadingDialog, skipOffstage: false), findsNothing);
+          await _drainToasts(tester);
+        },
+      );
     }
   });
 }
@@ -480,7 +546,10 @@ class _ScreenProvider implements SkyStreamProvider {
   @override
   void cancelInit() {}
   @override
-  Future<List<MultimediaItem>> search(String query, {CancelToken? cancelToken}) async => const [];
+  Future<List<MultimediaItem>> search(
+    String query, {
+    CancelToken? cancelToken,
+  }) async => const [];
   @override
   Future<Map<String, List<MultimediaItem>>> getHome() async => const {};
 
@@ -488,7 +557,8 @@ class _ScreenProvider implements SkyStreamProvider {
   Future<HomeSectionPage?> getHomeSection(String section, int page) async =>
       null;
   @override
-  Future<MultimediaItem> getDetails(String url) async => throw UnimplementedError();
+  Future<MultimediaItem> getDetails(String url) async =>
+      throw UnimplementedError();
 }
 
 /// Nothing is downloaded.
@@ -496,5 +566,8 @@ class _NoDownloads extends DownloadService {
   _NoDownloads(super.ref);
 
   @override
-  Future<File?> getDownloadedFile(MultimediaItem item, {Episode? episode}) async => null;
+  Future<File?> getDownloadedFile(
+    MultimediaItem item, {
+    Episode? episode,
+  }) async => null;
 }

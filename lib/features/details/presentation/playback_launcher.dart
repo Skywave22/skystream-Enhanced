@@ -223,16 +223,12 @@ class PlaybackLauncher {
       }
 
       if (streams.isEmpty) {
-        final playerName =
-            ExternalPlayerService.instance
-                .getPlayerById(playerId)
-                ?.displayName ??
-            playerId;
+        // The source answered with nothing to play. Saying the player was
+        // "not detected" blamed an app that was never asked.
         _ref
             .read(notificationServiceProvider)
             .showError(
-              AppLocalizations.of(context)!.playerNotDetected(playerName),
-              title: playerName,
+              AppLocalizations.of(context)!.playerNoStreamsFound,
               icon: Icons.play_circle_outline_rounded,
             );
         unawaited(_openInternal(context, item, episodeDataUrl));
@@ -293,16 +289,34 @@ class PlaybackLauncher {
     final player = service.getPlayerById(playerId);
     final playerName = player?.displayName ?? playerId;
 
-    // A scraped link that only answers to its Referer, User-Agent or Cookie
-    // is not guaranteed to survive every hand-off: the desktop CLIs take
-    // only what their flags admit, and the Android intent attaches the
-    // headers as extras the receiving player may or may not honour. Say
-    // what cannot be guaranteed here, before the hand-off — but warn only.
-    // The setting names an external player, so that player still gets the
-    // attempt; the built-in one takes over only if the launch fails.
-    final dropped = player == null
-        ? const <String>[]
-        : service.unsupportedHeaders(player, stream.headers);
+    // Scrapers occasionally emit links padded with whitespace, and the URL
+    // is the whole request the other app makes — it goes out trimmed.
+    String playUrl = stream.url.trim();
+    Map<String, String>? headers = stream.headers;
+    if (playUrl.startsWith("magnet:") ||
+        playUrl.endsWith(".torrent") ||
+        (playUrl.startsWith("/") && stream.source.contains("Torrent"))) {
+      final torrentUrl = await _ref
+          .read(torrentServiceProvider)
+          .getStreamUrl(playUrl);
+      if (torrentUrl != null) {
+        // SkyStream's own torrent server: it wants none of the source's headers.
+        playUrl = torrentUrl;
+        headers = null;
+      }
+    }
+
+    // A link that only answers to its Referer, User-Agent or Cookie goes
+    // through the local proxy when the player cannot send them (see
+    // [ExternalPlayerService.handoff]). Where even that is impossible, say so
+    // before the hand-off - but warn only: the setting names an external
+    // player, so that player still gets the attempt, and the built-in one
+    // takes over only if the launch fails.
+    final handoff = player == null
+        ? ExternalHandoff(url: playUrl, headers: headers)
+        : await service.handoff(player, playUrl, headers);
+    if (!context.mounted) return;
+    final dropped = handoff.dropped;
     if (dropped.isNotEmpty) {
       _ref
           .read(notificationServiceProvider)
@@ -315,23 +329,9 @@ class PlaybackLauncher {
           );
     }
 
-    // Scrapers occasionally emit links padded with whitespace, and the URL
-    // is the whole request the other app makes — it goes out trimmed.
-    String playUrl = stream.url.trim();
-    if (playUrl.startsWith("magnet:") ||
-        playUrl.endsWith(".torrent") ||
-        (playUrl.startsWith("/") && stream.source.contains("Torrent"))) {
-      final torrentUrl = await _ref
-          .read(torrentServiceProvider)
-          .getStreamUrl(playUrl);
-      if (torrentUrl != null) {
-        playUrl = torrentUrl;
-      }
-    }
-
     final success = await service.launch(
-      playUrl,
-      headers: stream.headers,
+      handoff.url,
+      headers: handoff.headers,
       playerId: playerId,
       title: item.title,
     );

@@ -158,4 +158,81 @@ void main() {
       );
     });
   });
+
+  group('the hand-off', () {
+    const referer = <String, String>{'Referer': 'https://origin.test/'};
+    final realProxy = service.proxyUrl;
+    final asked = <String>[];
+    setUp(() {
+      asked.clear();
+      service.proxyUrl = (url, headers) async {
+        asked.add(url);
+        return 'http://127.0.0.1:9/proxy';
+      };
+    });
+    tearDown(() => service.proxyUrl = realProxy);
+
+    test(
+      'goes through the proxy when the player would drop a header',
+      () async {
+        final handoff = await service.handoff(
+          mxPlayer,
+          'https://cdn.test/a.m3u8',
+          referer,
+          platform: TargetPlatform.android,
+        );
+        expect(handoff.url, 'http://127.0.0.1:9/proxy');
+        expect(handoff.headers, isNull, reason: 'the proxy sends them');
+        expect(handoff.dropped, isEmpty);
+        expect(asked, <String>['https://cdn.test/a.m3u8']);
+      },
+    );
+
+    test('is left alone when the player sends every header itself', () async {
+      final handoff = await service.handoff(
+        mpv,
+        'https://cdn.test/a.m3u8',
+        referer,
+        platform: TargetPlatform.linux,
+      );
+      expect(handoff.url, 'https://cdn.test/a.m3u8');
+      expect(handoff.headers, referer);
+      expect(asked, isEmpty);
+    });
+
+    test('is not proxied on iOS, where SkyStream is suspended', () async {
+      final handoff = await service.handoff(
+        infuse,
+        'https://cdn.test/a.m3u8',
+        referer,
+        platform: TargetPlatform.iOS,
+      );
+      expect(handoff.url, 'https://cdn.test/a.m3u8');
+      expect(handoff.dropped, <String>['Referer']);
+      expect(asked, isEmpty);
+    });
+
+    test('reports the loss when the proxy cannot start', () async {
+      service.proxyUrl = (_, _) async => null;
+      final handoff = await service.handoff(
+        mxPlayer,
+        'https://cdn.test/a.mkv',
+        referer,
+        platform: TargetPlatform.android,
+      );
+      expect(handoff.url, 'https://cdn.test/a.mkv');
+      expect(handoff.dropped, <String>['Referer']);
+    });
+
+    test('never proxies a local file', () async {
+      final handoff = await service.handoff(
+        mxPlayer,
+        '/storage/emulated/0/a.mkv',
+        referer,
+        platform: TargetPlatform.android,
+      );
+      expect(handoff.url, '/storage/emulated/0/a.mkv');
+      expect(asked, isEmpty);
+    });
+  });
 }
