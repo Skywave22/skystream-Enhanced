@@ -458,6 +458,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       
+      - uses: ./.github/actions/ensure-unzip
+
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'

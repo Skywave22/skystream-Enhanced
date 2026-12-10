@@ -375,6 +375,8 @@ jobs:
         with:
           ref: ${{ github.event.inputs.branch }}
 
+      - uses: ./.github/actions/ensure-unzip
+
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'

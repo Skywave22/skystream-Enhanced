@@ -1,0 +1,62 @@
+name: Ensure unzip
+description: >
+  Puts an `unzip` on PATH for Git Bash on Windows runners that no longer ship
+  one, so subosito/flutter-action can unpack the Flutter SDK.
+
+# Why: Git for Windows 2.56.1.windows.2 dropped unzip
+# (git-for-windows/git#6585, closed as not planned), and the windows-2022 /
+# windows-2025 runner images from 20261207 on carry that Git. flutter-action's
+# setup.sh unpacks the SDK zip with `unzip -q -o <zip> -d <dir>`, so every
+# Windows job without a warm Flutter cache died with "unzip: command not
+# found" before any of our code ran.
+#
+# The stand-in extracts with System32\tar.exe — the bsdtar that ships with
+# Windows itself and reads zip archives (the GNU tar Git Bash finds first
+# cannot). Nothing is downloaded, so there is no extra feed to hang on. When
+# the runner still has a real unzip this action does nothing.
+
+runs:
+  using: composite
+  steps:
+    - name: Provide unzip
+      if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        if command -v unzip >/dev/null 2>&1; then
+          echo "unzip present: $(command -v unzip)"
+          exit 0
+        fi
+        shim="$RUNNER_TEMP/unzip-shim"
+        mkdir -p "$shim"
+        cat > "$shim/unzip" <<'SHIM'
+        #!/usr/bin/env bash
+        # Minimal unzip for Windows runners: [-q] [-o] <archive> [-d <dir>].
+        # Extraction always overwrites, which is what -o asks for.
+        set -euo pipefail
+        dest=.
+        archive=
+        while [ $# -gt 0 ]; do
+          case "$1" in
+            -d) dest="$2"; shift 2 ;;
+            -*) shift ;;
+            *) [ -z "$archive" ] && archive="$1"; shift ;;
+          esac
+        done
+        [ -n "$archive" ] || { echo "unzip (shim): no archive given" >&2; exit 2; }
+        mkdir -p "$dest"
+        tar_exe="$(cygpath -u "${SYSTEMROOT:-C:\\Windows}")/System32/tar.exe"
+        exec "$tar_exe" -xf "$(cygpath -w "$archive")" -C "$(cygpath -w "$dest")"
+        SHIM
+        chmod +x "$shim/unzip"
+        echo "$shim" >> "$GITHUB_PATH"
+
+        # Prove it before flutter-action relies on it: zip a file with
+        # PowerShell, unpack it through the shim, compare.
+        probe="$RUNNER_TEMP/unzip-probe"
+        rm -rf "$probe" && mkdir -p "$probe/in" "$probe/out"
+        echo "skystream" > "$probe/in/hello.txt"
+        powershell.exe -NoProfile -Command \
+          "Compress-Archive -Path '$(cygpath -w "$probe/in/hello.txt")' -DestinationPath '$(cygpath -w "$probe/probe.zip")'"
+        "$shim/unzip" -q -o "$probe/probe.zip" -d "$probe/out"
+        grep -qx "skystream" "$probe/out/hello.txt"
+        echo "unzip shim installed at $shim (System32 tar.exe) and verified"

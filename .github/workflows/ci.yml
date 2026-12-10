@@ -427,6 +427,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Windows legs: the runner's Git Bash may have no unzip (see the action).
+      - uses: ./.github/actions/ensure-unzip
+
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
