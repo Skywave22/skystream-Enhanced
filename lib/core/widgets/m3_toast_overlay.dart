@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -103,60 +102,60 @@ class _M3ToastOverlayState extends ConsumerState<M3ToastOverlay> {
             child: ListenableBuilder(
               listenable: notificationService,
               builder: (context, _) {
-                  final toasts = notificationService.toasts;
-                  if (toasts.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
+                final toasts = notificationService.toasts;
+                if (toasts.isEmpty) {
+                  return const SizedBox.shrink();
+                }
 
-                  return IgnorePointer(
-                    ignoring: false,
-                    child: SafeArea(
-                      child: Align(
-                        alignment: isWideLayout
-                            ? Alignment.bottomRight
-                            : Alignment.bottomCenter,
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            left: isWideLayout ? 24 : 16,
-                            right: isWideLayout ? 24 : 16,
-                            bottom: isWideLayout ? 24 : 16,
+                return IgnorePointer(
+                  ignoring: false,
+                  child: SafeArea(
+                    child: Align(
+                      alignment: isWideLayout
+                          ? Alignment.bottomRight
+                          : Alignment.bottomCenter,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: isWideLayout ? 24 : 16,
+                          right: isWideLayout ? 24 : 16,
+                          bottom: isWideLayout ? 24 : 16,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: 360,
+                            minWidth: 160,
                           ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxWidth: 360,
-                              minWidth: 160,
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: isWideLayout
-                                  ? CrossAxisAlignment.end
-                                  : CrossAxisAlignment.center,
-                              children: [
-                                for (int i = 0; i < toasts.length; i++) ...[
-                                  if (i > 0) const SizedBox(height: 10),
-                                  _M3ToastCard(
-                                    key: ValueKey(toasts[i].id),
-                                    item: toasts[i],
-                                    onDismiss: () => notificationService
-                                        .dismissToast(toasts[i].id),
-                                    onHoverStart: () => notificationService
-                                        .pauseTimer(toasts[i].id),
-                                    onHoverEnd: () => notificationService
-                                        .resumeTimer(toasts[i].id),
-                                  ),
-                                ],
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: isWideLayout
+                                ? CrossAxisAlignment.end
+                                : CrossAxisAlignment.center,
+                            children: [
+                              for (int i = 0; i < toasts.length; i++) ...[
+                                if (i > 0) const SizedBox(height: 10),
+                                _M3ToastCard(
+                                  key: ValueKey(toasts[i].id),
+                                  item: toasts[i],
+                                  onDismiss: () => notificationService
+                                      .dismissToast(toasts[i].id),
+                                  onHoverStart: () => notificationService
+                                      .pauseTimer(toasts[i].id),
+                                  onHoverEnd: () => notificationService
+                                      .resumeTimer(toasts[i].id),
+                                ),
                               ],
-                            ),
+                            ],
                           ),
                         ),
                       ),
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
-        ],
-      );
+          ),
+      ],
+    );
   }
 }
 
@@ -339,10 +338,14 @@ class _M3ToastCardState extends State<_M3ToastCard>
     final primaryColor = _getPrimaryColor(theme);
     final iconData = widget.item.icon ?? _getDefaultIcon();
 
-    // M3 dynamic tokens
+    // M3 dynamic tokens. Dense enough to read over anything without a
+    // backdrop blur: this overlay sits above every route, the player
+    // included, and a blur there re-reads the playing video on every frame
+    // the toast is up - the stutter upstream #166 reported for the player's
+    // own controls - and is a backdrop read over the macOS/iOS platform view.
     final surfaceColor = isDark
-        ? const Color(0xD9211E29) // rgba(33, 30, 41, 0.85)
-        : theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.92);
+        ? const Color(0xF2211E29) // rgba(33, 30, 41, 0.95)
+        : theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.97);
 
     final borderColor = isDark
         ? const Color(0x1FFFFFFF) // rgba(255, 255, 255, 0.12)
@@ -382,123 +385,115 @@ class _M3ToastCardState extends State<_M3ToastCard>
                       ),
                     ],
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(22),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        // Primary Icon / Leading Widget with fast snappy bounce
+                        ScaleTransition(
+                          scale: _iconScaleAnimation,
+                          child:
+                              widget.item.leading ??
+                              Icon(iconData, size: 22, color: primaryColor),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            // Primary Icon / Leading Widget with fast snappy bounce
-                            ScaleTransition(
-                              scale: _iconScaleAnimation,
-                              child:
-                                  widget.item.leading ??
-                                  Icon(iconData, size: 22, color: primaryColor),
-                            ),
-                            const SizedBox(width: 12),
+                        const SizedBox(width: 12),
 
-                            // Content (Title + Body / Subtitle)
-                            Flexible(
-                              child: Semantics(
-                                container: true,
-                                liveRegion: true,
-                                label: _announcement,
-                                child: ExcludeSemantics(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      if (widget.item.title != null &&
-                                          widget.item.title!.isNotEmpty) ...[
-                                        Text(
-                                          widget.item.title!,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: isDark
-                                                ? const Color(0xFFE6E1E5)
-                                                : theme.colorScheme.onSurface,
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w500,
-                                            height: 1.2,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          widget.item.message,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: isDark
-                                                ? const Color(0xFFCAC4D0)
-                                                : theme
-                                                      .colorScheme
-                                                      .onSurfaceVariant,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w400,
-                                            height: 1.2,
-                                          ),
-                                        ),
-                                      ] else ...[
-                                        Text(
-                                          widget.item.message,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: isDark
-                                                ? const Color(0xFFE6E1E5)
-                                                : theme.colorScheme.onSurface,
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w500,
-                                            height: 1.25,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
+                        // Content (Title + Body / Subtitle)
+                        Flexible(
+                          child: Semantics(
+                            container: true,
+                            liveRegion: true,
+                            label: _announcement,
+                            child: ExcludeSemantics(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (widget.item.title != null &&
+                                      widget.item.title!.isNotEmpty) ...[
+                                    Text(
+                                      widget.item.title!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: isDark
+                                            ? const Color(0xFFE6E1E5)
+                                            : theme.colorScheme.onSurface,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      widget.item.message,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: isDark
+                                            ? const Color(0xFFCAC4D0)
+                                            : theme
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w400,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                  ] else ...[
+                                    Text(
+                                      widget.item.message,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: isDark
+                                            ? const Color(0xFFE6E1E5)
+                                            : theme.colorScheme.onSurface,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w500,
+                                        height: 1.25,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
-
-                            // Action button if available
-                            if (widget.item.actionLabel != null &&
-                                widget.item.onAction != null) ...[
-                              const SizedBox(width: 8),
-                              TextButton(
-                                onPressed: () {
-                                  widget.item.onAction!();
-                                  _handleDismiss();
-                                },
-                                style: TextButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  foregroundColor: primaryColor,
-                                ),
-                                child: Text(
-                                  widget.item.actionLabel!,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
+                          ),
                         ),
-                      ),
+
+                        // Action button if available
+                        if (widget.item.actionLabel != null &&
+                            widget.item.onAction != null) ...[
+                          const SizedBox(width: 8),
+                          TextButton(
+                            onPressed: () {
+                              widget.item.onAction!();
+                              _handleDismiss();
+                            },
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              foregroundColor: primaryColor,
+                            ),
+                            child: Text(
+                              widget.item.actionLabel!,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
