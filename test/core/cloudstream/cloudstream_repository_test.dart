@@ -709,8 +709,15 @@ void main() {
           .hasSettings;
     }
     expect(hasSettings, isTrue);
-    final saved = jsonDecode(File('${support.path}/extensions/cloudstream/installed.json').readAsStringSync()) as List;
-    expect((saved.single as Map)['hasSettings'], isTrue);
+    // Kept on disk too - but that write queues behind the install's own, so
+    // the state flips first and the file follows; wait for it the same way.
+    final file = File('${support.path}/extensions/cloudstream/installed.json');
+    Object? saved;
+    for (var i = 0; i < 200 && saved != true; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      saved = ((jsonDecode(file.readAsStringSync()) as List).single as Map)['hasSettings'];
+    }
+    expect(saved, isTrue);
   });
 
   test('learning settings loads only the plugins nobody has asked yet, one at a time', () async {
