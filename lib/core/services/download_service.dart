@@ -839,7 +839,27 @@ class DownloadService {
     return path;
   }
 
+  /// The finished download of [item] (or its [episode]), or null when there
+  /// is none — or when the check cannot be made at all.
+  ///
+  /// Every Play goes through here before streaming. On Android 11+ the public
+  /// Download folder answers `exists()` with errno 13 until storage access is
+  /// granted, and that error used to escape as an uncaught async error that
+  /// stopped playback outright (upstream #164). A folder this app cannot read
+  /// holds no download it can play, so any file-system error means "stream it".
   Future<File?> getDownloadedFile(
+    MultimediaItem item, {
+    Episode? episode,
+  }) async {
+    try {
+      return await _findDownloadedFile(item, episode: episode);
+    } on FileSystemException catch (error) {
+      talker.warning('[Downloads] local copy check skipped: $error');
+      return null;
+    }
+  }
+
+  Future<File?> _findDownloadedFile(
     MultimediaItem item, {
     Episode? episode,
   }) async {

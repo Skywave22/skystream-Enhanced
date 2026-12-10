@@ -257,44 +257,31 @@ void main() {
 
       // Rooted at the controls, not at the chip: the container is an
       // ANCESTOR of the chip, so a walk starting there would step straight
-      // past the very thing this is about. Only the bottom control pills may
-      // read the backdrop; the skip chip remains a painted surface.
+      // past the very thing this is about. Nothing in the controls reads the
+      // backdrop - not the chip, and not the bottom-bar pills either: a blur
+      // over the video re-reads the moving picture every frame the bar is up,
+      // which stuttered playback on Windows and TV boxes (upstream #166).
       final layers = _effectLayers(
         tester.renderObject(find.byType(VlcPlayerControls)),
       );
       expect(
-        layers
-            .where(
-              (l) => l is RenderAnimatedOpacity || l is RenderBackdropFilter,
-            )
-            .length,
-        layers.length,
+        layers.whereType<RenderBackdropFilter>(),
+        isEmpty,
         reason:
-            'only bar fades and bounded matte backdrops are allowed: '
+            'no backdrop read over the video: '
             '${layers.map((l) => '${l.runtimeType} ${l.paintBounds.size}').join(', ')}',
       );
-      final filters = layers.whereType<RenderBackdropFilter>().toList();
-      // One read of the video for the whole bar: the pills sit side by side,
-      // never over each other, so a shared backdrop blurs each of them the
-      // same at a third of the cost.
-      expect(filters.map((f) => f.backdropKey).toSet(), hasLength(1));
-      expect(filters.first.backdropKey, isNotNull);
-      final pills = find.byType(PlayerMattePill);
-      expect(filters.length, pills.evaluate().length);
-      for (final element in pills.evaluate()) {
-        final filter = find.descendant(
-          of: find.byWidget(element.widget),
-          matching: find.byType(BackdropFilter),
-        );
-        expect(
-          tester.getSize(filter),
-          tester.getSize(find.byWidget(element.widget)),
-        );
-        expect(
-          find.ancestor(of: filter, matching: find.byType(ClipRRect)),
-          findsWidgets,
-        );
-      }
+      expect(
+        layers.every((l) => l is RenderAnimatedOpacity),
+        isTrue,
+        reason: 'only the bars fade: '
+            '${layers.map((l) => '${l.runtimeType} ${l.paintBounds.size}').join(', ')}',
+      );
+      expect(
+        find.byType(PlayerMattePill),
+        findsWidgets,
+        reason: 'the pills are still there, painted',
+      );
       _expectNoLargeEffectLayer(tester, _phone);
     });
 

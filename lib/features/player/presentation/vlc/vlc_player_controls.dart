@@ -2411,43 +2411,39 @@ class _VlcPlayerControlsState extends ConsumerState<VlcPlayerControls> {
               _fading(
                 _absorbGestures(
                   _holdWhileHovered(
-                    // The bar's pills read the video behind them once,
-                    // between them; see [MatteGlassPill].
-                    BackdropGroup(
-                      child: PlayerBottomBar(
-                        isTv: isTv,
-                        // Everything but a television can drag the strip, so
-                        // everything but a television gets one line.
-                        scrollingActions: !isTv,
-                        // Its own boundary: the scrubber repaints on every
-                        // position tick, which would otherwise repaint the whole
-                        // bottom bar, scrim and every icon button.
-                        progressBar: RepaintBoundary(
-                          child: VlcProgressBar(
-                            controller: widget.controller,
-                            bufferedFraction: widget.bufferedFraction,
-                            isTv: isTv,
-                            isLive: widget.isLive,
-                            liveSegment: widget.liveSegment,
-                            onLiveSeek: widget.onLiveSeek,
-                            skipSegments: widget.skipSegments,
-                            // The clock is in the transport row on every form
-                            // factor now, drawn off the position this bar
-                            // publishes. A second one above the track would be
-                            // the same reading twice and a row of chrome over
-                            // the video for it.
-                            displayPosition: _clockPosition,
-                            // Held for the drag or the D-pad burst, then
-                            // released: the seek bar commits both as one end,
-                            // and reports one even when it cannot commit, so the
-                            // hold can never be stranded.
-                            onSeekStart: _beginSeekHold,
-                            onSeekEnd: _endSeekHold,
-                          ),
+                    PlayerBottomBar(
+                      isTv: isTv,
+                      // Everything but a television can drag the strip, so
+                      // everything but a television gets one line.
+                      scrollingActions: !isTv,
+                      // Its own boundary: the scrubber repaints on every
+                      // position tick, which would otherwise repaint the whole
+                      // bottom bar, scrim and every icon button.
+                      progressBar: RepaintBoundary(
+                        child: VlcProgressBar(
+                          controller: widget.controller,
+                          bufferedFraction: widget.bufferedFraction,
+                          isTv: isTv,
+                          isLive: widget.isLive,
+                          liveSegment: widget.liveSegment,
+                          onLiveSeek: widget.onLiveSeek,
+                          skipSegments: widget.skipSegments,
+                          // The clock is in the transport row on every form
+                          // factor now, drawn off the position this bar
+                          // publishes. A second one above the track would be
+                          // the same reading twice and a row of chrome over
+                          // the video for it.
+                          displayPosition: _clockPosition,
+                          // Held for the drag or the D-pad burst, then
+                          // released: the seek bar commits both as one end,
+                          // and reports one even when it cannot commit, so the
+                          // hold can never be stranded.
+                          onSeekStart: _beginSeekHold,
+                          onSeekEnd: _endSeekHold,
                         ),
-                        leading: _leading(l10n, settings, isTv: isTv),
-                        actions: _actions(l10n, settings, isTv: isTv),
                       ),
+                      leading: _leading(l10n, settings, isTv: isTv),
+                      actions: _actions(l10n, settings, isTv: isTv),
                     ),
                   ),
                 ),
