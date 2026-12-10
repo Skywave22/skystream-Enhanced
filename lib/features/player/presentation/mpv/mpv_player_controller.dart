@@ -122,6 +122,11 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
 
   VlcMediaSource? _source;
   int? _maxHeight;
+
+  /// The per-media properties the current media set, and what the engine
+  /// had for each before SkyStream first set it (see [mpvRestoreFor]).
+  Set<String> _mediaProperties = const {};
+  final Map<String, String> _originals = {};
   Duration? _durationCap;
 
   /// The engine has started the current file (`idle-active` went false).
@@ -483,7 +488,13 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
       url: source.uri.toString(),
     );
     _maxHeight = setup.maxHeight;
+    final restore = mpvRestoreFor(_mediaProperties, setup, _originals);
+    _mediaProperties = setup.properties.keys.toSet();
+    for (final entry in restore.entries) {
+      await _setProperty(entry.key, entry.value);
+    }
     for (final entry in setup.properties.entries) {
+      await _rememberOriginal(entry.key);
       await _setProperty(entry.key, entry.value);
     }
     if (_disposed || !identical(_source, source)) return;
@@ -738,7 +749,8 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
   void _settleSeek() {
     _seekGiveUp?.cancel();
     _seekGiveUp = null;
-    if (_pendingSeek.value == null) return;
+    // A seek still in flight fails once the player is disposed.
+    if (_disposed || _pendingSeek.value == null) return;
     _pendingSeek.value = null;
     _clock.seekSettled(_rawPosition);
   }
@@ -972,6 +984,17 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
   }
 
   // ---------------------------------------------------------------- helpers
+
+  /// Notes what the engine had for [name] before SkyStream first sets it.
+  Future<void> _rememberOriginal(String name) async {
+    final native = _native;
+    if (native == null || _disposed || _originals.containsKey(name)) return;
+    try {
+      _originals[name] = await native.getProperty(name);
+    } on Object {
+      // Unknown to this libmpv build: setting it will be refused too.
+    }
+  }
 
   Future<void> _setProperty(String name, String value) async {
     final native = _native;

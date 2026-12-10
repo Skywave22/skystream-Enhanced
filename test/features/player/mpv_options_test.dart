@@ -4,6 +4,8 @@
 /// language reach libmpv as they reach libVLC.
 library;
 
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skystream/features/player/domain/mpv_options.dart';
@@ -136,8 +138,25 @@ void main() {
       expect(properties['referrer'], 'https://site.example/');
       expect(
         properties['demuxer-lavf-o'],
-        contains('headers=Cookie: a=1; b=2\r\n'),
+        contains('headers=%18%Cookie: a=1; b=2\r\n'),
       );
+    });
+
+    test('keep a cookie with commas one value of the option list', () {
+      final lavf = setup(
+        headers: {'Cookie': 'exp=Mon, 01 Dec 2026; t=é'},
+      ).properties['demuxer-lavf-o']!;
+      const header = 'Cookie: exp=Mon, 01 Dec 2026; t=é\r\n';
+      expect(lavf, endsWith('headers=%${utf8.encode(header).length}%$header'));
+      expect(mpvListValue('a,b'), '%3%a,b');
+    });
+
+    test('accept HLS segments disguised as other files, live or not', () {
+      for (final live in [false, true]) {
+        final lavf = setup(live: live).properties['demuxer-lavf-o']!;
+        expect(lavf, contains('allowed_extensions=ALL'));
+        expect(lavf, contains('extension_picky=0'));
+      }
     });
 
     test('probe HLS shallowly and progressive files deeply', () {
@@ -155,6 +174,7 @@ void main() {
       expect(live['stream-lavf-o'], contains('reconnect_streamed=1'));
       expect(live['demuxer-lavf-o'], contains('seg_max_retry=5'));
       expect(live.containsKey('force-seekable'), isFalse);
+      expect(live['cache-pause-wait'], '2');
 
       final vod = setup().properties;
       expect(vod['force-seekable'], 'yes');
@@ -168,6 +188,32 @@ void main() {
       'hin,hi,eng',
     );
     expect(setup().properties.containsKey('alang'), isFalse);
+  });
+
+  test('puts back what the last media set and the next one does not', () {
+    final vod = setup(
+      headers: {'Referer': 'https://one.example/', 'User-Agent': 'UA/1'},
+      options: [':audio-language=hin'],
+    );
+    final live = setup(live: true);
+    const originals = {
+      'referrer': '',
+      'user-agent': 'libmpv',
+      'alang': '',
+      'force-seekable': 'no',
+    };
+    final restore = mpvRestoreFor(vod.properties.keys, live, originals);
+    expect(restore, {
+      'referrer': '',
+      'user-agent': 'libmpv',
+      'alang': '',
+      'force-seekable': 'no',
+    });
+    expect(
+      mpvRestoreFor(vod.properties.keys, vod, originals),
+      isEmpty,
+      reason: 'what the next media sets itself is left to it',
+    );
   });
 
   test('leaves the subtitles to the screen', () {

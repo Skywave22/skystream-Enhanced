@@ -9,6 +9,8 @@
 /// Pure: no player, no platform channel, so every rule is testable.
 library;
 
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 /// What [mpvSetupFor] works out for one media.
@@ -117,25 +119,30 @@ MpvSetup mpvSetupFor({
     properties['framedrop'] = 'decoder';
     properties['hr-seek-framedrop'] = 'yes';
     lavf.add('seg_max_retry=5');
+    properties['cache-pause-wait'] ??= '2';
   } else {
     properties['stream-lavf-o'] = 'seekable=1,icy=0';
     properties['force-seekable'] = 'yes';
-    lavf
-      ..add('allowed_extensions=ALL')
-      ..add('icy=0');
+    lavf.add('icy=0');
     final hls = _looksHls(url);
     // HLS lists its streams in the playlist, so a deep probe only delays the
     // start; a progressive file needs one to find its tracks.
     properties['demuxer-lavf-probesize'] = hls ? '5242880' : '33554432';
     properties['demuxer-lavf-analyzeduration'] = hls ? '2' : '30';
   }
+  // Many hosts disguise HLS segments as images or pages (.jpg, .png, .html):
+  // FFmpeg 7.1+ refuses such segments unless told not to be picky. Unknown
+  // to an older FFmpeg, the option is only logged as unused.
+  lavf
+    ..add('allowed_extensions=ALL')
+    ..add('extension_picky=0');
   // libavformat fetches HLS segments, init sections and child playlists with
   // its own HTTP context: only one `headers=` is honoured, so it carries the
   // cookie, which is what CDNs check there.
   if (lower['cookie'] case final cookie? when cookie.isNotEmpty) {
-    lavf.add('headers=Cookie: $cookie\r\n');
+    lavf.add('headers=${mpvListValue('Cookie: $cookie\r\n')}');
   }
-  if (lavf.isNotEmpty) properties['demuxer-lavf-o'] = lavf.join(',');
+  properties['demuxer-lavf-o'] = lavf.join(',');
 
   // Renditions: `highest` is a Quality pick, and the cap is applied by track.
   final maxHeight = int.tryParse(options['adaptive-maxheight'] ?? '');
@@ -158,6 +165,23 @@ MpvSetup mpvSetupFor({
   );
 }
 
+/// What to put back before [next] opens: each property the previous media
+/// set ([previous]) that [next] leaves alone, at the value the engine had
+/// before SkyStream first set it ([originals]).
+///
+/// mpv keeps a property until it is set again, so without this one episode's
+/// referrer, agent, audio language or forced seeking would carry into the
+/// next media, which may be from another site or live.
+Map<String, String> mpvRestoreFor(
+  Iterable<String> previous,
+  MpvSetup next,
+  Map<String, String> originals,
+) => {
+  for (final name in previous)
+    if (!next.properties.containsKey(name) && originals.containsKey(name))
+      name: originals[name]!,
+};
+
 /// The video track for [maxHeight] among renditions of [heights] (by id): the
 /// tallest that fits, or the shortest when none does. Null with no cap, or
 /// with fewer than two renditions to choose between.
@@ -179,6 +203,11 @@ String? mpvTrackForCap(Map<String, int> heights, int? maxHeight) {
   });
   return best ?? shortest;
 }
+
+/// [value] as one entry value of an mpv key-value list option, in mpv's
+/// length-prefixed form `%bytes%value`: a cookie with a comma stays one value
+/// instead of splitting the list.
+String mpvListValue(String value) => '%${utf8.encode(value).length}%$value';
 
 bool _looksHls(String url) {
   final lower = url.toLowerCase();
