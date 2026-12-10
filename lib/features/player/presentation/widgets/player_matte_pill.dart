@@ -18,10 +18,6 @@ class PlayerMattePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MatteGlassPill(
-      frosted: false,
-      surfaceColor: surface,
-      child: child,
-    );
+    return MatteGlassPill(frosted: false, surfaceColor: surface, child: child);
   }
 }

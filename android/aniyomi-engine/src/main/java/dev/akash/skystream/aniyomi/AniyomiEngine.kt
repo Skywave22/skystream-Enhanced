@@ -961,13 +961,15 @@ object AniyomiCore {
                 },
             )
         }
+        // Every quality of one video usually carries the same tracks: listed
+        // per video, a four-quality episode offered each subtitle four times.
+        val subtitles = videos.flatMap { it.subtitleTracks }
+            .filter { it.url.isNotBlank() }
+            .distinctBy { it.url }
+            .map { track -> mapOf("url" to track.url, "lang" to track.lang) }
         return mapOf(
-            "links" to videos.mapNotNull { it.toLinkMap() },
-            "subtitles" to videos.flatMap { video ->
-                video.subtitleTracks.map { track ->
-                    mapOf("url" to track.url, "lang" to track.lang)
-                }
-            },
+            "links" to videos.mapNotNull { it.toLinkMap(source) },
+            "subtitles" to subtitles,
         )
     }
 
@@ -977,6 +979,38 @@ object AniyomiCore {
      * still serves. Both are allowed to fail: whichever the extension
      * actually overrides is the one that answers.
      */
+    /**
+     * Every hoster's videos, resolved side by side, in the hosters' order.
+     *
+     * Each hoster is its own mirror: one that is down (a 404, a changed
+     * embed, a captcha) must cost only its own links, as it does in Aniyomi.
+     * Resolved one after another in a single chain, the first failure threw
+     * away every working mirror and the episode read "no streams"; and five
+     * mirrors meant five round trips back to back before anything played.
+     */
+    private suspend fun videosOfHosters(
+        source: AnimeSource,
+        hosters: List<Hoster>,
+        failure: StringBuilder,
+    ): List<Video> = coroutineScope {
+        hosters.map { hoster ->
+            async(Dispatchers.IO) {
+                hoster.videoList?.let { return@async Result.success(it) }
+                runCatching { source.getVideoList(hoster) }
+            }
+        }.mapIndexed { index, pending ->
+            pending.await().getOrElse { error ->
+                val name = hosters[index].hosterName.ifBlank { "hoster ${index + 1}" }
+                Log.w(TAG, "${source.name}: $name failed", error)
+                synchronized(failure) {
+                    failure.append(name).append(": ")
+                        .append(error.message ?: error.javaClass.simpleName).append("; ")
+                }
+                emptyList()
+            }
+        }.flatten()
+    }
+
     private fun fetchVideos(
         source: AnimeSource,
         episode: SEpisode,
@@ -984,9 +1018,7 @@ object AniyomiCore {
     ): List<Video> {
         val fromHosters = try {
             val hosters = runBlockingCompat { source.getHosterList(episode) }
-            hosters.flatMap { hoster ->
-                hoster.videoList ?: runBlockingCompat { source.getVideoList(hoster) }
-            }
+            runBlockingCompat { videosOfHosters(source, hosters, failure) }
         } catch (error: Throwable) {
             Log.d(TAG, "hoster chain unavailable for ${source.name}: $error")
             failure.append("hoster: ").append(error.message ?: error.javaClass.simpleName).append("; ")
@@ -1062,11 +1094,20 @@ object AniyomiCore {
         )
     }
 
-    private fun Video.toLinkMap(): Map<String, Any?>? {
+    /**
+     * One playable link. Headers are the video's own, else the source's —
+     * Aniyomi's player does exactly this (`video.headers ?: source.headers`),
+     * and extensions are written against it: most set the Referer and
+     * User-Agent their CDN checks once, on the source, and leave each video's
+     * headers null. Sent without them, those CDNs answer 403. First value per
+     * name, as Aniyomi sends.
+     */
+    private fun Video.toLinkMap(source: AnimeSource): Map<String, Any?>? {
         val target = videoUrl.takeIf { it.isNotBlank() && it != "null" }
             ?: return null
-        val headers = headers?.toMultimap().orEmpty()
-            .mapValues { (_, values) -> values.joinToString(", ") }
+        val sent = headers ?: (source as? AnimeHttpSource)?.headers
+        val headers = sent?.toMultimap().orEmpty()
+            .mapValues { (_, values) -> values.firstOrNull().orEmpty() }
             .filterValues { it.isNotBlank() }
         return mapOf(
             "url" to target,

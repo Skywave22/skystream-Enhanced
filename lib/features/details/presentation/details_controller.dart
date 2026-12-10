@@ -126,11 +126,21 @@ class DetailsController extends _$DetailsController {
       }
     });
 
+    // The player saves progress while it plays, and each save is a new history
+    // list - while this screen sits right under the player. Re-deriving here
+    // reads every episode's watched flag and rebuilds the season map, so the
+    // whole episode list repaints; on a long anime and a TV box that is a
+    // stall mid-episode, several times an episode. A save only matters when
+    // it moves where this title resumes, so that is all this answers to.
     ref.listen(watchHistoryProvider, (prev, next) {
       final details = state.details.asData?.value;
-      if (details != null) {
-        _processEpisodes(details.episodes, details, isInitial: false);
+      if (details == null) return;
+      if (prev != null &&
+          _resumeTarget(prev, details.url) ==
+              _resumeTarget(next, details.url)) {
+        return;
       }
+      _processEpisodes(details.episodes, details, isInitial: false);
     });
 
     ref.listen(episodeWatchRevisionProvider, (prev, next) {
@@ -452,6 +462,16 @@ class DetailsController extends _$DetailsController {
         );
       }
     }
+  }
+
+  /// Which episode [url]'s row points at: everything in the history that
+  /// [_processEpisodes] reads, and nothing it does not (the position).
+  static (bool, String?, int?, int?) _resumeTarget(
+    List<HistoryItem> history,
+    String url,
+  ) {
+    final row = history.firstWhereOrNull((h) => h.item.url == url);
+    return (row != null, row?.lastEpisodeUrl, row?.season, row?.episode);
   }
 
   List<Episode>? _processEpisodes(

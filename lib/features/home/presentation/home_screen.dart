@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
+
 import '../../../core/cloudstream/cloudstream_provider.dart';
 import '../../cloudstream/presentation/cloudstream_badge.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -113,7 +115,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Widget build(BuildContext context) {
     super.build(context);
     final homeDataAsync = ref.watch(homeDataProvider);
-    final history = ref.watch(watchHistoryProvider);
     final syncedProgressAsync = ref.watch(syncedProgressProvider);
     final generalSettings = ref.watch(generalSettingsProvider);
     final l10n = AppLocalizations.of(context)!;
@@ -160,7 +161,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               child: _buildBody(
                 context,
                 homeDataAsync,
-                history,
                 generalSettings.watchHistoryEnabled,
                 syncedProgressAsync,
                 isWidescreen: true,
@@ -283,7 +283,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       body: _buildBody(
         context,
         homeDataAsync,
-        history,
         generalSettings.watchHistoryEnabled,
         syncedProgressAsync,
       ),
@@ -301,7 +300,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Widget _buildBody(
     BuildContext context,
     HomeState state,
-    List<dynamic> history,
     bool watchHistoryEnabled,
     AsyncValue<List<SyncProgressItem>> syncedProgressAsync, {
     bool isWidescreen = false,
@@ -387,13 +385,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   ),
                 ),
 
-              if (watchHistoryEnabled && history.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: ContinueWatchingSection(
-                    title: l10n.continueWatching,
-                    items: history.cast<HistoryItem>(),
-                  ),
-                ),
+              if (watchHistoryEnabled)
+                const SliverToBoxAdapter(child: _ContinueWatchingRow()),
 
               if (syncedProgressAsync.asData?.value.isNotEmpty == true)
                 SliverToBoxAdapter(
@@ -589,9 +582,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             Text(
               body,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: Theme.of(context).textTheme.bodyLarge
+                  ?.copyWith(color: colors.onSurfaceVariant),
             ),
             if (showDetails) ...[
               const SizedBox(height: 24),
@@ -952,9 +944,7 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                               p.supportedTypes.contains(filter)) &&
                           (query.isEmpty ||
                               p.name.toLowerCase().contains(query) ||
-                              p.packageName
-                                  .toLowerCase()
-                                  .contains(query)))
+                              p.packageName.toLowerCase().contains(query)))
                         p,
                   ];
                   // With a search running the "None" row is noise: the list
@@ -1046,11 +1036,11 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                           }
 
                           final p =
-                              filteredProviders[showNone
-                                  ? index - 1
-                                  : index];
+                              filteredProviders[showNone ? index - 1 : index];
                           final isDebug = p.isDebug;
-                          final cloudStream = p is CloudStreamProvider ? p : null;
+                          final cloudStream = p is CloudStreamProvider
+                              ? p
+                              : null;
                           // A CloudStream extension can register several providers (one
                           // plugin, "Netflix" and "Prime Video"): then name the extension too.
                           // Aniyomi jars register one provider per source the same
@@ -1058,9 +1048,11 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                           final isAniyomi = AniyomiProvider.isAniyomiId(
                             p.packageName,
                           );
-                          final isSubprovider = p.packageName.contains('::') ||
+                          final isSubprovider =
+                              p.packageName.contains('::') ||
                               isAniyomi ||
-                              (cloudStream != null && cloudStream.plugin.providers.length > 1);
+                              (cloudStream != null &&
+                                  cloudStream.plugin.providers.length > 1);
                           String pluginTag = '';
                           if (cloudStream != null) {
                             pluginTag = cloudStream.pluginName;
@@ -1194,6 +1186,26 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
           child: Text(l10n.close),
         ),
       ],
+    );
+  }
+}
+
+/// Continue Watching, and the only part of Home that follows the history.
+///
+/// The player saves progress while it plays, and every save is a new history
+/// list. Watched from the screen's own build, each one rebuilt all of Home -
+/// the carousel and every row - underneath the player, which a TV box felt as
+/// a stall mid-episode. Here a save rebuilds this row and nothing else.
+class _ContinueWatchingRow extends ConsumerWidget {
+  const _ContinueWatchingRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final history = ref.watch(watchHistoryProvider);
+    if (history.isEmpty) return const SizedBox.shrink();
+    return ContinueWatchingSection(
+      title: AppLocalizations.of(context)!.continueWatching,
+      items: history,
     );
   }
 }

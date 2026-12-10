@@ -274,7 +274,8 @@ void main() {
       expect(
         layers.every((l) => l is RenderAnimatedOpacity),
         isTrue,
-        reason: 'only the bars fade: '
+        reason:
+            'only the bars fade: '
             '${layers.map((l) => '${l.runtimeType} ${l.paintBounds.size}').join(', ')}',
       );
       expect(

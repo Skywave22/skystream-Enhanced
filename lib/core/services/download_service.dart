@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:background_downloader/background_downloader.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -676,7 +677,9 @@ class DownloadService {
       // Path Logic:
       // Android/Desktop: use BaseDirectory.root with absolute path.
       // iOS: use BaseDirectory.applicationDocuments with relative path for sandbox safety.
-      final customDir = _ref.read(storageServiceProvider).getDownloadDirectory();
+      final customDir = _ref
+          .read(storageServiceProvider)
+          .getDownloadDirectory();
       final hasCustomDir = customDir != null && customDir.trim().isNotEmpty;
       BaseDirectory baseDir;
       String taskDirectory;

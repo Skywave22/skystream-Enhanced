@@ -747,9 +747,7 @@ class _VlcPlayerControlsState extends ConsumerState<VlcPlayerControls> {
     // able to predict where it puts them - waking up on Options because
     // that is where they happened to be four minutes ago is a guess they have
     // to read the screen to resolve.
-    final target = _isTv
-        ? _playPause
-        : (revivable ? previous : null);
+    final target = _isTv ? _playPause : (revivable ? previous : null);
     target?.requestFocus();
   }
 
@@ -850,11 +848,9 @@ class _VlcPlayerControlsState extends ConsumerState<VlcPlayerControls> {
   void _open(PlayerPanelTab tab) {
     setState(() => _panelOpen = true);
     unawaited(
-      _chrome
-          .whileHeld(() => widget.onOpenPanel!(tab))
-          .whenComplete(() {
-            if (mounted) setState(() => _panelOpen = false);
-          }),
+      _chrome.whileHeld(() => widget.onOpenPanel!(tab)).whenComplete(() {
+        if (mounted) setState(() => _panelOpen = false);
+      }),
     );
   }
 
