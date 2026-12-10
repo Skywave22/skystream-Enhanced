@@ -84,6 +84,8 @@ class _ExploreCarouselState extends ConsumerState<ExploreCarousel>
   // Crossfade + scale transition
   late final AnimationController _transitionController;
   late final Animation<double> _transitionAnimation;
+  late final Animation<double> _exitScale;
+  late final Animation<double> _enterScale;
   int _currentSlide = 0;
   int? _previousSlide;
   bool _isTransitioning = false;
@@ -103,6 +105,11 @@ class _ExploreCarouselState extends ConsumerState<ExploreCarousel>
       parent: _transitionController,
       curve: Curves.fastOutSlowIn,
     );
+    _exitScale = Tween<double>(begin: 1, end: 1.2).animate(_transitionAnimation);
+    _enterScale = Tween<double>(
+      begin: 0.8,
+      end: 1,
+    ).animate(_transitionAnimation);
     _transitionController.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
         setState(() {
@@ -367,49 +374,40 @@ class _ExploreCarouselState extends ConsumerState<ExploreCarousel>
   // Entry: scale 0.8→1, opacity 0→1  |  Exit: scale 1→1.2, opacity 1→0  |  400ms
   // ---------------------------------------------------------------------------
 
+  // The transitions animate layers, not widgets: each slide is built once
+  // per change, and the fade and scale move only its opacity and transform.
+  // Driven from a builder, both full slides - artwork, gradients, title and
+  // buttons - were rebuilt on every frame of every change, every five
+  // seconds, which low-end TV boxes felt on Home (upstream #166).
   Widget _buildCarouselStack(double height, {required bool isDesktop}) {
+    final current = _buildSlideForIndex(
+      height,
+      _currentSlide,
+      isDesktop: isDesktop,
+    );
     return Stack(
       children: [
         // Previous slide (exiting) — only during transition
         if (_isTransitioning && _previousSlide != null)
-          AnimatedBuilder(
-            animation: _transitionAnimation,
-            builder: (context, _) {
-              final t = _transitionAnimation.value;
-              return Opacity(
-                opacity: 1.0 - t,
-                child: Transform.scale(
-                  scale: 1.0 + 0.2 * t,
-                  child: _buildSlideForIndex(
-                    height,
-                    _previousSlide!,
-                    isDesktop: isDesktop,
-                  ),
-                ),
-              );
-            },
+          FadeTransition(
+            opacity: ReverseAnimation(_transitionAnimation),
+            child: ScaleTransition(
+              scale: _exitScale,
+              child: _buildSlideForIndex(
+                height,
+                _previousSlide!,
+                isDesktop: isDesktop,
+              ),
+            ),
           ),
 
         // Current slide (entering or static)
         _isTransitioning
-            ? AnimatedBuilder(
-                animation: _transitionAnimation,
-                builder: (context, _) {
-                  final t = _transitionAnimation.value;
-                  return Opacity(
-                    opacity: t,
-                    child: Transform.scale(
-                      scale: 0.8 + 0.2 * t,
-                      child: _buildSlideForIndex(
-                        height,
-                        _currentSlide,
-                        isDesktop: isDesktop,
-                      ),
-                    ),
-                  );
-                },
+            ? FadeTransition(
+                opacity: _transitionAnimation,
+                child: ScaleTransition(scale: _enterScale, child: current),
               )
-            : _buildSlideForIndex(height, _currentSlide, isDesktop: isDesktop),
+            : current,
 
         // Progress bar indicators
         if (widget.movies.length > 1)
