@@ -36,7 +36,7 @@ NuvioRuntime nuvioRuntime(Ref ref) {
 /// starve fast ones.
 class NuvioRuntime {
   NuvioRuntime(this._tmdbKey, {NuvioIsolatePool? pool})
-    : _pool = pool ?? NuvioIsolatePool(broker: _answerWithApp);
+    : _pool = pool ?? NuvioIsolatePool(broker: answerWithApp);
 
   /// Scrapers call TMDB themselves; they get the key from the Nuvio tab.
   final String Function() _tmdbKey;
@@ -54,7 +54,7 @@ class NuvioRuntime {
 
   void dispose() => _pool.dispose();
 
-  static Future<Map<String, Object?>> _answerWithApp(
+  static Future<Map<String, Object?>> answerWithApp(
     Map<dynamic, dynamic> call,
   ) => answerCheck(
     Clearance.instance.isReady ? ClearanceBroker(Clearance.instance) : null,
@@ -64,7 +64,6 @@ class NuvioRuntime {
   /// The clearances a run starts with, with their check cookies only: a
   /// scraper is third-party code, and a site's other cookies in the app's
   /// browser can be a person's sign-in.
-  @visibleForTesting
   static List<Map<String, Object?>> runGrants(Clearance clearance) => [
     for (final live in clearance.liveClearances())
       {

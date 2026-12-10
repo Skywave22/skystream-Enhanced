@@ -16,6 +16,7 @@ import 'package:challenge_browser/challenge_browser.dart' show PageDialog;
 
 import 'core/theme/theme_provider.dart';
 import 'core/aniyomi/aniyomi_repository.dart';
+import 'core/vega/vega_repository.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/storage/storage_service.dart';
@@ -255,6 +256,8 @@ class _MyAppState extends ConsumerState<MyApp> {
       // published to the provider list, so their providers are on Home, in
       // search and in the provider list from this launch; no engine starts here.
       ref.read(aniyomiRepositoryProvider);
+      // Vega providers likewise: read from disk and published, nothing run.
+      ref.read(vegaRepositoryProvider);
       // CloudStream providers are listed from what was installed; no engine starts here.
       // Repositories its plugins add (MegaRepo's) are announced like a collection's.
       _cloudStreamNews = ref.read(cloudStreamRepositoryProvider.notifier).watchNews().listen((report) {

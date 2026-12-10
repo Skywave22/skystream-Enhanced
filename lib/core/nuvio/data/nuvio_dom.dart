@@ -193,6 +193,9 @@ class NuvioDom {
     final matchSet = (selector == null || selector.isEmpty)
         ? null
         : _matching(doc, selector);
+    if (kind == 'nextUntil' || kind == 'prevUntil') {
+      return _until(doc, nodeIds, matchSet, forward: kind == 'nextUntil');
+    }
     bool matches(dom.Element element) =>
         matchSet == null || matchSet.contains(element);
 
@@ -260,6 +263,78 @@ class NuvioDom {
       }
     }
     return out;
+  }
+
+  /// `nextUntil(stop)` / `prevUntil(stop)`: each node's siblings in one
+  /// direction up to, not including, the first that matches [stop] (all of
+  /// them without one), once each in the order walked.
+  List<String> _until(
+    _Doc doc,
+    List<String> nodeIds,
+    Set<dom.Element>? stop, {
+    required bool forward,
+  }) {
+    final out = <String>[];
+    final seen = <String>{};
+    for (final id in nodeIds) {
+      final element = doc.nodes[id];
+      if (element == null) continue;
+      var sibling = _sibling(element, forward: forward);
+      while (sibling != null && !(stop?.contains(sibling) ?? false)) {
+        final siblingId = doc.register(sibling);
+        if (seen.add(siblingId)) out.add(siblingId);
+        sibling = _sibling(sibling, forward: forward);
+      }
+    }
+    return out;
+  }
+
+  /// `selection.remove()`: takes the nodes out of their document, so later
+  /// queries and `text()` no longer see them.
+  void remove(String docId, List<String> nodeIds) {
+    final doc = _docs[docId];
+    if (doc == null) return;
+    for (final id in nodeIds) {
+      doc.nodes[id]?.remove();
+    }
+    doc.changed();
+  }
+
+  /// `selection.replaceWith(html)`: each node swapped for [html]'s nodes —
+  /// `find('br').replaceWith('\n')` keeps line breaks in `text()`.
+  void replaceWith(String docId, List<String> nodeIds, String html) {
+    final doc = _docs[docId];
+    if (doc == null) return;
+    for (final id in nodeIds) {
+      final element = doc.nodes[id];
+      final parent = element?.parentNode;
+      if (element == null || parent == null) continue;
+      for (final node in html_parser.parseFragment(html).nodes.toList()) {
+        parent.insertBefore(node, element);
+      }
+      element.remove();
+    }
+    doc.changed();
+  }
+
+  /// `selection.clone()`: deep copies of the nodes in a document of their
+  /// own, so the classic `clone().children().remove().end().text()` edits
+  /// the copy and never the page. Returns the new document and its nodes.
+  Map<String, Object> clone(String docId, List<String> nodeIds) {
+    final source = _docs[docId];
+    final id = 'd${++_seq}';
+    final copy = _Doc(html_parser.parse(''));
+    _docs[id] = copy;
+    final body = copy.document.body!;
+    final nodes = <String>[];
+    for (final nodeId in nodeIds) {
+      final element = source?.nodes[nodeId];
+      if (element == null) continue;
+      final cloned = element.clone(true);
+      body.append(cloned);
+      nodes.add(copy.register(cloned));
+    }
+    return {'doc': id, 'nodes': nodes};
   }
 
   static dom.Element? _sibling(dom.Element element, {required bool forward}) {
@@ -351,6 +426,12 @@ class _Doc {
       order[element] = index++;
     }
     return _order = order;
+  }
+
+  /// The tree changed: what was matched or ordered before no longer holds.
+  void changed() {
+    matchCache.clear();
+    _order = null;
   }
 
   String register(dom.Element element) {

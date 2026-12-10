@@ -26,8 +26,21 @@ class NuvioEngineRequest {
   final String tmdbKey;
   final int timeoutMs;
 
-  /// `streams` runs `getStreams(...)`, `settings` runs `onSettings()`.
+  /// `streams` runs `getStreams(...)`, `settings` runs `onSettings()`, and
+  /// `script` runs [script], which reports through `__nuvio_result` itself.
   final String mode;
+
+  /// Evaluated after the polyfill and before [code]: what another plugin
+  /// format adds to the environment (Vega's `providerContext`).
+  final String prelude;
+
+  /// The call a `script` run makes once [code] is loaded.
+  final String script;
+
+  /// Cookies by host the run starts with. When set, the result document
+  /// carries the run's jar back under `cookies`, so a session a site hands
+  /// out holds across runs.
+  final Map<String, Map<String, String>>? cookieJar;
 
   /// What a bot check the run meets is filed under (`nuvio:<scraper id>`).
   final String source;
@@ -52,6 +65,9 @@ class NuvioEngineRequest {
     this.tmdbKey = '',
     this.timeoutMs = 60000,
     this.mode = 'streams',
+    this.prelude = '',
+    this.script = '',
+    this.cookieJar,
     this.source = '',
     this.personWaiting = false,
     this.grants = const [],
@@ -69,6 +85,9 @@ class NuvioEngineRequest {
     'tmdbKey': tmdbKey,
     'timeoutMs': timeoutMs,
     'mode': mode,
+    'prelude': prelude,
+    'script': script,
+    'cookieJar': cookieJar,
     'source': source,
     'personWaiting': personWaiting,
     'grants': grants,
@@ -89,6 +108,9 @@ class NuvioEngineRequest {
         tmdbKey: map['tmdbKey']?.toString() ?? '',
         timeoutMs: (map['timeoutMs'] as num?)?.toInt() ?? 60000,
         mode: map['mode']?.toString() ?? 'streams',
+        prelude: map['prelude']?.toString() ?? '',
+        script: map['script']?.toString() ?? '',
+        cookieJar: map['cookieJar'] is Map ? cookieJarFrom(map['cookieJar']) : null,
         source: map['source']?.toString() ?? '',
         personWaiting: map['personWaiting'] == true,
         grants: [
@@ -97,6 +119,17 @@ class NuvioEngineRequest {
               if (grant is Map) Map<String, Object?>.from(grant),
         ],
       );
+
+  /// A cookie jar (host → name → value) from its plain-map form.
+  static Map<String, Map<String, String>> cookieJarFrom(Object? raw) => {
+    if (raw is Map)
+      for (final host in raw.entries)
+        if (host.value is Map)
+          host.key.toString(): {
+            for (final cookie in (host.value as Map).entries)
+              cookie.key.toString(): cookie.value.toString(),
+          },
+  };
 }
 
 /// Runs one Nuvio plugin on QuickJS and returns the raw JSON document the
@@ -149,8 +182,9 @@ class NuvioEngine {
       grants: [for (final grant in request.grants) ?NuvioGrant.fromMap(grant)],
       channel: channel,
       // Settings forms use the clearances there are; they never ask for one.
-      mayStart: request.mode == 'streams',
+      mayStart: request.mode != 'settings',
       clock: clock,
+      cookies: request.cookieJar ?? const {},
     );
     Timer? pump;
     // A response landing after the run finished must never touch a disposed
@@ -275,6 +309,35 @@ class NuvioEngine {
             '';
       });
 
+      runtime.onMessage('nuvio_dom_remove', (dynamic args) {
+        final data = asMap(args);
+        dom.remove(data['doc']?.toString() ?? '', asIds(data['nodes']));
+        return '';
+      });
+
+      runtime.onMessage('nuvio_dom_replace', (dynamic args) {
+        final data = asMap(args);
+        dom.replaceWith(
+          data['doc']?.toString() ?? '',
+          asIds(data['nodes']),
+          data['html']?.toString() ?? '',
+        );
+        return '';
+      });
+
+      runtime.onMessage('nuvio_dom_clone', (dynamic args) {
+        final data = asMap(args);
+        return jsonEncode(
+          dom.clone(data['doc']?.toString() ?? '', asIds(data['nodes'])),
+        );
+      });
+
+      // The Cookie header the run's jar holds for a URL (Vega's getCookies).
+      runtime.onMessage('nuvio_cookies', (dynamic args) {
+        final uri = Uri.tryParse(asMap(args)['url']?.toString() ?? '');
+        return uri == null ? '' : http.cookieHeaderFor(uri);
+      });
+
       runtime.onMessage('nuvio_fetch', (dynamic args) {
         final data = asMap(args);
         final id = data['id'];
@@ -343,13 +406,16 @@ class NuvioEngine {
           tmdbKeyJson: jsonEncode(request.tmdbKey),
         ),
       );
+      if (request.prelude.isNotEmpty) runtime.evaluate(request.prelude);
       runtime.evaluate(wrapScraper(request.code));
-      runtime.evaluate(
-        request.mode == 'settings' ? settingsCall : _streamsCall(request),
-      );
+      runtime.evaluate(switch (request.mode) {
+        'settings' => settingsCall,
+        'script' => request.script,
+        _ => _streamsCall(request),
+      });
 
       // The run's budget counts only its own time: not a check being cleared.
-      return await Future.any([
+      final document = await Future.any([
         completer.future,
         clock
             .expires(Duration(milliseconds: request.timeoutMs))
@@ -359,6 +425,9 @@ class NuvioEngine {
               }),
             ),
       ]);
+      return request.cookieJar == null
+          ? document
+          : withCookies(document, http.jar);
     } finally {
       pump?.cancel();
       disposed = true;
@@ -369,6 +438,22 @@ class NuvioEngine {
       } catch (_) {
         // Disposal races with in-flight jobs on some platforms; harmless.
       }
+    }
+  }
+
+  /// [document] with [jar] added under `cookies`; a document that is not a
+  /// JSON object is returned as it is.
+  @visibleForTesting
+  static String withCookies(
+    String document,
+    Map<String, Map<String, String>> jar,
+  ) {
+    try {
+      final decoded = jsonDecode(document);
+      if (decoded is! Map) return document;
+      return jsonEncode({...decoded, 'cookies': jar});
+    } catch (_) {
+      return document;
     }
   }
 
@@ -441,7 +526,11 @@ class NuvioEngineHttp {
     bool mayStart = true,
     NuvioRunClock? clock,
     Duration maxWait = defaultMaxWait,
+    Map<String, Map<String, String>> cookies = const {},
   }) : _grants = [...grants],
+       _cookies = {
+         for (final host in cookies.entries) host.key: {...host.value},
+       },
        _channel = channel,
        _mayStart = mayStart,
        _clock = clock,
@@ -489,8 +578,15 @@ class NuvioEngineHttp {
     ..idleTimeout = const Duration(seconds: 15)
     ..autoUncompress = true;
 
-  final Map<String, Map<String, String>> _cookies = {};
+  final Map<String, Map<String, String>> _cookies;
   var _closed = false;
+
+  /// Every cookie the run holds, by host: what it started with and what
+  /// the sites it reached set since.
+  Map<String, Map<String, String>> get jar => {
+    for (final host in _cookies.entries)
+      if (host.value.isNotEmpty) host.key: {...host.value},
+  };
 
   void close() {
     if (_closed) return;
@@ -679,6 +775,9 @@ class NuvioEngineHttp {
     final method = (data['method']?.toString() ?? 'GET').toUpperCase();
     final body = data['body']?.toString();
     final follow = data['follow'] != false;
+    // `responseType: 'arraybuffer'`: the bytes as they came, in base64, not
+    // read as UTF-8 text that would mangle them.
+    final binary = data['binary'] == true;
     final headers = <String, String>{};
     final rawHeaders = data['headers'];
     if (rawHeaders is Map) {
@@ -741,9 +840,9 @@ class NuvioEngineHttp {
           continue;
         }
 
-        final text = await _readBody(
+        final bytes = await _readBytes(
           response,
-          _isMedia(response.headers.contentType)
+          _isMedia(response.headers.contentType) && !binary
               ? mediaBodyLimit
               : NuvioEngine.maxResponseChars,
         );
@@ -756,13 +855,16 @@ class NuvioEngineHttp {
         });
 
         return {
+          // Headers keep one value each; a site sets several cookies at once.
+          'setCookies': response.headers['set-cookie'] ?? const <String>[],
+          if (binary) 'bodyBase64': base64Encode(bytes),
           'ok': response.statusCode >= 200 && response.statusCode < 300,
           'status': response.statusCode,
           'statusText': response.reasonPhrase,
           'url': uri.toString(),
           'redirected': redirects > 0,
           'headers': responseHeaders,
-          'body': text,
+          'body': binary ? '' : utf8.decode(bytes, allowMalformed: true),
         };
       }
     }
@@ -841,7 +943,7 @@ class NuvioEngineHttp {
 
   /// At most [limit] bytes of [response], then the connection is dropped
   /// rather than drained - the rest of a 5 GB file is not coming anyway.
-  static Future<String> _readBody(
+  static Future<Uint8List> _readBytes(
     HttpClientResponse response,
     int limit,
   ) async {
@@ -871,6 +973,6 @@ class NuvioEngineHttp {
       const Duration(seconds: 30),
       onTimeout: () => unawaited(subscription.cancel()),
     );
-    return utf8.decode(bytes.takeBytes(), allowMalformed: true);
+    return bytes.takeBytes();
   }
 }

@@ -845,9 +845,22 @@ const String nuvioPolyfillSource = r'''
     this.redirected = !!raw.redirected;
     this.type = 'basic';
     this._body = raw.body == null ? '' : String(raw.body);
+    // A binary request's bytes, base64 (fetch's non-standard `binary`).
+    this._bodyBase64 = raw.bodyBase64 || null;
+    // Every Set-Cookie value: headers keep one value per name.
+    this.setCookies = raw.setCookies || [];
     this.bodyUsed = false;
   }
-  NuvioResponse.prototype.text = function () { this.bodyUsed = true; return Promise.resolve(this._body); };
+  function base64Bytes(b64) {
+    var bin = G.atob(b64);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  NuvioResponse.prototype.text = function () {
+    this.bodyUsed = true;
+    return Promise.resolve(this._bodyBase64 ? bytesToUtf8(base64Bytes(this._bodyBase64)) : this._body);
+  };
   NuvioResponse.prototype.json = function () {
     var body = this._body;
     this.bodyUsed = true;
@@ -858,15 +871,17 @@ const String nuvioPolyfillSource = r'''
     });
   };
   NuvioResponse.prototype.arrayBuffer = function () {
-    var body = this._body;
     this.bodyUsed = true;
-    return Promise.resolve(utf8ToBytes(body).buffer);
+    return Promise.resolve(
+      (this._bodyBase64 ? base64Bytes(this._bodyBase64) : utf8ToBytes(this._body)).buffer
+    );
   };
   NuvioResponse.prototype.blob = NuvioResponse.prototype.arrayBuffer;
   NuvioResponse.prototype.clone = function () {
     return new NuvioResponse({
       ok: this.ok, status: this.status, statusText: this.statusText,
-      url: this.url, headers: this.headers._map, body: this._body
+      url: this.url, headers: this.headers._map, body: this._body,
+      bodyBase64: this._bodyBase64, setCookies: this.setCookies
     });
   };
   G.Response = NuvioResponse;
@@ -957,7 +972,8 @@ const String nuvioPolyfillSource = r'''
         method: (init.method || 'GET').toUpperCase(),
         headers: headers,
         body: body === undefined ? null : body,
-        follow: init.redirect !== 'manual'
+        follow: init.redirect !== 'manual',
+        binary: init.binary === true
       }));
     });
   }
@@ -1168,10 +1184,13 @@ const String nuvioPolyfillSource = r'''
     return id === undefined ? undefined : nodeHandle(this._doc, id);
   };
   Selection.prototype.toArray = function () { return this.get(); };
+  // What `end()` goes back to: the selection a find, filter or walk began from.
+  function from(prev, next) { next._prev = prev; return next; }
+  Selection.prototype.end = function () { return this._prev || this; };
   Selection.prototype.eq = function (i) {
     if (i < 0) i += this._nodes.length;
     var id = this._nodes[i];
-    return new Selection(this._doc, id === undefined ? [] : [id]);
+    return from(this, new Selection(this._doc, id === undefined ? [] : [id]));
   };
   Selection.prototype.first = function () { return this.eq(0); };
   Selection.prototype.last = function () { return this.eq(this._nodes.length - 1); };
@@ -1202,18 +1221,18 @@ const String nuvioPolyfillSource = r'''
         var el = nodeHandle(this._doc, this._nodes[i]);
         if (test.call(el, i, el)) keep.push(this._nodes[i]);
       }
-      return new Selection(this._doc, keep);
+      return from(this, new Selection(this._doc, keep));
     }
     var matched = JSON.parse(domCall('nuvio_dom_filter', {
       doc: this._doc, nodes: this._nodes, selector: String(test)
     }));
-    return new Selection(this._doc, matched);
+    return from(this, new Selection(this._doc, matched));
   };
   Selection.prototype.not = function (selector) {
     var matched = JSON.parse(domCall('nuvio_dom_filter', {
       doc: this._doc, nodes: this._nodes, selector: String(selector)
     }));
-    return new Selection(this._doc, this._nodes.filter(function (id) { return matched.indexOf(id) < 0; }));
+    return from(this, new Selection(this._doc, this._nodes.filter(function (id) { return matched.indexOf(id) < 0; })));
   };
   Selection.prototype.is = function (selector) {
     if (typeof selector === 'function') return this.filter(selector).length > 0;
@@ -1226,14 +1245,23 @@ const String nuvioPolyfillSource = r'''
         doc: this._doc, context: this._nodes[i], selector: selector
       })));
     }
-    return new Selection(this._doc, all);
+    return from(this, new Selection(this._doc, all));
+  };
+  // `has(sel)`: the nodes with a descendant that matches.
+  Selection.prototype.has = function (selector) {
+    var self = this;
+    return from(this, new Selection(this._doc, this._nodes.filter(function (id) {
+      return JSON.parse(domCall('nuvio_dom_query', {
+        doc: self._doc, context: id, selector: String(selector)
+      })).length > 0;
+    })));
   };
   function relation(kind) {
     return function (selector) {
       var ids = JSON.parse(domCall('nuvio_dom_relation', {
         doc: this._doc, nodes: this._nodes, kind: kind, selector: selector || null
       }));
-      return new Selection(this._doc, ids);
+      return from(this, new Selection(this._doc, ids));
     };
   }
   Selection.prototype.parent = relation('parent');
@@ -1246,6 +1274,8 @@ const String nuvioPolyfillSource = r'''
   Selection.prototype.prevAll = relation('prevAll');
   Selection.prototype.siblings = relation('siblings');
   Selection.prototype.contents = relation('children');
+  Selection.prototype.nextUntil = relation('nextUntil');
+  Selection.prototype.prevUntil = relation('prevUntil');
   Selection.prototype.attr = function (name, value) {
     if (value !== undefined) return this;
     if (!this._nodes.length) return undefined;
@@ -1289,10 +1319,24 @@ const String nuvioPolyfillSource = r'''
     return domCall('nuvio_dom_html', { doc: this._doc, node: this._nodes[0] });
   };
   Selection.prototype.add = function (other) {
-    return new Selection(this._doc, this._nodes.concat(idsOf(other, this._doc)));
+    return from(this, new Selection(this._doc, this._nodes.concat(idsOf(other, this._doc))));
   };
-  Selection.prototype.slice = function (a, b) { return new Selection(this._doc, this._nodes.slice(a, b)); };
-  Selection.prototype.remove = function () { return this; };
+  Selection.prototype.slice = function (a, b) { return from(this, new Selection(this._doc, this._nodes.slice(a, b))); };
+  Selection.prototype.remove = function () {
+    if (this._nodes.length) domCall('nuvio_dom_remove', { doc: this._doc, nodes: this._nodes });
+    return this;
+  };
+  Selection.prototype.replaceWith = function (content) {
+    if (this._nodes.length && (typeof content === 'string' || typeof content === 'number')) {
+      domCall('nuvio_dom_replace', { doc: this._doc, nodes: this._nodes, html: String(content) });
+    }
+    return this;
+  };
+  // A copy in a document of its own: edits to it never reach the page.
+  Selection.prototype.clone = function () {
+    var copy = JSON.parse(domCall('nuvio_dom_clone', { doc: this._doc, nodes: this._nodes }));
+    return from(this, new Selection(copy.doc, copy.nodes));
+  };
   Selection.prototype.index = function () {
     var ids = JSON.parse(domCall('nuvio_dom_relation', {
       doc: this._doc, nodes: this._nodes.slice(0, 1), kind: 'index', selector: null

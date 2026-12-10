@@ -78,6 +78,13 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => const AniyomiRoute().go(context),
                     ),
                     SettingsTile(
+                      icon: Icons.bolt_rounded,
+                      title: 'Vega Providers',
+                      isBeta: true,
+                      subtitle: 'Add sources by shortcode or link',
+                      onTap: () => const VegaRoute().go(context),
+                    ),
+                    SettingsTile(
                       icon: Icons.hub_rounded,
                       title: 'Nuvio Plugins',
                       subtitle: 'Manage and configure Nuvio scrapers',

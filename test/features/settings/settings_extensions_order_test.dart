@@ -1,6 +1,6 @@
 /// Settings' Extensions group, in the owner's order: SkyStream, CloudStream,
-/// Nuvio, Stremio - with CloudStream marked BETA, as the skip-time providers
-/// are under Accounts.
+/// Aniyomi, Vega, Nuvio, Stremio - with CloudStream, Aniyomi and Vega marked
+/// BETA, as the skip-time providers are under Accounts.
 library;
 
 import 'package:flutter/material.dart';
@@ -110,12 +110,14 @@ void main() {
       'SkyStream Providers',
       'CloudStream Extensions',
       'Aniyomi Extensions',
+      'Vega Providers',
       'Nuvio Plugins',
       'Stremio Add-ons',
     ]);
     expect(tiles.where((t) => t.isBeta).map((t) => t.title), [
       'CloudStream Extensions',
       'Aniyomi Extensions',
+      'Vega Providers',
     ]);
     expect(tiles.last.isLast, isTrue, reason: 'the card closes on Stremio');
     expect(
