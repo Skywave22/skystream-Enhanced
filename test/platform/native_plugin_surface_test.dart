@@ -75,6 +75,13 @@ const Map<String, Set<String>> _expected = <String, Set<String>>{
     'integration_test',
     'jni',
     'jni_flutter',
+    // Read before adding, per this file's rule: the mpv engine (Settings >
+    // Player). The libs plugin's class loads libmpv.so when registered and
+    // saves the application context; media_kit_video registers a method
+    // channel and a texture manager that creates nothing until a player
+    // asks. No decoder, surface or thread starts until mpv is chosen.
+    'media_kit_libs_android_video',
+    'media_kit_video',
     'open_file_android',
     'package_info_plus',
     'permission_handler_android',
@@ -110,6 +117,11 @@ const Map<String, Set<String>> _expected = <String, Set<String>>{
     'flutter_secure_storage_darwin',
     'flutter_torrent_server',
     'integration_test',
+    // Read before adding: the libs plugin's register is empty;
+    // media_kit_video registers a method channel and a texture manager that
+    // creates nothing until a player asks.
+    'media_kit_libs_ios_video',
+    'media_kit_video',
     'open_file_ios',
     'package_info_plus',
     'permission_handler_apple',
@@ -135,6 +147,10 @@ const Map<String, Set<String>> _expected = <String, Set<String>>{
     'file_picker_darwin',
     'flutter_js_ng',
     'flutter_secure_storage_darwin',
+    // Read before adding: as on iOS - an empty register, and a method
+    // channel with an idle texture manager.
+    'media_kit_libs_macos_video',
+    'media_kit_video',
     'open_file_mac',
     'package_info_plus',
     'screen_retriever_macos',
@@ -156,6 +172,12 @@ const Map<String, Set<String>> _expected = <String, Set<String>>{
     'flutter_js_ng',
     'flutter_secure_storage_linux',
     'jni',
+    // Read before adding: the libs plugin sets LC_NUMERIC to "C" for the
+    // process, which libmpv requires (numbers in mpv options parse with a
+    // dot); media_kit_video registers a method channel and an idle texture
+    // manager. No GL context exists until a player asks.
+    'media_kit_libs_linux',
+    'media_kit_video',
     'open_file_linux',
     'screen_retriever_linux',
     'url_launcher_linux',
@@ -174,6 +196,13 @@ const Map<String, Set<String>> _expected = <String, Set<String>>{
     'flutter_js_ng',
     'flutter_secure_storage_windows',
     'jni',
+    // Read before adding: the libs plugin only logs. media_kit_video
+    // subclasses the root window's procedure to run its own posted
+    // main-thread tasks, passing every other message on unchanged, and
+    // restores it on destruction; its texture manager is idle until a
+    // player asks. No D3D device exists until then.
+    'media_kit_libs_windows_video',
+    'media_kit_video',
     // Dead code on Windows — every Permission.* call site is Platform.isAndroid
     // gated — but its registrar only builds method and event channels, so it is
     // not worth a stub package to remove.

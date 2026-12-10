@@ -79,9 +79,9 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                     SettingsTile(
                       icon: Icons.bolt_rounded,
-                      title: 'Vega Providers',
+                      title: l10n.vegaProviders,
                       isBeta: true,
-                      subtitle: 'Add sources by shortcode or link',
+                      subtitle: l10n.vegaProvidersSubtitle,
                       onTap: () => const VegaRoute().go(context),
                     ),
                     SettingsTile(

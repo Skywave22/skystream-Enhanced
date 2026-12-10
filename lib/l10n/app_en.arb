@@ -2246,5 +2246,157 @@
   "extensionSetupHint": "This extension needs configuration before it can load content. Open its settings from the provider or the Extensions screen.",
   "noContentFromSite": "Nothing to Show",
   "noContentFromSiteHint": "The site answered, but there was no content this time. It may be empty, blocked, or need a different provider.",
-  "exploreLoadFailed": "Could not load Explore content. Check your internet connection or verify your TMDB API key."
+  "exploreLoadFailed": "Could not load Explore content. Check your internet connection or verify your TMDB API key.",
+  "vegaProviders": "Vega Providers",
+  "@vegaProviders": {
+    "description": "Title of the Vega providers screen and its Settings tile. 'Vega' is the name of the third-party provider project and is never translated."
+  },
+  "vegaProvidersSubtitle": "Add sources by shortcode or link",
+  "@vegaProvidersSubtitle": {
+    "description": "Subtitle of the Vega Providers tile in Settings."
+  },
+  "vegaSwitchOn": "Installed providers show on Home and in search",
+  "@vegaSwitchOn": {
+    "description": "Under the Vega switch while it is on."
+  },
+  "vegaSwitchOff": "Off: installed providers are hidden",
+  "@vegaSwitchOff": {
+    "description": "Under the Vega switch while it is off."
+  },
+  "vegaChecking": "Checking…",
+  "@vegaChecking": {
+    "description": "Button label while the source manifests load."
+  },
+  "vegaCheckForUpdates": "Check for updates",
+  "@vegaCheckForUpdates": {
+    "description": "Button that reloads every source's manifest."
+  },
+  "vegaCheckForUpdatesCount": "Check for updates ({count})",
+  "@vegaCheckForUpdatesCount": {
+    "description": "The same button when {count} updates are known.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vegaAddSource": "Add source",
+  "@vegaAddSource": {
+    "description": "Button that opens the add-source dialog."
+  },
+  "vegaAddSourceTitle": "Add a Vega source",
+  "@vegaAddSourceTitle": {
+    "description": "Title of the add-source dialog."
+  },
+  "vegaAddSourceMessage": "A shortcode — Zenda-Cross, vega-org, or author@cb / author@gl / author@bb for Codeberg, GitLab or Bitbucket — or a link to a repository or its manifest.json.",
+  "@vegaAddSourceMessage": {
+    "description": "Explains what the add-source dialog accepts. Keep the shortcodes, author@cb/gl/bb, the host names and manifest.json exactly as written."
+  },
+  "vegaAddSourceHint": "Shortcode or link",
+  "@vegaAddSourceHint": {
+    "description": "Hint in the add-source text field."
+  },
+  "vegaAdd": "Add",
+  "@vegaAdd": {
+    "description": "Confirm button of the add-source dialog."
+  },
+  "vegaSourceAdded": "Added {source}: {count, plural, =1{1 provider} other{{count} providers}}",
+  "@vegaSourceAdded": {
+    "description": "Snackbar after a source is added: its name and how many providers it offers.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vegaAddSourceFailed": "Could not add the source: {error}",
+  "@vegaAddSourceFailed": {
+    "description": "Snackbar when a source could not be added.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "vegaUpToDate": "Everything is up to date",
+  "@vegaUpToDate": {
+    "description": "Snackbar when no installed provider has an update."
+  },
+  "vegaUpdatesAvailable": "{count, plural, =1{1 update available} other{{count} updates available}}",
+  "@vegaUpdatesAvailable": {
+    "description": "Snackbar when installed providers have updates.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vegaRemoveSourceTitle": "Remove {source}?",
+  "@vegaRemoveSourceTitle": {
+    "description": "Title of the remove-source confirmation.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "vegaRemoveSourceBody": "{count, plural, =0{The source is removed from this device.} =1{Its installed provider is removed too.} other{Its {count} installed providers are removed too.}}",
+  "@vegaRemoveSourceBody": {
+    "description": "Body of the remove-source confirmation: what else goes with it.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vegaRemove": "Remove",
+  "@vegaRemove": {
+    "description": "Remove button (source confirmation, provider row)."
+  },
+  "vegaRemoveSource": "Remove source",
+  "@vegaRemoveSource": {
+    "description": "Tooltip of a source card's delete button."
+  },
+  "vegaUpdate": "Update",
+  "@vegaUpdate": {
+    "description": "Tooltip of a provider's update button."
+  },
+  "vegaProviderInstalled": "{name} installed",
+  "@vegaProviderInstalled": {
+    "description": "Snackbar after a provider is installed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "vegaInstalledVersion": "Installed v{version}",
+  "@vegaInstalledVersion": {
+    "description": "A provider row's installed version.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "vegaVersionAvailable": "v{version} available",
+  "@vegaVersionAvailable": {
+    "description": "A provider row's newer version on offer.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "vegaTurnedOffByAuthor": "Turned off by its author",
+  "@vegaTurnedOffByAuthor": {
+    "description": "A provider row whose author disabled it in the manifest."
+  },
+  "vegaEmpty": "No sources yet. Add one with a shortcode such as Zenda-Cross or vega-org, or paste a GitHub or raw link to a providers repository.",
+  "@vegaEmpty": {
+    "description": "The screen with no sources. Keep Zenda-Cross, vega-org, GitHub and raw as written."
+  }
 }

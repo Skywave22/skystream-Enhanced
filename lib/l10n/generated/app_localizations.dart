@@ -4421,6 +4421,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load Explore content. Check your internet connection or verify your TMDB API key.'**
   String get exploreLoadFailed;
+
+  /// Title of the Vega providers screen and its Settings tile. 'Vega' is the name of the third-party provider project and is never translated.
+  ///
+  /// In en, this message translates to:
+  /// **'Vega Providers'**
+  String get vegaProviders;
+
+  /// Subtitle of the Vega Providers tile in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Add sources by shortcode or link'**
+  String get vegaProvidersSubtitle;
+
+  /// Under the Vega switch while it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed providers show on Home and in search'**
+  String get vegaSwitchOn;
+
+  /// Under the Vega switch while it is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: installed providers are hidden'**
+  String get vegaSwitchOff;
+
+  /// Button label while the source manifests load.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get vegaChecking;
+
+  /// Button that reloads every source's manifest.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get vegaCheckForUpdates;
+
+  /// The same button when {count} updates are known.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates ({count})'**
+  String vegaCheckForUpdatesCount(int count);
+
+  /// Button that opens the add-source dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Add source'**
+  String get vegaAddSource;
+
+  /// Title of the add-source dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a Vega source'**
+  String get vegaAddSourceTitle;
+
+  /// Explains what the add-source dialog accepts. Keep the shortcodes, author@cb/gl/bb, the host names and manifest.json exactly as written.
+  ///
+  /// In en, this message translates to:
+  /// **'A shortcode — Zenda-Cross, vega-org, or author@cb / author@gl / author@bb for Codeberg, GitLab or Bitbucket — or a link to a repository or its manifest.json.'**
+  String get vegaAddSourceMessage;
+
+  /// Hint in the add-source text field.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcode or link'**
+  String get vegaAddSourceHint;
+
+  /// Confirm button of the add-source dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get vegaAdd;
+
+  /// Snackbar after a source is added: its name and how many providers it offers.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {source}: {count, plural, =1{1 provider} other{{count} providers}}'**
+  String vegaSourceAdded(String source, int count);
+
+  /// Snackbar when a source could not be added.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add the source: {error}'**
+  String vegaAddSourceFailed(String error);
+
+  /// Snackbar when no installed provider has an update.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is up to date'**
+  String get vegaUpToDate;
+
+  /// Snackbar when installed providers have updates.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 update available} other{{count} updates available}}'**
+  String vegaUpdatesAvailable(int count);
+
+  /// Title of the remove-source confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {source}?'**
+  String vegaRemoveSourceTitle(String source);
+
+  /// Body of the remove-source confirmation: what else goes with it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{The source is removed from this device.} =1{Its installed provider is removed too.} other{Its {count} installed providers are removed too.}}'**
+  String vegaRemoveSourceBody(int count);
+
+  /// Remove button (source confirmation, provider row).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get vegaRemove;
+
+  /// Tooltip of a source card's delete button.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove source'**
+  String get vegaRemoveSource;
+
+  /// Tooltip of a provider's update button.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get vegaUpdate;
+
+  /// Snackbar after a provider is installed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} installed'**
+  String vegaProviderInstalled(String name);
+
+  /// A provider row's installed version.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed v{version}'**
+  String vegaInstalledVersion(String version);
+
+  /// A provider row's newer version on offer.
+  ///
+  /// In en, this message translates to:
+  /// **'v{version} available'**
+  String vegaVersionAvailable(String version);
+
+  /// A provider row whose author disabled it in the manifest.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off by its author'**
+  String get vegaTurnedOffByAuthor;
+
+  /// The screen with no sources. Keep Zenda-Cross, vega-org, GitHub and raw as written.
+  ///
+  /// In en, this message translates to:
+  /// **'No sources yet. Add one with a shortcode such as Zenda-Cross or vega-org, or paste a GitHub or raw link to a providers repository.'**
+  String get vegaEmpty;
 }
 
 class _AppLocalizationsDelegate

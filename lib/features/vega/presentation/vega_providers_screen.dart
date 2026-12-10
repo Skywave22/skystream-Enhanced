@@ -7,6 +7,7 @@ import '../../../core/utils/layout_constants.dart';
 import '../../../core/vega/vega_provider.dart';
 import '../../../core/vega/vega_repository.dart';
 import '../../../core/vega/vega_source.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/custom_widgets.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/text_input_dialog.dart';
@@ -27,6 +28,8 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
   bool _refreshing = false;
 
   VegaRepository get _repo => ref.read(vegaRepositoryProvider);
+
+  AppLocalizations get _l10n => AppLocalizations.of(context)!;
 
   @override
   void initState() {
@@ -55,8 +58,8 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
       if (!quiet) {
         _say(
           updates == 0
-              ? 'Everything is up to date'
-              : '$updates update${updates == 1 ? '' : 's'} available',
+              ? _l10n.vegaUpToDate
+              : _l10n.vegaUpdatesAvailable(updates),
         );
       }
     } finally {
@@ -67,13 +70,10 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
   Future<void> _addSource() async {
     final input = await TextInputDialog.show(
       context,
-      title: 'Add a Vega source',
-      message:
-          'A shortcode — Zenda-Cross, vega-org, or author@cb / author@gl / '
-          'author@bb for Codeberg, GitLab or Bitbucket — or a link to a '
-          'repository or its manifest.json.',
-      hintText: 'Zenda-Cross',
-      confirmLabel: 'Add',
+      title: _l10n.vegaAddSourceTitle,
+      message: _l10n.vegaAddSourceMessage,
+      hintText: _l10n.vegaAddSourceHint,
+      confirmLabel: _l10n.vegaAdd,
       keyboardType: TextInputType.url,
       showPasteButton: true,
       width: 480,
@@ -83,11 +83,11 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
     try {
       final source = await _repo.addSource(input);
       final count = _repo.manifests[source.key]?.length ?? 0;
-      _say('Added ${source.key}: $count provider${count == 1 ? '' : 's'}');
+      _say(_l10n.vegaSourceAdded(source.key, count));
     } on VegaSourceException catch (error) {
       _say(error.message);
     } catch (error) {
-      _say('Could not add the source: $error');
+      _say(_l10n.vegaAddSourceFailed('$error'));
     } finally {
       if (mounted) setState(() => _adding = false);
     }
@@ -97,24 +97,20 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
     final count = _repo.installed.values
         .where((p) => p.source.key == source.key)
         .length;
+    final l10n = _l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Remove ${source.key}?'),
-        content: Text(
-          count == 0
-              ? 'The source is removed from this device.'
-              : 'Its $count installed provider${count == 1 ? '' : 's'} '
-                    '${count == 1 ? 'is' : 'are'} removed too.',
-        ),
+        title: Text(l10n.vegaRemoveSourceTitle(source.key)),
+        content: Text(l10n.vegaRemoveSourceBody(count)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Remove'),
+            child: Text(l10n.vegaRemove),
           ),
         ],
       ),
@@ -125,7 +121,7 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
   Future<void> _install(VegaSource source, VegaManifestEntry entry) async {
     try {
       await _repo.install(source, entry);
-      _say('${entry.displayName} installed');
+      _say(_l10n.vegaProviderInstalled(entry.displayName));
     } catch (error) {
       _say(error.toString());
     }
@@ -135,7 +131,7 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
   Widget build(BuildContext context) {
     final repo = ref.watch(vegaRepositoryProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Vega Providers')),
+      appBar: AppBar(title: Text(_l10n.vegaProviders)),
       body: ListenableBuilder(
         listenable: repo,
         builder: (context, _) {
@@ -205,6 +201,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     return Card(
@@ -244,9 +241,7 @@ class _Header extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        enabled
-                            ? 'Installed providers show on Home and in search'
-                            : 'Off: installed providers are hidden',
+                        enabled ? l10n.vegaSwitchOn : l10n.vegaSwitchOff,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: cs.onSurfaceVariant,
                         ),
@@ -274,10 +269,10 @@ class _Header extends StatelessWidget {
                         busy: refreshing,
                         icon: Icons.refresh_rounded,
                         text: refreshing
-                            ? 'Checking…'
+                            ? l10n.vegaChecking
                             : updates > 0
-                            ? 'Check for updates ($updates)'
-                            : 'Check for updates',
+                            ? l10n.vegaCheckForUpdatesCount(updates)
+                            : l10n.vegaCheckForUpdates,
                       ),
                     ),
                   CustomButton(
@@ -286,7 +281,7 @@ class _Header extends StatelessWidget {
                     child: _Label(
                       busy: adding,
                       icon: Icons.add_circle_outline,
-                      text: 'Add source',
+                      text: l10n.vegaAddSource,
                     ),
                   ),
                 ],
@@ -311,8 +306,7 @@ class _EmptyHint extends StatelessWidget {
         vertical: LayoutConstants.spacingMd,
       ),
       child: Text(
-        'No sources yet. Add one with a shortcode such as Zenda-Cross or '
-        'vega-org, or paste a GitHub or raw link to a providers repository.',
+        AppLocalizations.of(context)!.vegaEmpty,
         textAlign: TextAlign.center,
         style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
@@ -355,6 +349,7 @@ class _SourceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final listed = entries;
@@ -390,7 +385,7 @@ class _SourceCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             trailing: IconButton(
-              tooltip: 'Remove source',
+              tooltip: l10n.vegaRemoveSource,
               icon: const Icon(Icons.delete_outline_rounded),
               onPressed: onRemove,
             ),
@@ -401,7 +396,7 @@ class _SourceCard extends StatelessWidget {
               title: Text(error!, style: TextStyle(color: cs.error)),
               trailing: TextButton(
                 onPressed: loading ? null : onRetry,
-                child: const Text('Retry'),
+                child: Text(l10n.retry),
               ),
             ),
           if (listed == null && error == null && loading)
@@ -455,12 +450,15 @@ class _ProviderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final plugin = installed;
     final details = [
-      plugin == null ? 'v${entry.version}' : 'Installed v${plugin.entry.version}',
-      if (update != null) 'v${update!.version} available',
+      plugin == null
+          ? 'v${entry.version}'
+          : l10n.vegaInstalledVersion(plugin.entry.version),
+      if (update != null) l10n.vegaVersionAvailable(update!.version),
       if (entry.adult) '18+',
-      if (entry.disabled && plugin == null) 'Turned off by its author',
+      if (entry.disabled && plugin == null) l10n.vegaTurnedOffByAuthor,
     ].join(' · ');
 
     final Widget trailing;
@@ -474,7 +472,7 @@ class _ProviderRow extends StatelessWidget {
       );
     } else if (plugin == null) {
       trailing = IconButton(
-        tooltip: 'Install',
+        tooltip: l10n.install,
         icon: const Icon(Icons.download_rounded),
         onPressed: entry.disabled ? null : onInstall,
       );
@@ -484,12 +482,12 @@ class _ProviderRow extends StatelessWidget {
         children: [
           if (update != null)
             IconButton(
-              tooltip: 'Update',
+              tooltip: l10n.vegaUpdate,
               icon: Icon(Icons.system_update_alt_rounded, color: cs.primary),
               onPressed: onUpdate,
             ),
           IconButton(
-            tooltip: 'Remove',
+            tooltip: l10n.vegaRemove,
             icon: const Icon(Icons.delete_outline_rounded),
             onPressed: onUninstall,
           ),

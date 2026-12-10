@@ -2543,4 +2543,121 @@ class AppLocalizationsTe extends AppLocalizations {
   @override
   String get exploreLoadFailed =>
       'Could not load Explore content. Check your internet connection or verify your TMDB API key.';
+
+  @override
+  String get vegaProviders => 'Vega Providers';
+
+  @override
+  String get vegaProvidersSubtitle => 'Add sources by shortcode or link';
+
+  @override
+  String get vegaSwitchOn => 'Installed providers show on Home and in search';
+
+  @override
+  String get vegaSwitchOff => 'Off: installed providers are hidden';
+
+  @override
+  String get vegaChecking => 'Checking…';
+
+  @override
+  String get vegaCheckForUpdates => 'Check for updates';
+
+  @override
+  String vegaCheckForUpdatesCount(int count) {
+    return 'Check for updates ($count)';
+  }
+
+  @override
+  String get vegaAddSource => 'Add source';
+
+  @override
+  String get vegaAddSourceTitle => 'Add a Vega source';
+
+  @override
+  String get vegaAddSourceMessage =>
+      'A shortcode — Zenda-Cross, vega-org, or author@cb / author@gl / author@bb for Codeberg, GitLab or Bitbucket — or a link to a repository or its manifest.json.';
+
+  @override
+  String get vegaAddSourceHint => 'Shortcode or link';
+
+  @override
+  String get vegaAdd => 'Add';
+
+  @override
+  String vegaSourceAdded(String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count providers',
+      one: '1 provider',
+    );
+    return 'Added $source: $_temp0';
+  }
+
+  @override
+  String vegaAddSourceFailed(String error) {
+    return 'Could not add the source: $error';
+  }
+
+  @override
+  String get vegaUpToDate => 'Everything is up to date';
+
+  @override
+  String vegaUpdatesAvailable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count updates available',
+      one: '1 update available',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vegaRemoveSourceTitle(String source) {
+    return 'Remove $source?';
+  }
+
+  @override
+  String vegaRemoveSourceBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Its $count installed providers are removed too.',
+      one: 'Its installed provider is removed too.',
+      zero: 'The source is removed from this device.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vegaRemove => 'Remove';
+
+  @override
+  String get vegaRemoveSource => 'Remove source';
+
+  @override
+  String get vegaUpdate => 'Update';
+
+  @override
+  String vegaProviderInstalled(String name) {
+    return '$name installed';
+  }
+
+  @override
+  String vegaInstalledVersion(String version) {
+    return 'Installed v$version';
+  }
+
+  @override
+  String vegaVersionAvailable(String version) {
+    return 'v$version available';
+  }
+
+  @override
+  String get vegaTurnedOffByAuthor => 'Turned off by its author';
+
+  @override
+  String get vegaEmpty =>
+      'No sources yet. Add one with a shortcode such as Zenda-Cross or vega-org, or paste a GitHub or raw link to a providers repository.';
 }

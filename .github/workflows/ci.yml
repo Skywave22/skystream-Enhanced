@@ -715,12 +715,13 @@ jobs:
       # QuickJS with gcc and g++ by name (the runner images have them, the
       # container does not). xvfb and xauth are for the smoke test: the
       # container is headless and a desktop Flutter app needs an X server to
-      # open a window at all.
+      # open a window at all. make because media_kit_libs_linux builds
+      # mimalloc with a nested cmake + make of its own, outside Ninja.
       - name: Install Linux Dependencies
         run: |
           apt-get update -o Acquire::Retries=5 -o Acquire::http::Timeout=30
           apt-get install -y --no-install-recommends \
-            clang g++ cmake ninja-build pkg-config \
+            clang g++ cmake ninja-build make pkg-config \
             libgtk-3-dev liblzma-dev libvlc-dev libmpv-dev libasound2-dev libsecret-1-dev \
             libwebkit2gtk-4.1-dev \
             xvfb xauth

@@ -2547,4 +2547,123 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get exploreLoadFailed =>
       'ಎಕ್ಸ್‌ಪ್ಲೋರ್ ವಿಷಯ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಇಂಟರ್‌ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಅಥವಾ ನಿಮ್ಮ TMDB API ಕೀ ಪರಿಶೀಲಿಸಿ.';
+
+  @override
+  String get vegaProviders => 'Vega ಪ್ರೊವೈಡರ್‌ಗಳು';
+
+  @override
+  String get vegaProvidersSubtitle =>
+      'ಶಾರ್ಟ್‌ಕೋಡ್ ಅಥವಾ ಲಿಂಕ್ ಮೂಲಕ ಮೂಲಗಳನ್ನು ಸೇರಿಸಿ';
+
+  @override
+  String get vegaSwitchOn =>
+      'ಸ್ಥಾಪಿಸಿದ ಪ್ರೊವೈಡರ್‌ಗಳು ಮುಖಪುಟ ಮತ್ತು ಹುಡುಕಾಟದಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ';
+
+  @override
+  String get vegaSwitchOff => 'ಆಫ್: ಸ್ಥಾಪಿಸಿದ ಪ್ರೊವೈಡರ್‌ಗಳನ್ನು ಮರೆಮಾಡಲಾಗಿದೆ';
+
+  @override
+  String get vegaChecking => 'ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…';
+
+  @override
+  String get vegaCheckForUpdates => 'ಅಪ್‌ಡೇಟ್‌ಗಳಿಗಾಗಿ ಪರಿಶೀಲಿಸಿ';
+
+  @override
+  String vegaCheckForUpdatesCount(int count) {
+    return 'ಅಪ್‌ಡೇಟ್‌ಗಳಿಗಾಗಿ ಪರಿಶೀಲಿಸಿ ($count)';
+  }
+
+  @override
+  String get vegaAddSource => 'ಮೂಲ ಸೇರಿಸಿ';
+
+  @override
+  String get vegaAddSourceTitle => 'Vega ಮೂಲವನ್ನು ಸೇರಿಸಿ';
+
+  @override
+  String get vegaAddSourceMessage =>
+      'ಒಂದು ಶಾರ್ಟ್‌ಕೋಡ್ — Zenda-Cross, vega-org, ಅಥವಾ Codeberg, GitLab ಅಥವಾ Bitbucket ಗಾಗಿ author@cb / author@gl / author@bb — ಅಥವಾ ರೆಪೊಸಿಟರಿ ಅಥವಾ ಅದರ manifest.json ಗೆ ಲಿಂಕ್.';
+
+  @override
+  String get vegaAddSourceHint => 'ಶಾರ್ಟ್‌ಕೋಡ್ ಅಥವಾ ಲಿಂಕ್';
+
+  @override
+  String get vegaAdd => 'ಸೇರಿಸಿ';
+
+  @override
+  String vegaSourceAdded(String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ಪ್ರೊವೈಡರ್‌ಗಳು',
+      one: '1 ಪ್ರೊವೈಡರ್',
+    );
+    return '$source ಸೇರಿಸಲಾಗಿದೆ: $_temp0';
+  }
+
+  @override
+  String vegaAddSourceFailed(String error) {
+    return 'ಮೂಲವನ್ನು ಸೇರಿಸಲಾಗಲಿಲ್ಲ: $error';
+  }
+
+  @override
+  String get vegaUpToDate => 'ಎಲ್ಲವೂ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ';
+
+  @override
+  String vegaUpdatesAvailable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ಅಪ್‌ಡೇಟ್‌ಗಳು ಲಭ್ಯವಿವೆ',
+      one: '1 ಅಪ್‌ಡೇಟ್ ಲಭ್ಯವಿದೆ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vegaRemoveSourceTitle(String source) {
+    return '$source ತೆಗೆದುಹಾಕುವುದೇ?';
+  }
+
+  @override
+  String vegaRemoveSourceBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ಅದರ $count ಸ್ಥಾಪಿಸಿದ ಪ್ರೊವೈಡರ್‌ಗಳನ್ನೂ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.',
+      one: 'ಅದರ ಸ್ಥಾಪಿಸಿದ ಪ್ರೊವೈಡರ್ ಅನ್ನೂ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.',
+      zero: 'ಮೂಲವನ್ನು ಈ ಸಾಧನದಿಂದ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vegaRemove => 'ತೆಗೆದುಹಾಕಿ';
+
+  @override
+  String get vegaRemoveSource => 'ಮೂಲ ತೆಗೆದುಹಾಕಿ';
+
+  @override
+  String get vegaUpdate => 'ಅಪ್‌ಡೇಟ್ ಮಾಡಿ';
+
+  @override
+  String vegaProviderInstalled(String name) {
+    return '$name ಸ್ಥಾಪಿಸಲಾಗಿದೆ';
+  }
+
+  @override
+  String vegaInstalledVersion(String version) {
+    return 'ಸ್ಥಾಪಿಸಲಾಗಿದೆ v$version';
+  }
+
+  @override
+  String vegaVersionAvailable(String version) {
+    return 'v$version ಲಭ್ಯವಿದೆ';
+  }
+
+  @override
+  String get vegaTurnedOffByAuthor => 'ಅದರ ಲೇಖಕರು ಆಫ್ ಮಾಡಿದ್ದಾರೆ';
+
+  @override
+  String get vegaEmpty =>
+      'ಇನ್ನೂ ಯಾವುದೇ ಮೂಲಗಳಿಲ್ಲ. Zenda-Cross ಅಥವಾ vega-org ನಂತಹ ಶಾರ್ಟ್‌ಕೋಡ್‌ನಿಂದ ಒಂದನ್ನು ಸೇರಿಸಿ, ಅಥವಾ ಪ್ರೊವೈಡರ್ ರೆಪೊಸಿಟರಿಯ GitHub ಅಥವಾ raw ಲಿಂಕ್ ಅನ್ನು ಅಂಟಿಸಿ.';
 }
