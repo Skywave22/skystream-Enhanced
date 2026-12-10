@@ -315,7 +315,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       );
     }
 
-    if (ref.watch(activeProviderProvider) == null) {
+    final provider = ref.watch(activeProviderProvider);
+    if (provider == null) {
       return _buildNoProviderState(context, l10n, isWidescreen: isWidescreen);
     }
 
@@ -414,6 +415,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       mediaList: entry.value,
                       category: ViewAllCategory.providerContent,
                       showViewAll: true,
+                      loadPage: (page) =>
+                          provider.getHomeSection(entry.key, page),
                       onTap: (item) {
                         DetailsRoute($extra: DetailsRouteExtra(item: item))
                             .push<void>(context);

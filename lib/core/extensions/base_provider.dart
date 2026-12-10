@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+
 import '../domain/entity/multimedia_item.dart';
 
 enum ProviderType { movie, series, anime, livestream, other }
@@ -30,6 +31,12 @@ abstract class SkyStreamProvider {
   Future<List<MultimediaItem>> search(String query, {CancelToken? cancelToken});
   // Returns categorized content (Section Name -> Items)
   Future<Map<String, List<MultimediaItem>>> getHome();
+
+  /// Page [page] (1-based; [getHome] shows page 1) of the home row titled
+  /// [section], for its "view more" list. Null when this provider cannot page
+  /// its rows, so the list stays what the home row already showed.
+  Future<HomeSectionPage?> getHomeSection(String section, int page) async =>
+      null;
   Future<MultimediaItem> getDetails(String url);
 
   // Returns list of video streams (urls)
@@ -43,4 +50,12 @@ class ExtensionScreenEnded implements Exception {
 
   @override
   String toString() => 'The extension showed its own screen instead of links.';
+}
+
+/// One page of a home row: its items, and whether the plugin has another.
+class HomeSectionPage {
+  const HomeSectionPage({required this.items, required this.hasNext});
+
+  final List<MultimediaItem> items;
+  final bool hasNext;
 }

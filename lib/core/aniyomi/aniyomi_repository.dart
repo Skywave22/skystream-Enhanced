@@ -1371,6 +1371,26 @@ class AniyomiProvider extends SkyStreamProvider {
   }
 
   @override
+  Future<HomeSectionPage?> getHomeSection(String section, int page) async {
+    if (!provider.hasMainPage) return null;
+    final result = await _call(
+      (e, channel) => e.uiAction(
+        channel,
+        0,
+        'homePage',
+        {'section': section, 'page': page},
+        provider.name,
+        provider.lang,
+      ),
+      kind: 'home',
+    );
+    return HomeSectionPage(
+      items: _searchItems(_list(result['items'])),
+      hasNext: result['hasNext'] == true,
+    );
+  }
+
+  @override
   Future<MultimediaItem> getDetails(String url) async {
     final result = await _call(
       (e, channel) =>

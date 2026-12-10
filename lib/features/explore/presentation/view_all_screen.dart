@@ -10,8 +10,12 @@ import '../../../../core/utils/responsive_breakpoints.dart';
 import '../../../../shared/widgets/multimedia_card.dart';
 import '../../../../shared/widgets/shimmer_placeholder.dart';
 import '../../../../core/domain/entity/multimedia_item.dart';
+import '../../../../core/extensions/base_provider.dart';
 import '../../../../core/utils/image_utils.dart';
 import 'controllers/view_all_controller.dart';
+
+/// Page [page] of a provider's home row; see [SkyStreamProvider.getHomeSection].
+typedef HomeSectionLoader = Future<HomeSectionPage?> Function(int page);
 
 enum ViewAllCategory {
   popularMovies,
@@ -24,8 +28,9 @@ enum ViewAllCategory {
   trending,
   trendingTV,
 
-  /// Provider-sourced content from the home screen.
-  /// No TMDB pagination — shows only the initial list.
+  /// Provider-sourced content from the home screen: the row's first page,
+  /// then its plugin's further pages where it can page them
+  /// ([ViewAllScreen.loadPage]).
   providerContent,
 }
 
@@ -38,12 +43,16 @@ class ViewAllScreen extends ConsumerStatefulWidget {
   /// DetailsRoute instead of TmdbDetailsRoute).
   final void Function(MultimediaItem item)? onTap;
 
+  /// Page N (2 and on) of a provider's home row; null where it cannot page.
+  final HomeSectionLoader? loadPage;
+
   const ViewAllScreen({
     super.key,
     required this.title,
     required this.initialMediaList,
     required this.category,
     this.onTap,
+    this.loadPage,
   });
 
   @override
@@ -64,7 +73,7 @@ class _ViewAllScreenState extends ConsumerState<ViewAllScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref
           .read(viewAllControllerProvider(widget.category).notifier)
-          .init(widget.initialMediaList);
+          .init(widget.initialMediaList, loadPage: widget.loadPage);
       _checkInitialFill();
     });
   }

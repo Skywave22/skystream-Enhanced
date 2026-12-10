@@ -426,8 +426,15 @@ class Engine(
                 val response = pluginCall(MAIN_PAGE_TIMEOUT_MS) {
                     api.getMainPage(page, MainPageRequest(data.name, data.data, data.horizontalImages))
                 }
+                // hasNext is the response's, so every row it carried shares it: a "view more" asks for the next page
+                // of a row only while its plugin says there is one.
+                val hasNext = response?.hasNext ?: false
                 response?.items?.forEach { list ->
-                    sections += mapOf("name" to list.name, "items" to list.list.map(Mappers::searchItem))
+                    sections += mapOf(
+                        "name" to list.name,
+                        "items" to list.list.map(Mappers::searchItem),
+                        "hasNext" to hasNext,
+                    )
                 }
             } catch (e: Exception) {
                 sections += mapOf("name" to data.name, "error" to (Json.rootCause(e).message ?: e.toString()))

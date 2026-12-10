@@ -243,11 +243,13 @@ class ViewAllRouteExtra {
     required this.initialMediaList,
     required this.category,
     this.onTap,
+    this.loadPage,
   });
   final String title;
   final List<MultimediaItem> initialMediaList;
   final ViewAllCategory category;
   final void Function(MultimediaItem item)? onTap;
+  final HomeSectionLoader? loadPage;
 }
 
 // --- Route Extra Codec ---
@@ -413,6 +415,7 @@ class ViewAllRoute extends GoRouteData with $ViewAllRoute {
       initialMediaList: $extra.initialMediaList,
       category: $extra.category,
       onTap: $extra.onTap,
+      loadPage: $extra.loadPage,
     );
   }
 }

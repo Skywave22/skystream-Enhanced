@@ -24,6 +24,9 @@ class MediaHorizontalList extends StatefulWidget {
   final String? heroTagPrefix;
   final VoidCallback? onViewAll;
 
+  /// Further pages of this row for its "view more" list; see [ViewAllScreen].
+  final HomeSectionLoader? loadPage;
+
   const MediaHorizontalList({
     super.key,
     required this.title,
@@ -33,6 +36,7 @@ class MediaHorizontalList extends StatefulWidget {
     this.showViewAll = true,
     this.heroTagPrefix,
     this.onViewAll,
+    this.loadPage,
   });
 
   @override
@@ -223,6 +227,7 @@ class _MediaHorizontalListState extends State<MediaHorizontalList> {
                         initialMediaList: widget.mediaList,
                         category: widget.category,
                         onTap: widget.onTap,
+                        loadPage: widget.loadPage,
                       ),
                     ).push<void>(context);
                   },

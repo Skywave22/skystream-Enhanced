@@ -44,6 +44,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.addSingleton
 import uy.kohesive.injekt.api.addSingletonFactory
@@ -481,6 +482,7 @@ object AniyomiCore {
             }
 
             "home" -> homeResponse(source, value as? String)
+            "homePage" -> homePageResponse(source, value)
             "details" -> detailsResponse(source, value as? String ?: "")
             "loadStreams" -> streamsResponse(source, value as? String ?: "")
             // Screens with a UI surface are not implemented; report closed
@@ -758,8 +760,33 @@ object AniyomiCore {
         return mapOf("sections" to sections, "names" to homeSections(source))
     }
 
-    /** First page of [genre]: its filter group checked alone, then a normal filtered search. */
-    private suspend fun genrePage(source: AnimeSource, genre: String): AnimesPage {
+    /**
+     * Page `page` of one home row, for its "view more": `{section, page}` in,
+     * `{items, hasNext}` out. Popular and Latest are the extension's own paged
+     * lists and every other row a genre, so this is the same three paths the
+     * home row's first page took, a page further on.
+     */
+    private suspend fun homePageResponse(source: AnimeSource, value: Any?): Map<String, Any?> {
+        val request = value as? Map<*, *>
+            ?: throw IllegalArgumentException("homePage needs {section, page}")
+        val section = (request["section"] as? String)?.trim().orEmpty()
+        val page = (request["page"] as? Number)?.toInt()?.coerceAtLeast(1) ?: 1
+        val result = withContext(Dispatchers.IO) {
+            when {
+                section.equals("Latest", ignoreCase = true) -> source.getLatestUpdates(page)
+                section.isEmpty() || section.equals("Popular", ignoreCase = true) ->
+                    source.getPopularAnime(page)
+                else -> genrePage(source, section, page)
+            }
+        }
+        return mapOf(
+            "items" to result.animes.map { it.toItemMap() },
+            "hasNext" to result.hasNextPage,
+        )
+    }
+
+    /** Page [page] of [genre]: its filter group checked alone, then a normal filtered search. */
+    private suspend fun genrePage(source: AnimeSource, genre: String, page: Int = 1): AnimesPage {
         val filters = source.getFilterList()
         var found = false
         for (filter in filters.list) {
@@ -774,7 +801,7 @@ object AniyomiCore {
             break
         }
         if (!found) throw IllegalArgumentException("no '$genre' filter on ${source.name}")
-        return source.getSearchAnime(1, "", filters)
+        return source.getSearchAnime(page, "", filters)
     }
 
     private inline fun homeSection(
@@ -791,6 +818,7 @@ object AniyomiCore {
     private fun homeSectionOf(name: String, page: AnimesPage): Map<String, Any?> = mapOf(
         "name" to name,
         "items" to page.animes.map { it.toItemMap() },
+        "hasNext" to page.hasNextPage,
         "error" to null,
     )
 

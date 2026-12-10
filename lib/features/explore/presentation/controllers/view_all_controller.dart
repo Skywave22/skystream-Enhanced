@@ -1,5 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../../core/logger/app_logger.dart';
+
 import '../../../../core/domain/entity/multimedia_item.dart';
 import '../../data/explore_tmdb_provider.dart';
 import '../../data/explore_language_provider.dart';
@@ -49,11 +51,44 @@ class ViewAllController extends _$ViewAllController {
     return ViewAllState(category: category);
   }
 
-  void init(List<MultimediaItem> initialItems) {
+  /// Further pages of a provider's row; null when its plugin cannot page.
+  HomeSectionLoader? _loadPage;
+
+  /// [initialItems] are page 1, the row as Home showed it. A provider's row
+  /// pages on through [loadPage] where its plugin can; TMDB rows always can.
+  void init(List<MultimediaItem> initialItems, {HomeSectionLoader? loadPage}) {
     if (state.items.isEmpty && state.page == 1) {
-      // Provider content has no TMDB pagination — show only the initial items.
-      final noMore = category == ViewAllCategory.providerContent;
-      state = state.copyWith(items: List.from(initialItems), hasMore: !noMore);
+      _loadPage = loadPage;
+      final pages =
+          category != ViewAllCategory.providerContent || loadPage != null;
+      state = state.copyWith(items: List.from(initialItems), hasMore: pages);
+    }
+  }
+
+  /// The next page of a provider's row, past what is already listed.
+  Future<void> _fetchProviderPage(HomeSectionLoader loadPage) async {
+    final nextPage = state.page + 1;
+    try {
+      final result = await loadPage(nextPage);
+      if (!ref.mounted) return;
+      final seen = {for (final item in state.items) item.url};
+      final fresh = [
+        for (final item in result?.items ?? const <MultimediaItem>[])
+          if (seen.add(item.url)) item,
+      ];
+      state = state.copyWith(
+        items: [...state.items, ...fresh],
+        page: nextPage,
+        isLoading: false,
+        // A page with nothing new ends it as well: a plugin that ignores the
+        // page number answers page 1 again forever, still saying hasNext.
+        hasMore: (result?.hasNext ?? false) && fresh.isNotEmpty,
+      );
+    } catch (error) {
+      // Stopped rather than retried: the list asks again on every scroll
+      // event near its end, and a failing page would be fetched for each.
+      talker.warning('View more: page $nextPage failed: $error');
+      if (ref.mounted) state = state.copyWith(isLoading: false, hasMore: false);
     }
   }
 
@@ -61,6 +96,16 @@ class ViewAllController extends _$ViewAllController {
     if (state.isLoading || !state.hasMore) return;
 
     state = state.copyWith(isLoading: true);
+
+    final loadPage = _loadPage;
+    if (category == ViewAllCategory.providerContent) {
+      if (loadPage == null) {
+        state = state.copyWith(hasMore: false, isLoading: false);
+      } else {
+        await _fetchProviderPage(loadPage);
+      }
+      return;
+    }
 
     try {
       final tmdbService = ref.read(tmdbServiceProvider);
@@ -153,9 +198,7 @@ class ViewAllController extends _$ViewAllController {
           );
           break;
         case ViewAllCategory.providerContent:
-          // Provider content is fully loaded at init — no pagination.
-          state = state.copyWith(hasMore: false, isLoading: false);
-          return;
+          return; // Paged above, by its provider.
       }
 
       if (newItems.isEmpty) {

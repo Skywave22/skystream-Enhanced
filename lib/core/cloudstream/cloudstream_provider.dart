@@ -112,15 +112,16 @@ class CloudStreamProvider extends SkyStreamProvider {
             (e) => e.mainPage(name, section: names[index], plugin: _pluginPath),
             kind: 'mainPage',
           );
-          pages[index] = {
-            for (final section in _list(result['sections']))
-              if (section['error'] == null && _list(section['items']).isNotEmpty)
-                // Home items carry no provider, like SkyStream plugins' (the carousel would print the
-                // id); details falls back to the active provider, whose home this is.
-                (section['name'] as String? ?? name): [
-                  for (final item in _list(section['items'])) _item(item, stampProvider: false),
-                ],
-          };
+          final page = <String, List<MultimediaItem>>{};
+          for (final section in _list(result['sections'])) {
+            if (section['error'] != null || _list(section['items']).isEmpty) continue;
+            final title = section['name'] as String? ?? name;
+            _homeRowSections[title] = names[index];
+            // Home items carry no provider, like SkyStream plugins' (the carousel would print the
+            // id); details falls back to the active provider, whose home this is.
+            page[title] = [for (final item in _list(section['items'])) _item(item, stampProvider: false)];
+          }
+          pages[index] = page;
         } catch (error) {
           failure = error;
           talker.warning('[CloudStream] $name home section ${names[index]} failed: $error');
@@ -133,6 +134,35 @@ class CloudStreamProvider extends SkyStreamProvider {
     // Nothing at all, and a failure: the home screen's error state (with retry), not a blank page.
     if (home.isEmpty && failure != null) throw failure!;
     return home;
+  }
+
+  /// The main-page section each home row was fetched through, by the row's title: a plugin may title the rows a
+  /// section answers with differently from the section's own name, and only that name asks it for another page.
+  final Map<String, String?> _homeRowSections = {};
+
+  @override
+  Future<HomeSectionPage?> getHomeSection(String section, int page) async {
+    if (!info.hasMainPage) return null;
+    final requested = _homeRowSections.containsKey(section) ? _homeRowSections[section] : section;
+    final result = await _call(
+      (e) => e.mainPage(name, page: page, section: requested, plugin: _pluginPath),
+      kind: 'mainPage',
+    );
+    final rows = _list(result['sections']);
+    Map<String, dynamic>? row;
+    for (final candidate in rows) {
+      if (candidate['name'] == section) row = candidate;
+    }
+    // A section answering with one row is that row, whatever this page titles it.
+    if (row == null && rows.length == 1) row = rows.single;
+    if (row == null) return const HomeSectionPage(items: [], hasNext: false);
+    final error = row['error'];
+    // Thrown, not an empty page: the failure is logged and the list ends where it is.
+    if (error != null) throw Exception('$section: $error');
+    return HomeSectionPage(
+      items: [for (final item in _list(row['items'])) _item(item, stampProvider: false)],
+      hasNext: row['hasNext'] == true,
+    );
   }
 
   @override
