@@ -16,6 +16,23 @@ part 'player_settings_provider.g.dart';
 
 enum PlayerGesture { brightness, volume, none }
 
+/// The engine behind the built-in player.
+///
+/// [vlc] (libVLC) is the default and what every install used before this was
+/// a setting. [mpv] (libmpv through media_kit) is the engine SkyStream shipped
+/// up to 2.7.6; it drives the same screen, controls and recovery.
+enum PlayerEngine {
+  vlc,
+  mpv;
+
+  /// The stored name read back, with anything unknown (a fresh install, a
+  /// value from a newer build) landing on [vlc].
+  static PlayerEngine fromName(String? name) => PlayerEngine.values.firstWhere(
+    (engine) => engine.name == name,
+    orElse: () => PlayerEngine.vlc,
+  );
+}
+
 /// Preferred playback quality tier. Plugins don't guarantee a specific
 /// quality but sources are sorted so the preferred tier is tried first.
 /// Default Wi-Fi quality ceiling for users who have never opened the setting.
@@ -142,6 +159,10 @@ class PlayerSettings {
   final String preferredAudioLanguage;
 
   final bool hardwareDecoding;
+
+  /// Which engine the built-in player runs on. Defaults to [PlayerEngine.vlc].
+  final PlayerEngine engine;
+
   final String?
   preferredPlayer; // null = internal, 'vlc' / 'mpv' etc. = external
 
@@ -229,6 +250,7 @@ class PlayerSettings {
     this.subtitleDefault = SubtitleDefault.auto,
     this.preferredAudioLanguage = '',
     this.hardwareDecoding = true,
+    this.engine = PlayerEngine.vlc,
     this.preferredPlayer,
     this.wifiQuality = kDefaultWifiQuality,
     this.mobileQuality = QualityPreference.q1080,
@@ -271,6 +293,7 @@ class PlayerSettings {
     SubtitleDefault? subtitleDefault,
     String? preferredAudioLanguage,
     bool? hardwareDecoding,
+    PlayerEngine? engine,
     String? preferredPlayer,
     bool clearPreferredPlayer = false,
     QualityPreference? wifiQuality,
@@ -317,6 +340,7 @@ class PlayerSettings {
       preferredAudioLanguage:
           preferredAudioLanguage ?? this.preferredAudioLanguage,
       hardwareDecoding: hardwareDecoding ?? this.hardwareDecoding,
+      engine: engine ?? this.engine,
       preferredPlayer: clearPreferredPlayer
           ? null
           : (preferredPlayer ?? this.preferredPlayer),
@@ -464,6 +488,9 @@ class PlayerSettingsNotifier extends _$PlayerSettingsNotifier {
     );
     final preferredAudioLanguage = languageCodeOf(savedAudioLanguage) ?? '';
     final prefPlayer = storage.getPlayerSetting<String>('player_preferred');
+    final engine = PlayerEngine.fromName(
+      storage.getPlayerSetting<String>('player_engine'),
+    );
     final swipeSeek =
         storage.getPlayerSetting<bool>(
           'player_swipe_seek',
@@ -562,6 +589,7 @@ class PlayerSettingsNotifier extends _$PlayerSettingsNotifier {
       subtitleDefault: subtitleDefault,
       preferredAudioLanguage: preferredAudioLanguage,
       hardwareDecoding: hwDec,
+      engine: engine,
       preferredPlayer: prefPlayer,
       wifiQuality: wifiQ,
       mobileQuality: mobileQ,
@@ -687,6 +715,11 @@ class PlayerSettingsNotifier extends _$PlayerSettingsNotifier {
   Future<void> setHardwareDecoding(bool val) async {
     await _repository.setPlayerSetting('player_hw_dec', val);
     _update((PlayerSettings c) => c.copyWith(hardwareDecoding: val));
+  }
+
+  Future<void> setEngine(PlayerEngine engine) async {
+    await _repository.setPlayerSetting('player_engine', engine.name);
+    _update((PlayerSettings c) => c.copyWith(engine: engine));
   }
 
   /// Picks a read-ahead size, or Auto with null.

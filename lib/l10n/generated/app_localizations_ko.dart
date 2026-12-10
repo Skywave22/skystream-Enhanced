@@ -473,10 +473,20 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get internalPlayer => '내부 플레이어 (VLC)';
+  String get internalPlayer => '내부 플레이어';
 
   @override
   String get builtInPlayer => '내장 플레이어';
+
+  @override
+  String get playerEngine => 'Built-in player engine';
+
+  @override
+  String get playerEngineVlcHint =>
+      'libVLC. The default, plays the widest range of sources';
+
+  @override
+  String get playerEngineMpvHint => 'libmpv. The engine from SkyStream 2.7.6';
 
   @override
   String get customNotSet => '사용자 정의 (설정되지 않음)';

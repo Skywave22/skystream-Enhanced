@@ -164,7 +164,7 @@
   "min": "min",
   "playerRewindSeconds": "{count, plural, =1{1 seconde terugspoelen} other{{count} seconden terugspoelen}}",
   "playerForwardSeconds": "{count, plural, =1{1 seconde vooruitspoelen} other{{count} seconden vooruitspoelen}}",
-  "internalPlayer": "Interne speler (VLC)",
+  "internalPlayer": "Interne speler",
   "builtInPlayer": "Ingebouwde speler",
   "customNotSet": "Aangepast (niet ingesteld)",
   "selectGesture": "Selecteer {side} gebaar",

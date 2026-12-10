@@ -326,6 +326,70 @@ void main() {
     }
   });
 
+  group('the built-in player engine row', () {
+    testWidgets('reads VLC on a fresh install, the default engine', (
+      WidgetTester tester,
+    ) async {
+      await pumpPlayerSettings(
+        tester,
+        platform: TargetPlatform.android,
+        profile: const DeviceProfile(),
+      );
+
+      expect(find.text(l10n.playerEngine), findsOneWidget);
+      expect(
+        find.text('VLC · ${l10n.playerEngineVlcHint}'),
+        findsOneWidget,
+      );
+      expect(find.text('${l10n.internalPlayer} (VLC)'), findsOneWidget);
+    });
+
+    testWidgets('reads back a stored mpv, in both player rows', (
+      WidgetTester tester,
+    ) async {
+      await pumpPlayerSettings(
+        tester,
+        platform: TargetPlatform.android,
+        profile: const DeviceProfile(),
+        settings: const PlayerSettings(engine: PlayerEngine.mpv),
+      );
+
+      expect(
+        find.text('mpv · ${l10n.playerEngineMpvHint}'),
+        findsOneWidget,
+      );
+      expect(find.text('${l10n.internalPlayer} (mpv)'), findsOneWidget);
+    });
+
+    // libmpv's `hwdec` picks the decoder on every platform, so with mpv the
+    // switch decides something everywhere.
+    for (final platform in <TargetPlatform>[
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+      TargetPlatform.macOS,
+    ]) {
+      testWidgets('offers hardware decoding with mpv on $platform', (
+        WidgetTester tester,
+      ) async {
+        await pumpPlayerSettings(
+          tester,
+          platform: platform,
+          profile: const DeviceProfile(isDesktopOS: true),
+          size: const Size(1280, 4000),
+          settings: const PlayerSettings(engine: PlayerEngine.mpv),
+        );
+
+        expect(find.text(l10n.hardwareDecoding), findsOneWidget);
+      });
+    }
+  });
+
+  test('an unknown stored engine reads as VLC', () {
+    expect(PlayerEngine.fromName(null), PlayerEngine.vlc);
+    expect(PlayerEngine.fromName('gstreamer'), PlayerEngine.vlc);
+    expect(PlayerEngine.fromName('mpv'), PlayerEngine.mpv);
+  });
+
   group('the network buffer row', () {
     // Tall enough that the whole list is built.
     const Size tall = Size(800, 4000);

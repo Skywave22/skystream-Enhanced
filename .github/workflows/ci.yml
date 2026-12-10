@@ -707,7 +707,8 @@ jobs:
 
       # Same set the release workflow installs, which is the only evidence we
       # have that it is sufficient. libvlc-dev is what the vendored vlc_player
-      # plugin links against; libsecret-1-dev is flutter_secure_storage_linux.
+      # plugin links against and libmpv-dev is media_kit's (the mpv engine);
+      # libsecret-1-dev is flutter_secure_storage_linux.
       # package:jni is an FFI plugin here and looks for a JDK, but its CMake
       # falls through to an empty target when one is absent, so it needs no
       # apt package of its own. g++ because packages/flutter_js_ng compiles
@@ -720,7 +721,7 @@ jobs:
           apt-get update -o Acquire::Retries=5 -o Acquire::http::Timeout=30
           apt-get install -y --no-install-recommends \
             clang g++ cmake ninja-build pkg-config \
-            libgtk-3-dev liblzma-dev libvlc-dev libasound2-dev libsecret-1-dev \
+            libgtk-3-dev liblzma-dev libvlc-dev libmpv-dev libasound2-dev libsecret-1-dev \
             libwebkit2gtk-4.1-dev \
             xvfb xauth
 

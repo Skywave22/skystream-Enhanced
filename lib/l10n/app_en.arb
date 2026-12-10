@@ -248,8 +248,11 @@
       }
     }
   },
-  "internalPlayer": "Internal (VLC)",
+  "internalPlayer": "Internal",
   "builtInPlayer": "Built-in player",
+  "playerEngine": "Built-in player engine",
+  "playerEngineVlcHint": "libVLC. The default, plays the widest range of sources",
+  "playerEngineMpvHint": "libmpv. The engine from SkyStream 2.7.6",
   "customNotSet": "Custom (not set)",
   "selectGesture": "Select {side} Gesture",
   "@selectGesture": {

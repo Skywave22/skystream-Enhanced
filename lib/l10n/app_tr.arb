@@ -164,7 +164,7 @@
   "min": "dk",
   "playerRewindSeconds": "{count, plural, =1{1 saniye geri sar} other{{count} saniye geri sar}}",
   "playerForwardSeconds": "{count, plural, =1{1 saniye ileri sar} other{{count} saniye ileri sar}}",
-  "internalPlayer": "Dahili (VLC)",
+  "internalPlayer": "Dahili",
   "builtInPlayer": "Yerleşik oynatıcı",
   "customNotSet": "Özel (ayarlanmadı)",
   "selectGesture": "{side} Hareketi Seç",

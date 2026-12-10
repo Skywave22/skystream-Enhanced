@@ -1038,7 +1038,7 @@ abstract class AppLocalizations {
   /// No description provided for @internalPlayer.
   ///
   /// In en, this message translates to:
-  /// **'Internal (VLC)'**
+  /// **'Internal'**
   String get internalPlayer;
 
   /// No description provided for @builtInPlayer.
@@ -1046,6 +1046,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Built-in player'**
   String get builtInPlayer;
+
+  /// No description provided for @playerEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in player engine'**
+  String get playerEngine;
+
+  /// No description provided for @playerEngineVlcHint.
+  ///
+  /// In en, this message translates to:
+  /// **'libVLC. The default, plays the widest range of sources'**
+  String get playerEngineVlcHint;
+
+  /// No description provided for @playerEngineMpvHint.
+  ///
+  /// In en, this message translates to:
+  /// **'libmpv. The engine from SkyStream 2.7.6'**
+  String get playerEngineMpvHint;
 
   /// No description provided for @customNotSet.
   ///

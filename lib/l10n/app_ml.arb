@@ -164,7 +164,7 @@
   "min": "മിനിറ്റ്",
   "playerRewindSeconds": "{count, plural, =1{1 സെക്കൻഡ് പിന്നോട്ട്} other{{count} സെക്കൻഡ് പിന്നോട്ട്}}",
   "playerForwardSeconds": "{count, plural, =1{1 സെക്കൻഡ് മുന്നോട്ട്} other{{count} സെക്കൻഡ് മുന്നോട്ട്}}",
-  "internalPlayer": "ആന്തരിക പ്ലെയർ (VLC)",
+  "internalPlayer": "ആന്തരിക പ്ലെയർ",
   "builtInPlayer": "ബിൽറ്റ്-ഇൻ പ്ലെയർ",
   "customNotSet": "കസ്റ്റം (സെറ്റ് ചെയ്തിട്ടില്ല)",
   "selectGesture": "{side} ആംഗ്യം തിരഞ്ഞെടുക്കുക",

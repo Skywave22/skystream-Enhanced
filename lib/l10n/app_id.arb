@@ -167,7 +167,7 @@
   "min": "mnt",
   "playerRewindSeconds": "{count, plural, other{Mundur {count} detik}}",
   "playerForwardSeconds": "{count, plural, other{Maju {count} detik}}",
-  "internalPlayer": "Internal (VLC)",
+  "internalPlayer": "Internal",
   "builtInPlayer": "Pemutar bawaan",
   "customNotSet": "Kustom (belum diatur)",
   "selectGesture": "Pilih Gestur {side}",

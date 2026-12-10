@@ -472,10 +472,20 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get internalPlayer => '内置播放器 (VLC)';
+  String get internalPlayer => '内置播放器';
 
   @override
   String get builtInPlayer => '内置播放器';
+
+  @override
+  String get playerEngine => 'Built-in player engine';
+
+  @override
+  String get playerEngineVlcHint =>
+      'libVLC. The default, plays the widest range of sources';
+
+  @override
+  String get playerEngineMpvHint => 'libmpv. The engine from SkyStream 2.7.6';
 
   @override
   String get customNotSet => '自定义（未设置）';
@@ -2917,7 +2927,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get internalPlayer => '內建播放器 (VLC)';
+  String get internalPlayer => '內建播放器';
 
   @override
   String get builtInPlayer => '內建播放器';

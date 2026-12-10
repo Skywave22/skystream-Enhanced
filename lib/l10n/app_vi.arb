@@ -164,7 +164,7 @@
   "min": "phút",
   "playerRewindSeconds": "{count, plural, other{Tua lùi {count} giây}}",
   "playerForwardSeconds": "{count, plural, other{Tua tới {count} giây}}",
-  "internalPlayer": "Trình phát nội bộ (VLC)",
+  "internalPlayer": "Trình phát nội bộ",
   "builtInPlayer": "Trình phát tích hợp",
   "customNotSet": "Tùy chỉnh (chưa đặt)",
   "selectGesture": "Chọn cử chỉ bên {side}",

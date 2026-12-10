@@ -487,10 +487,20 @@ class AppLocalizationsLv extends AppLocalizations {
   }
 
   @override
-  String get internalPlayer => 'Iekšējais (VLC)';
+  String get internalPlayer => 'Iekšējais';
 
   @override
   String get builtInPlayer => 'Iebūvētais atskaņotājs';
+
+  @override
+  String get playerEngine => 'Built-in player engine';
+
+  @override
+  String get playerEngineVlcHint =>
+      'libVLC. The default, plays the widest range of sources';
+
+  @override
+  String get playerEngineMpvHint => 'libmpv. The engine from SkyStream 2.7.6';
 
   @override
   String get customNotSet => 'Pielāgots (nav iestatīts)';

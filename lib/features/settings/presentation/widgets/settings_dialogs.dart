@@ -563,8 +563,14 @@ String formatSeekDuration(int seconds, AppLocalizations l10n) {
 }
 
 /// Returns a human-readable name for a player ID.
-String getPlayerDisplayName(String? playerId, AppLocalizations l10n) {
-  if (playerId == null) return l10n.internalPlayer;
+String getPlayerDisplayName(
+  String? playerId,
+  AppLocalizations l10n, {
+  PlayerEngine engine = PlayerEngine.vlc,
+}) {
+  if (playerId == null) {
+    return '${l10n.internalPlayer} (${playerEngineName(engine)})';
+  }
   final player = ExternalPlayerService.instance.getPlayerById(playerId);
   return player?.displayName ?? playerId;
 }
@@ -929,6 +935,71 @@ void showPreferredAudioLanguageDialog(
   );
 }
 
+/// The engine's own name. Not translated: VLC and mpv are product names.
+String playerEngineName(PlayerEngine engine) => switch (engine) {
+  PlayerEngine.vlc => 'VLC',
+  PlayerEngine.mpv => 'mpv',
+};
+
+String playerEngineHint(PlayerEngine engine, AppLocalizations l10n) =>
+    switch (engine) {
+      PlayerEngine.vlc => l10n.playerEngineVlcHint,
+      PlayerEngine.mpv => l10n.playerEngineMpvHint,
+    };
+
+/// Shows a dialog to pick the engine behind the built-in player.
+void showPlayerEngineDialog(
+  BuildContext context,
+  WidgetRef ref,
+  PlayerEngine current,
+) {
+  final l10n = AppLocalizations.of(context)!;
+
+  Future<void> pick(PlayerEngine engine) async {
+    // Closed once the choice is on disk, as the default-player dialog does.
+    await ref.read(playerSettingsProvider.notifier).setEngine(engine);
+    if (context.mounted) Navigator.pop<void>(context);
+  }
+
+  showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      surfaceTintColor: Colors.transparent,
+      title: Text(l10n.playerEngine),
+      content: SingleChildScrollView(
+        child: RadioGroup<PlayerEngine>(
+          groupValue: current,
+          onChanged: (engine) {
+            if (engine != null) unawaited(pick(engine));
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final engine in PlayerEngine.values)
+                currentOption(
+                  isCurrent: engine == current,
+                  child: ListTile(
+                    autofocus: engine == current,
+                    title: Text(playerEngineName(engine)),
+                    subtitle: Text(playerEngineHint(engine, l10n)),
+                    leading: Radio<PlayerEngine>(value: engine),
+                    onTap: () => pick(engine),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+      ],
+    ),
+  );
+}
+
 /// Shows a dialog to pick the default player (internal or external).
 void showDefaultPlayerDialog(
   BuildContext context,
@@ -973,7 +1044,15 @@ void showDefaultPlayerDialog(
                 isCurrent: currentPlayerId == null,
                 child: ListTile(
                   autofocus: currentPlayerId == null,
-                  title: Text(l10n.internalPlayer),
+                  title: Text(
+                    getPlayerDisplayName(
+                      null,
+                      l10n,
+                      engine:
+                          ref.read(playerSettingsProvider).asData?.value.engine ??
+                          PlayerEngine.vlc,
+                    ),
+                  ),
                   subtitle: Text(l10n.builtInPlayer),
                   leading: const Radio<String?>(value: null),
                   trailing: const Icon(Icons.play_circle_filled_rounded),

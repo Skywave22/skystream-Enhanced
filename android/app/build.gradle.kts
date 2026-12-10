@@ -92,6 +92,9 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            // libVLC and libmpv (the two built-in engines) each bring the NDK's
+            // C++ runtime. It is the same library; one copy is packaged.
+            pickFirsts += setOf("lib/**/libc++_shared.so")
         }
         // Duplicate metadata from CloudStream's library dependencies.
         resources {

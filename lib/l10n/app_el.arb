@@ -164,7 +164,7 @@
   "min": "λεπτά",
   "playerRewindSeconds": "{count, plural, =1{Πίσω 1 δευτερόλεπτο} other{Πίσω {count} δευτερόλεπτα}}",
   "playerForwardSeconds": "{count, plural, =1{Μπροστά 1 δευτερόλεπτο} other{Μπροστά {count} δευτερόλεπτα}}",
-  "internalPlayer": "Εσωτερικό (VLC)",
+  "internalPlayer": "Εσωτερικό",
   "builtInPlayer": "Ενσωματωμένο πρόγραμμα αναπαραγωγής",
   "customNotSet": "Προσαρμοσμένο (μη ορισμένο)",
   "selectGesture": "Επιλογή {side} χειρονομίας",

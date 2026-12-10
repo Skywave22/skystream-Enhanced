@@ -164,7 +164,7 @@
   "min": "分",
   "playerRewindSeconds": "{count, plural, other{快退{count}秒}}",
   "playerForwardSeconds": "{count, plural, other{快进{count}秒}}",
-  "internalPlayer": "内置播放器 (VLC)",
+  "internalPlayer": "内置播放器",
   "builtInPlayer": "内置播放器",
   "customNotSet": "自定义（未设置）",
   "selectGesture": "选择 {side} 手势",

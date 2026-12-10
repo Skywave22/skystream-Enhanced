@@ -164,7 +164,7 @@
   "min": "دقيقة",
   "playerRewindSeconds": "{count, plural, =1{تأخير ثانية واحدة} =2{تأخير ثانيتين} few{تأخير {count} ثوانٍ} many{تأخير {count} ثانية} other{تأخير {count} ثانية}}",
   "playerForwardSeconds": "{count, plural, =1{تقديم ثانية واحدة} =2{تقديم ثانيتين} few{تقديم {count} ثوانٍ} many{تقديم {count} ثانية} other{تقديم {count} ثانية}}",
-  "internalPlayer": "مشغل داخلي (VLC)",
+  "internalPlayer": "مشغل داخلي",
   "builtInPlayer": "المشغل المدمج",
   "customNotSet": "مخصص (غير محدد)",
   "selectGesture": "اختر إيماءة {side}",

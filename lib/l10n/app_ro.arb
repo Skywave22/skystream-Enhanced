@@ -164,7 +164,7 @@
   "min": "min",
   "playerRewindSeconds": "{count, plural, one{Înapoi cu {count} secundă} few{Înapoi cu {count} secunde} other{Înapoi cu {count} de secunde}}",
   "playerForwardSeconds": "{count, plural, one{Înainte cu {count} secundă} few{Înainte cu {count} secunde} other{Înainte cu {count} de secunde}}",
-  "internalPlayer": "Intern (VLC)",
+  "internalPlayer": "Intern",
   "builtInPlayer": "Player încorporat",
   "customNotSet": "Personalizat (nesetat)",
   "selectGesture": "Selectează gest {side}",

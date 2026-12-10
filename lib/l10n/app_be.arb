@@ -164,7 +164,7 @@
   "min": "мін",
   "playerRewindSeconds": "{count, plural, one{Назад на {count} секунду} few{Назад на {count} секунды} many{Назад на {count} секунд} other{Назад на {count} секунды}}",
   "playerForwardSeconds": "{count, plural, one{Наперад на {count} секунду} few{Наперад на {count} секунды} many{Наперад на {count} секунд} other{Наперад на {count} секунды}}",
-  "internalPlayer": "Унутраны (VLC)",
+  "internalPlayer": "Унутраны",
   "builtInPlayer": "Убудаваны плэер",
   "customNotSet": "Іншае (не вызначана)",
   "selectGesture": "Выбраць жэст ({side})",

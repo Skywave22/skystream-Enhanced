@@ -475,10 +475,20 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get internalPlayer => 'Trình phát nội bộ (VLC)';
+  String get internalPlayer => 'Trình phát nội bộ';
 
   @override
   String get builtInPlayer => 'Trình phát tích hợp';
+
+  @override
+  String get playerEngine => 'Built-in player engine';
+
+  @override
+  String get playerEngineVlcHint =>
+      'libVLC. The default, plays the widest range of sources';
+
+  @override
+  String get playerEngineMpvHint => 'libmpv. The engine from SkyStream 2.7.6';
 
   @override
   String get customNotSet => 'Tùy chỉnh (chưa đặt)';

@@ -482,10 +482,20 @@ class AppLocalizationsAz extends AppLocalizations {
   }
 
   @override
-  String get internalPlayer => 'Daxili (VLC)';
+  String get internalPlayer => 'Daxili';
 
   @override
   String get builtInPlayer => 'Daxili pleyer';
+
+  @override
+  String get playerEngine => 'Built-in player engine';
+
+  @override
+  String get playerEngineVlcHint =>
+      'libVLC. The default, plays the widest range of sources';
+
+  @override
+  String get playerEngineMpvHint => 'libmpv. The engine from SkyStream 2.7.6';
 
   @override
   String get customNotSet => 'Fərdi (təyin edilməyib)';

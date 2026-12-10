@@ -164,7 +164,7 @@
   "min": "דק'",
   "playerRewindSeconds": "{count, plural, one{אחורה שנייה אחת} two{אחורה שתי שניות} other{אחורה {count} שניות}}",
   "playerForwardSeconds": "{count, plural, one{קדימה שנייה אחת} two{קדימה שתי שניות} other{קדימה {count} שניות}}",
-  "internalPlayer": "נגן פנימי (VLC)",
+  "internalPlayer": "נגן פנימי",
   "builtInPlayer": "נגן מובנה",
   "customNotSet": "מותאם אישית (לא הוגדר)",
   "selectGesture": "בחר מחווה ({side})",

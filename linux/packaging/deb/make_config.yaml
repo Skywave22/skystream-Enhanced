@@ -12,6 +12,7 @@ dependencies:
   - liblzma5
   - libvlc5
   - vlc-plugin-base
+  - libmpv2
   - libasound2
   - libwebkit2gtk-4.1-0
   - libsecret-1-0

@@ -164,7 +164,7 @@
   "min": "min",
   "playerRewindSeconds": "{count, plural, =1{Indietro di 1 secondo} other{Indietro di {count} secondi}}",
   "playerForwardSeconds": "{count, plural, =1{Avanti di 1 secondo} other{Avanti di {count} secondi}}",
-  "internalPlayer": "Interno (VLC)",
+  "internalPlayer": "Interno",
   "builtInPlayer": "Lettore integrato",
   "customNotSet": "Personalizzato (non impostato)",
   "selectGesture": "Seleziona gesto {side}",

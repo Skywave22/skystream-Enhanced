@@ -164,7 +164,7 @@
   "min": "min",
   "playerRewindSeconds": "{count, plural, one{Natrag {count} sekundu} few{Natrag {count} sekunde} other{Natrag {count} sekundi}}",
   "playerForwardSeconds": "{count, plural, one{Naprijed {count} sekundu} few{Naprijed {count} sekunde} other{Naprijed {count} sekundi}}",
-  "internalPlayer": "Interni (VLC)",
+  "internalPlayer": "Interni",
   "builtInPlayer": "Ugrađeni reproduktor",
   "customNotSet": "Prilagođeno (nije postavljeno)",
   "selectGesture": "Odaberi {side} gestu",

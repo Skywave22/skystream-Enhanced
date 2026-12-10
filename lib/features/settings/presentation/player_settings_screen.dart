@@ -69,6 +69,7 @@ class PlayerSettingsScreen extends ConsumerWidget {
                     subtitle: getPlayerDisplayName(
                       playerSettings.preferredPlayer,
                       l10n,
+                      engine: playerSettings.engine,
                     ),
                     onTap: () => showDefaultPlayerDialog(
                       context,
@@ -143,6 +144,18 @@ class PlayerSettingsScreen extends ConsumerWidget {
                     ),
                   ],
                   SettingsTile(
+                    icon: Icons.memory_rounded,
+                    title: l10n.playerEngine,
+                    subtitle:
+                        '${playerEngineName(playerSettings.engine)} · '
+                        '${playerEngineHint(playerSettings.engine, l10n)}',
+                    onTap: () => showPlayerEngineDialog(
+                      context,
+                      ref,
+                      playerSettings.engine,
+                    ),
+                  ),
+                  SettingsTile(
                     icon: Icons.av_timer_rounded,
                     title: l10n.seekDuration,
                     subtitle: formatSeekDuration(
@@ -207,7 +220,7 @@ class PlayerSettingsScreen extends ConsumerWidget {
                       playerSettings.subtitleDefault,
                     ),
                   ),
-                  if (_switchReachesDecoder(context))
+                  if (_switchReachesDecoder(context, playerSettings.engine))
                     SettingsTile(
                       icon: Icons.high_quality_rounded,
                       title: l10n.hardwareDecoding,
@@ -350,7 +363,11 @@ class PlayerSettingsScreen extends ConsumerWidget {
 /// Read through [ThemeData.platform] rather than dart:io so a test can state
 /// which device it is pretending to be, matching `_supportsFullScreenMode` in
 /// settings_screen.dart.
-bool _switchReachesDecoder(BuildContext context) =>
+///
+/// mpv is different: its `hwdec` property picks the decoder on every
+/// platform, so with mpv the switch is real everywhere.
+bool _switchReachesDecoder(BuildContext context, PlayerEngine engine) =>
+    engine == PlayerEngine.mpv ||
     Theme.of(context).platform == TargetPlatform.android;
 
 String _qualityFilterModeLabel(QualityFilterMode mode) {

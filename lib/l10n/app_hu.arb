@@ -164,7 +164,7 @@
   "min": "perc",
   "playerRewindSeconds": "{count, plural, =1{Vissza 1 másodpercet} other{Vissza {count} másodpercet}}",
   "playerForwardSeconds": "{count, plural, =1{Előre 1 másodpercet} other{Előre {count} másodpercet}}",
-  "internalPlayer": "Belső lejátszó (VLC)",
+  "internalPlayer": "Belső lejátszó",
   "builtInPlayer": "Beépített lejátszó",
   "customNotSet": "Egyéni (nincs beállítva)",
   "selectGesture": "{side} gesztus kiválasztása",

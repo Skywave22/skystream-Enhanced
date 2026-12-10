@@ -480,10 +480,20 @@ class AppLocalizationsGu extends AppLocalizations {
   }
 
   @override
-  String get internalPlayer => 'આંતરિક પ્લેયર (VLC)';
+  String get internalPlayer => 'આંતરિક પ્લેયર';
 
   @override
   String get builtInPlayer => 'બિલ્ટ-ઇન પ્લેયર';
+
+  @override
+  String get playerEngine => 'Built-in player engine';
+
+  @override
+  String get playerEngineVlcHint =>
+      'libVLC. The default, plays the widest range of sources';
+
+  @override
+  String get playerEngineMpvHint => 'libmpv. The engine from SkyStream 2.7.6';
 
   @override
   String get customNotSet => 'કસ્ટમ (સેટ નથી)';

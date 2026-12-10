@@ -164,7 +164,7 @@
   "min": "min",
   "playerRewindSeconds": "{count, plural, one{Zpět o {count} sekundu} few{Zpět o {count} sekundy} many{Zpět o {count} sekundy} other{Zpět o {count} sekund}}",
   "playerForwardSeconds": "{count, plural, one{Vpřed o {count} sekundu} few{Vpřed o {count} sekundy} many{Vpřed o {count} sekundy} other{Vpřed o {count} sekund}}",
-  "internalPlayer": "Interní (VLC)",
+  "internalPlayer": "Interní",
   "builtInPlayer": "Vestavěný přehrávač",
   "customNotSet": "Vlastní (nenastaveno)",
   "selectGesture": "Vybrat {side} gesto",

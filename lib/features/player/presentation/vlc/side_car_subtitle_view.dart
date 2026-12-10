@@ -133,8 +133,37 @@ class _SideCarSubtitleViewState extends State<SideCarSubtitleView> {
   }
 
   @override
+  Widget build(BuildContext context) => SubtitleCueLayer(
+    cues: _shown,
+    settings: widget.settings,
+    bottomInset: widget.bottomInset,
+  );
+}
+
+/// Subtitle lines drawn over the picture in the viewer's subtitle style: the
+/// size, font, weight, colours, outline and lift from the settings, lifted
+/// over the controls by [bottomInset].
+///
+/// Shared by SkyStream's own subtitle files ([SideCarSubtitleView]) and the
+/// lines the mpv engine reads out of the video, so the two look the same.
+class SubtitleCueLayer extends StatelessWidget {
+  const SubtitleCueLayer({
+    required this.cues,
+    required this.settings,
+    this.bottomInset = 0,
+    super.key,
+  });
+
+  /// The cues on screen now. Their times are not read here.
+  final List<SubtitleCue> cues;
+  final PlayerSettings settings;
+
+  /// Room to leave along the bottom; see [SideCarSubtitleView.bottomInset].
+  final double bottomInset;
+
+  @override
   Widget build(BuildContext context) {
-    if (_shown.isEmpty) return const SizedBox.shrink();
+    if (cues.isEmpty) return const SizedBox.shrink();
     return IgnorePointer(
       child: ExcludeSemantics(
         child: LayoutBuilder(
@@ -144,18 +173,19 @@ class _SideCarSubtitleViewState extends State<SideCarSubtitleView> {
     );
   }
 
+
   Widget _lines(Size area) {
-    final style = subtitleStyleFrom(widget.settings);
-    final fontSize = subtitleFontSize(widget.settings, area);
+    final style = subtitleStyleFrom(settings);
+    final fontSize = subtitleFontSize(settings, area);
     final frame = subtitleFrameHeight(area);
     final margin = frame * _kEdgeMargin;
     final side = area.width * _kSideMargin;
     // The viewer's lift, a share of the frame as libVLC's is of the picture.
     // Bottom lines only: a line placed at the top or the middle stays there.
-    final rest = margin + widget.settings.subtitleRaise.clamp(0.0, 0.5) * frame;
+    final rest = margin + settings.subtitleRaise.clamp(0.0, 0.5) * frame;
 
     List<Widget> band(SubtitlePlacement placement) => [
-      for (final cue in _shown)
+      for (final cue in cues)
         if (cue.placement == placement) _cue(cue, style, fontSize),
     ];
 
@@ -181,7 +211,7 @@ class _SideCarSubtitleViewState extends State<SideCarSubtitleView> {
             curve: Curves.easeOut,
             // The higher of the two, never their sum: a lift already clear
             // of the controls stays where it is when they come up.
-            bottom: math.max(rest, widget.bottomInset + margin / 2),
+            bottom: math.max(rest, bottomInset + margin / 2),
             left: side,
             right: side,
             child: _column(bottom),
@@ -196,8 +226,8 @@ class _SideCarSubtitleViewState extends State<SideCarSubtitleView> {
   /// One cue: the text over its outline, in a box when the viewer asked for
   /// one - the preview's drawing, at the player's size.
   Widget _cue(SubtitleCue cue, VlcSubtitleStyle style, double fontSize) {
-    final outline = subtitleOutlineWidth(widget.settings.subtitleOutline);
-    final bold = widget.settings.subtitleBold;
+    final outline = subtitleOutlineWidth(settings.subtitleOutline);
+    final bold = settings.subtitleBold;
     final direction = Bidi.detectRtlDirectionality(cue.text)
         ? TextDirection.rtl
         : TextDirection.ltr;

@@ -164,7 +164,7 @@
   "min": "मिनिट",
   "playerRewindSeconds": "{count, plural, =1{1 सेकंद मागे जा} other{{count} सेकंद मागे जा}}",
   "playerForwardSeconds": "{count, plural, =1{1 सेकंद पुढे जा} other{{count} सेकंद पुढे जा}}",
-  "internalPlayer": "अंतर्गत प्लेअर (VLC)",
+  "internalPlayer": "अंतर्गत प्लेअर",
   "builtInPlayer": "बिल्ट-इन प्लेअर",
   "customNotSet": "सानुकूल (सेट नाही)",
   "selectGesture": "{side} हालचाल निवडा",

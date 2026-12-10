@@ -164,7 +164,7 @@
   "min": "நிமிடம்",
   "playerRewindSeconds": "{count, plural, =1{1 வினாடி பின்னோக்கி} other{{count} வினாடிகள் பின்னோக்கி}}",
   "playerForwardSeconds": "{count, plural, =1{1 வினாடி முன்னோக்கி} other{{count} வினாடிகள் முன்னோக்கி}}",
-  "internalPlayer": "உள் பிளேயர் (VLC)",
+  "internalPlayer": "உள் பிளேயர்",
   "builtInPlayer": "உள்ளமைக்கப்பட்ட பிளேயர்",
   "customNotSet": "தனிப்பயன் (அமைக்கப்படவில்லை)",
   "selectGesture": "{side} சைகையைத் தேர்ந்தெடு",

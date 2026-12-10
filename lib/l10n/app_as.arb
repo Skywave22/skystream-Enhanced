@@ -164,7 +164,7 @@
   "min": "মিনিট",
   "playerRewindSeconds": "{count, plural, =1{1 ছেকেণ্ড পিছলৈ যাওক} other{{count} ছেকেণ্ড পিছলৈ যাওক}}",
   "playerForwardSeconds": "{count, plural, =1{1 ছেকেণ্ড আগলৈ যাওক} other{{count} ছেকেণ্ড আগলৈ যাওক}}",
-  "internalPlayer": "অভ্যন্তৰীণ প্লেয়াৰ (VLC)",
+  "internalPlayer": "অভ্যন্তৰীণ প্লেয়াৰ",
   "builtInPlayer": "বিল্ট-ইন প্লেয়াৰ",
   "customNotSet": "কাষ্টম (ছেট কৰা নাই)",
   "selectGesture": "{side} জেস্চাৰ বাছক",

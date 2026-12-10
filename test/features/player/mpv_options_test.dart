@@ -1,0 +1,203 @@
+/// The mpv engine reads the same media description the screen gives libVLC
+/// ([playbackMediaOptions]) and turns it into mpv properties. These pin the
+/// translation, so the buffer plan, decoder choice, rendition cap and audio
+/// language reach libmpv as they reach libVLC.
+library;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:skystream/features/player/domain/mpv_options.dart';
+
+void main() {
+  MpvSetup setup({
+    List<String> options = const [],
+    Map<String, String> headers = const {},
+    bool live = false,
+    bool hardwareDecoding = true,
+    TargetPlatform platform = TargetPlatform.android,
+    String url = 'https://cdn.example/video.mp4',
+  }) => mpvSetupFor(
+    mediaOptions: options,
+    headers: headers,
+    live: live,
+    hardwareDecoding: hardwareDecoding,
+    platform: platform,
+    url: url,
+  );
+
+  group('parseVlcMediaOptions', () {
+    test('reads `:name=value` pairs, values keeping their own `=`', () {
+      expect(
+        parseVlcMediaOptions([
+          ':network-caching=1500',
+          ':codec=all',
+          'audio-language=eng,en',
+          ':http-referrer=https://a.example/?x=1',
+          ':no-video-title-show',
+        ]),
+        {
+          'network-caching': '1500',
+          'codec': 'all',
+          'audio-language': 'eng,en',
+          'http-referrer': 'https://a.example/?x=1',
+          'no-video-title-show': '',
+        },
+      );
+    });
+  });
+
+  group('the decoder', () {
+    test('is hardware by default, the safe list on Windows', () {
+      expect(setup().properties['hwdec'], 'auto');
+      expect(
+        setup(platform: TargetPlatform.windows).properties['hwdec'],
+        'auto-safe',
+      );
+    });
+
+    test('is software when the viewer turned hardware decoding off', () {
+      expect(setup(hardwareDecoding: false).properties['hwdec'], 'no');
+    });
+
+    test("is software on the screen's software retry (:codec=all)", () {
+      expect(setup(options: [':codec=all']).properties['hwdec'], 'no');
+    });
+  });
+
+  group('the buffer plan', () {
+    test('turns the adaptive buffer into read-ahead seconds', () {
+      final properties = setup(
+        options: [':adaptive-maxbuffer=45000'],
+      ).properties;
+      expect(properties['demuxer-readahead-secs'], '45');
+      expect(properties['cache-secs'], '45');
+    });
+
+    test('falls back to the 2.7.6 read-ahead, short for live', () {
+      expect(
+        setup().properties['demuxer-readahead-secs'],
+        '$kMpvVodReadaheadSeconds',
+      );
+      expect(
+        setup(live: true).properties['demuxer-readahead-secs'],
+        '$kMpvLiveReadaheadSeconds',
+      );
+    });
+
+    test('turns the read-ahead ring into the demuxer cache, with a floor', () {
+      expect(
+        setup(
+          options: [':prefetch-buffer-size=${200 * 1024}'],
+        ).properties['demuxer-max-bytes'],
+        '200MiB',
+      );
+      expect(
+        setup(
+          options: [':prefetch-buffer-size=${4 * 1024}'],
+        ).properties['demuxer-max-bytes'],
+        '${kMpvMinCacheMiB}MiB',
+      );
+      expect(setup().properties.containsKey('demuxer-max-bytes'), isFalse);
+    });
+
+    test('keeps the refill wait between one and five seconds', () {
+      expect(
+        setup(
+          options: [':network-caching=300'],
+        ).properties['cache-pause-wait'],
+        '1.0',
+      );
+      expect(
+        setup(
+          options: [':network-caching=3000'],
+        ).properties['cache-pause-wait'],
+        '3.0',
+      );
+      expect(
+        setup(
+          options: [':network-caching=60000'],
+        ).properties['cache-pause-wait'],
+        '5.0',
+      );
+    });
+  });
+
+  group('requests', () {
+    test('carry the agent and referrer, and the cookie to HLS segments', () {
+      final properties = setup(
+        headers: {
+          'User-Agent': 'UA/1',
+          'Referer': 'https://site.example/',
+          'Cookie': 'a=1; b=2',
+        },
+        url: 'https://cdn.example/master.m3u8',
+      ).properties;
+      expect(properties['user-agent'], 'UA/1');
+      expect(properties['referrer'], 'https://site.example/');
+      expect(
+        properties['demuxer-lavf-o'],
+        contains('headers=Cookie: a=1; b=2\r\n'),
+      );
+    });
+
+    test('probe HLS shallowly and progressive files deeply', () {
+      expect(
+        setup(
+          url: 'https://cdn.example/a/master.m3u8',
+        ).properties['demuxer-lavf-probesize'],
+        '5242880',
+      );
+      expect(setup().properties['demuxer-lavf-probesize'], '33554432');
+    });
+
+    test('reconnect on live streams instead of forcing seekability', () {
+      final live = setup(live: true).properties;
+      expect(live['stream-lavf-o'], contains('reconnect_streamed=1'));
+      expect(live['demuxer-lavf-o'], contains('seg_max_retry=5'));
+      expect(live.containsKey('force-seekable'), isFalse);
+
+      final vod = setup().properties;
+      expect(vod['force-seekable'], 'yes');
+      expect(vod['stream-lavf-o'], 'seekable=1,icy=0');
+    });
+  });
+
+  test('passes the audio language preference on in order', () {
+    expect(
+      setup(options: [':audio-language=hin,hi,eng']).properties['alang'],
+      'hin,hi,eng',
+    );
+    expect(setup().properties.containsKey('alang'), isFalse);
+  });
+
+  test('leaves the subtitles to the screen', () {
+    expect(setup().properties['sub-visibility'], 'no');
+  });
+
+  group('the rendition cap', () {
+    test('is read from the adaptive max height', () {
+      expect(setup(options: [':adaptive-maxheight=720']).maxHeight, 720);
+      expect(setup().maxHeight, isNull);
+    });
+
+    test('picks the tallest rendition that fits', () {
+      expect(
+        mpvTrackForCap({'1': 1080, '2': 720, '3': 480}, 720),
+        '2',
+      );
+      expect(
+        mpvTrackForCap({'1': 2160, '2': 1080, '3': 720}, 900),
+        '3',
+      );
+    });
+
+    test('falls back to the shortest when none fits', () {
+      expect(mpvTrackForCap({'1': 1080, '2': 720}, 360), '2');
+    });
+
+    test('has nothing to pick without a cap or a choice', () {
+      expect(mpvTrackForCap({'1': 1080, '2': 720}, null), isNull);
+      expect(mpvTrackForCap({'1': 1080}, 720), isNull);
+    });
+  });
+}

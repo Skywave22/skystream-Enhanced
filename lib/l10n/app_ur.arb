@@ -164,7 +164,7 @@
   "min": "منٹ",
   "playerRewindSeconds": "{count, plural, =1{1 سیکنڈ پیچھے جائیں} other{{count} سیکنڈ پیچھے جائیں}}",
   "playerForwardSeconds": "{count, plural, =1{1 سیکنڈ آگے جائیں} other{{count} سیکنڈ آگے جائیں}}",
-  "internalPlayer": "اندرونی (VLC)",
+  "internalPlayer": "اندرونی",
   "builtInPlayer": "بلٹ ان پلیئر",
   "customNotSet": "کسٹم (سیٹ نہیں ہے)",
   "selectGesture": "{side} اشارہ منتخب کریں",

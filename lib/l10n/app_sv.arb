@@ -164,7 +164,7 @@
   "min": "min",
   "playerRewindSeconds": "{count, plural, =1{Bakåt 1 sekund} other{Bakåt {count} sekunder}}",
   "playerForwardSeconds": "{count, plural, =1{Framåt 1 sekund} other{Framåt {count} sekunder}}",
-  "internalPlayer": "Intern (VLC)",
+  "internalPlayer": "Intern",
   "builtInPlayer": "Inbyggd spelare",
   "customNotSet": "Anpassad (inte inställd)",
   "selectGesture": "Välj {side} gest",

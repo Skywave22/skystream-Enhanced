@@ -164,7 +164,7 @@
   "min": "分",
   "playerRewindSeconds": "{count, plural, other{{count}秒戻る}}",
   "playerForwardSeconds": "{count, plural, other{{count}秒進む}}",
-  "internalPlayer": "内部プレイヤー (VLC)",
+  "internalPlayer": "内部プレイヤー",
   "builtInPlayer": "内蔵プレイヤー",
   "customNotSet": "カスタム（未設定）",
   "selectGesture": "{side} のジェスチャーを選択",

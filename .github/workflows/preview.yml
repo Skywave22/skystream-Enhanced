@@ -565,7 +565,7 @@ jobs:
           apt-get update -o Acquire::Retries=5 -o Acquire::http::Timeout=30
           apt-get install -y --no-install-recommends \
             clang g++ cmake ninja-build pkg-config file \
-            libgtk-3-dev liblzma-dev libvlc-dev libasound2-dev libsecret-1-dev \
+            libgtk-3-dev liblzma-dev libvlc-dev libmpv-dev libasound2-dev libsecret-1-dev \
             libwebkit2gtk-4.1-dev
 
       - name: Install Flutter Dependencies

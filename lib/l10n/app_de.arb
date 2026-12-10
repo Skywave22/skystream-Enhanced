@@ -164,7 +164,7 @@
   "min": "Min.",
   "playerRewindSeconds": "{count, plural, =1{1 Sekunde zurück} other{{count} Sekunden zurück}}",
   "playerForwardSeconds": "{count, plural, =1{1 Sekunde vor} other{{count} Sekunden vor}}",
-  "internalPlayer": "Intern (VLC)",
+  "internalPlayer": "Intern",
   "builtInPlayer": "Integrierter Player",
   "customNotSet": "Benutzerdefiniert (nicht festgelegt)",
   "selectGesture": "{side} Geste wählen",

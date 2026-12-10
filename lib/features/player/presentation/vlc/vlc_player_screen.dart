@@ -64,6 +64,8 @@ import '../../domain/stream_resolver.dart';
 import '../../domain/subtitle_search_target.dart';
 import '../../domain/subtitle_style.dart';
 import '../../domain/track_language.dart';
+import '../mpv/mpv_player_controller.dart';
+import '../mpv/mpv_video_view.dart';
 import '../player_debug_flags.dart';
 import '../player_platform_service.dart';
 import '../subtitle_search_provider.dart' show subtitleLanguageProvider;
@@ -1054,36 +1056,9 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
     );
     _renditionCap = _adaptiveMaxHeight;
 
-    _controller = VlcPlayerController(
-      autoPlay: true,
-      // Native events are not throttled by default and position ticks are not
-      // deduped, so every tick would rebuild the overlay and run the progress
-      // listener. Four updates a second is plenty for a seek bar.
-      eventThrottleInterval: const Duration(milliseconds: 250),
-      config: VlcPlayerConfig(
-        network: VlcNetworkConfig(
-          // For anything that reaches libVLC without media options. Each
-          // media carries its own interval, and its read-ahead from the
-          // buffer rule: see playbackMediaOptions.
-          networkCaching: kVodCachingMs,
-          userAgent: kDefaultBrowserUserAgent,
-          // HLS and DASH Auto follow the link: the highest rendition allowed
-          // for three segments, then down as the buffer drains and up as it
-          // fills. A Quality pick swaps in `highest` for its media. The
-          // ceiling keeps a weak device off renditions it can't decode
-          // either way.
-          adaptiveLogic: VlcAdaptiveLogic.predictive,
-          adaptiveMaxHeight: _adaptiveMaxHeight,
-        ),
-        subtitleStyle: subtitleStyleFrom(settings),
-        // Off by default; see [PlayerDiagnostics].
-        verbose: PlayerDiagnostics.verboseVlcLog,
-      ),
-      // Android's audio output and the desktops' frame conversion; the
-      // hardware-decoding switch reaches Android's decoder per media (see
-      // softwareDecodeFor).
-      options: playerInstanceOptions(defaultTargetPlatform),
-    );
+    _controller = settings.engine == PlayerEngine.mpv
+        ? _mpvController()
+        : _vlcController(settings);
     // The style above is fixed with the player. What libVLC can change while
     // it plays follows the settings from here, starting now - the lift has no
     // creation option of its own - and the controller hands the look to the
@@ -1127,6 +1102,48 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
     _attachPip();
     unawaited(_start());
   }
+
+  /// The libVLC engine, the default. Subtitles are drawn by the engine, so
+  /// the viewer's appearance settings go in at construction.
+  VlcPlayerController _vlcController(PlayerSettings settings) =>
+      VlcPlayerController(
+        autoPlay: true,
+        // Native events are not throttled by default and position ticks are not
+        // deduped, so every tick would rebuild the overlay and run the progress
+        // listener. Four updates a second is plenty for a seek bar.
+        eventThrottleInterval: const Duration(milliseconds: 250),
+        config: VlcPlayerConfig(
+          network: VlcNetworkConfig(
+            // For anything that reaches libVLC without media options. Each
+            // media carries its own interval, and its read-ahead from the
+            // buffer rule: see playbackMediaOptions.
+            networkCaching: kVodCachingMs,
+            userAgent: kDefaultBrowserUserAgent,
+            // HLS and DASH Auto follow the link: the highest rendition allowed
+            // for three segments, then down as the buffer drains and up as it
+            // fills. A Quality pick swaps in `highest` for its media. The
+            // ceiling keeps a weak device off renditions it can't decode
+            // either way.
+            adaptiveLogic: VlcAdaptiveLogic.predictive,
+            adaptiveMaxHeight: _adaptiveMaxHeight,
+          ),
+          subtitleStyle: subtitleStyleFrom(settings),
+          // Off by default; see [PlayerDiagnostics].
+          verbose: PlayerDiagnostics.verboseVlcLog,
+        ),
+        // Android's audio output and the desktops' frame conversion; the
+        // hardware-decoding switch reaches Android's decoder per media (see
+        // softwareDecodeFor).
+        options: playerInstanceOptions(defaultTargetPlatform),
+      );
+
+  /// The libmpv engine (Settings > Player > Built-in player engine). It reads
+  /// the hardware-decoding switch at each open, as libVLC reads it per media.
+  VlcPlayerController _mpvController() => MpvPlayerController(
+    hardwareDecoding: () =>
+        (_read(playerSettingsProvider).asData?.value ?? const PlayerSettings())
+            .hardwareDecoding,
+  );
 
   /// A player setting changed. The panel's copy follows, libVLC's lines do
   /// too when the change is one they show, and the subtitle files are read
@@ -5411,14 +5428,22 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
               offstage:
                   PlayerDiagnostics.suppressVideoSurface ||
                   _stage != _Stage.playing,
-              child: VlcPlayer(
-                key: ValueKey<int>(_playerMount),
-                controller: _controller,
-                fit: _fit,
-                darwinRenderer: playerDarwinRenderer,
-                androidRenderer: playerAndroidRenderer,
-                backgroundColor: playerBackdropColor,
-              ),
+              child: switch (_controller) {
+                final MpvPlayerController mpv => MpvVideoView(
+                  key: ValueKey<int>(_playerMount),
+                  controller: mpv,
+                  fit: _fit,
+                  backgroundColor: playerBackdropColor,
+                ),
+                _ => VlcPlayer(
+                  key: ValueKey<int>(_playerMount),
+                  controller: _controller,
+                  fit: _fit,
+                  darwinRenderer: playerDarwinRenderer,
+                  androidRenderer: playerAndroidRenderer,
+                  backgroundColor: playerBackdropColor,
+                ),
+              },
             ),
             // Subtitle files, drawn over the picture rather than into it, so
             // the fit never reaches them - and in PiP as well, as libVLC's
@@ -5567,14 +5592,32 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
             const PlayerSettings();
         return ValueListenableBuilder<bool>(
           valueListenable: _chrome,
-          builder: (context, chromeUp, _) => SideCarSubtitleView(
-            controller: _controller,
-            subtitles: _sideCars,
-            settings: settings,
-            bottomInset: chromeUp && controlsShown
+          builder: (context, chromeUp, _) {
+            final bottomInset = chromeUp && controlsShown
                 ? HotstarPlayerStyle.bottomChromeHeightFor(isTv: isTv)
-                : 0,
-          ),
+                : 0.0;
+            final sideCars = SideCarSubtitleView(
+              controller: _controller,
+              subtitles: _sideCars,
+              settings: settings,
+              bottomInset: bottomInset,
+            );
+            // libVLC draws the subtitles inside the video itself; mpv reads
+            // them out, and they are drawn here in the same style.
+            final controller = _controller;
+            if (controller is! MpvPlayerController) return sideCars;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                MpvSubtitleLayer(
+                  controller: controller,
+                  settings: settings,
+                  bottomInset: bottomInset,
+                ),
+                sideCars,
+              ],
+            );
+          },
         );
       },
     );

@@ -183,7 +183,7 @@
   "min": "dəq",
   "playerRewindSeconds": "{count, plural, =1{1 saniyə geri sar} other{{count} saniyə geri sar}}",
   "playerForwardSeconds": "{count, plural, =1{1 saniyə irəli sar} other{{count} saniyə irəli sar}}",
-  "internalPlayer": "Daxili (VLC)",
+  "internalPlayer": "Daxili",
   "builtInPlayer": "Daxili pleyer",
   "customNotSet": "Fərdi (təyin edilməyib)",
   "selectGesture": "{side} jesti seç",

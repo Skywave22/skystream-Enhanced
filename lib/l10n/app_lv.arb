@@ -164,7 +164,7 @@
   "min": "min.",
   "playerRewindSeconds": "{count, plural, zero{Atpakaļ par {count} sekundēm} one{Atpakaļ par {count} sekundi} other{Atpakaļ par {count} sekundēm}}",
   "playerForwardSeconds": "{count, plural, zero{Uz priekšu par {count} sekundēm} one{Uz priekšu par {count} sekundi} other{Uz priekšu par {count} sekundēm}}",
-  "internalPlayer": "Iekšējais (VLC)",
+  "internalPlayer": "Iekšējais",
   "builtInPlayer": "Iebūvētais atskaņotājs",
   "customNotSet": "Pielāgots (nav iestatīts)",
   "selectGesture": "Izvēlēties {side} žestu",

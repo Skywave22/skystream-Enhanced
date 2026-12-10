@@ -164,7 +164,7 @@
   "min": "분",
   "playerRewindSeconds": "{count, plural, other{{count}초 뒤로}}",
   "playerForwardSeconds": "{count, plural, other{{count}초 앞으로}}",
-  "internalPlayer": "내부 플레이어 (VLC)",
+  "internalPlayer": "내부 플레이어",
   "builtInPlayer": "내장 플레이어",
   "customNotSet": "사용자 정의 (설정되지 않음)",
   "selectGesture": "{side} 제스처 선택",

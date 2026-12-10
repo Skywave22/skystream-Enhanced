@@ -1,9 +1,9 @@
 #!/bin/sh
 # SkyStream's AppImage entry point.
 #
-# SkyStream takes GTK 3, WebKitGTK 4.1, libsecret and VLC from the system, as
-# the .deb and the tarball do, and needs a system at least as new as the one
-# it was built on. When either fails the binary can't start, and the loader
+# SkyStream takes GTK 3, WebKitGTK 4.1, libsecret, VLC and mpv from the
+# system, as the .deb and the tarball do, and needs a system at least as new
+# as the one it was built on. When either fails the binary can't start, and the loader
 # says so only on a terminal, which a launch from the desktop never shows. So
 # this says what is wrong first: on stderr, and in a dialog where the desktop
 # has a dialog tool.
@@ -30,6 +30,8 @@ if command -v ldd >/dev/null 2>&1; then
       case "$lib" in
         libvlc.so.* | libvlccore.so.*)
           echo 'VLC|libvlc5 vlc-plugin-base' ;;
+        libmpv.so.*)
+          echo 'mpv|libmpv2' ;;
         libwebkit2gtk-4.1.so.* | libjavascriptcoregtk-4.1.so.* | libsoup-3.0.so.*)
           echo 'WebKitGTK 4.1|libwebkit2gtk-4.1-0' ;;
         libsecret-1.so.*)

@@ -164,7 +164,7 @@
   "min": "মিনিট",
   "playerRewindSeconds": "{count, plural, =1{1 সেকেন্ড পিছিয়ে যান} other{{count} সেকেন্ড পিছিয়ে যান}}",
   "playerForwardSeconds": "{count, plural, =1{1 সেকেন্ড এগিয়ে যান} other{{count} সেকেন্ড এগিয়ে যান}}",
-  "internalPlayer": "অভ্যন্তরীণ প্লেয়ার (VLC)",
+  "internalPlayer": "অভ্যন্তরীণ প্লেয়ার",
   "builtInPlayer": "বিল্ট-ইন প্লেয়ার",
   "customNotSet": "কাস্টম (সেট করা নেই)",
   "selectGesture": "{side} জেসচার নির্বাচন করুন",

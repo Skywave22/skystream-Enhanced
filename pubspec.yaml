@@ -85,6 +85,10 @@ dependencies:
   # The player engine.
   vlc_player:
     path: packages/vlc_player
+  # The second built-in engine (libmpv), picked in Settings > Player.
+  media_kit: ^1.2.6
+  media_kit_video: ^2.0.1
+  media_kit_libs_video: ^1.0.7
   flutter_cache_manager: ^3.4.1
   path: ^1.9.1
   http: ^1.6.0

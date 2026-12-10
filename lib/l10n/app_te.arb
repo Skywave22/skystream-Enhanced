@@ -164,7 +164,7 @@
   "min": "నిమిషం",
   "playerRewindSeconds": "{count, plural, =1{1 సెకను వెనక్కి} other{{count} సెకన్లు వెనక్కి}}",
   "playerForwardSeconds": "{count, plural, =1{1 సెకను ముందుకు} other{{count} సెకన్లు ముందుకు}}",
-  "internalPlayer": "అంతర్గత ప్లేయర్ (VLC)",
+  "internalPlayer": "అంతర్గత ప్లేయర్",
   "builtInPlayer": "బిల్ట్-ఇన్ ప్లేయర్",
   "customNotSet": "కస్టమ్ (సెట్ చేయబడలేదు)",
   "selectGesture": "{side} గెస్చర్‌ని ఎంచుకోండి",
