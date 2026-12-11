@@ -2398,5 +2398,211 @@
   "vegaEmpty": "No sources yet. Add one with a shortcode such as Zenda-Cross or vega-org, or paste a GitHub or raw link to a providers repository.",
   "@vegaEmpty": {
     "description": "The screen with no sources. Keep Zenda-Cross, vega-org, GitHub and raw as written."
+  },
+  "seanimeExtensions": "Seanime Extensions",
+  "@seanimeExtensions": {
+    "description": "Title of the Seanime extensions screen and its Settings tile. Keep Seanime as written."
+  },
+  "seanimeExtensionsSubtitle": "Anime streaming and torrent extensions, through AniList",
+  "@seanimeExtensionsSubtitle": {
+    "description": "Subtitle of the Seanime tile in Settings. Keep AniList as written."
+  },
+  "seanimeSwitchOn": "Installed extensions show on Home and in search",
+  "@seanimeSwitchOn": {
+    "description": "Under the Seanime switch when it is on."
+  },
+  "seanimeSwitchOff": "Off: installed extensions are hidden",
+  "@seanimeSwitchOff": {
+    "description": "Under the Seanime switch when it is off."
+  },
+  "seanimeIncludeDub": "Dubbed episodes too",
+  "@seanimeIncludeDub": {
+    "description": "Switch: also look for dubbed versions of episodes."
+  },
+  "seanimeIncludeDubSubtitle": "Extensions that have dubs list them next to the subbed links",
+  "@seanimeIncludeDubSubtitle": {
+    "description": "Under the dubbed-episodes switch."
+  },
+  "seanimeLoginNeeded": "Seanime extensions find anime through your AniList account. Log in to AniList to use them.",
+  "@seanimeLoginNeeded": {
+    "description": "Shown while the person is not logged in to AniList. Keep Seanime and AniList as written."
+  },
+  "seanimeLogIn": "Log in to AniList",
+  "@seanimeLogIn": {
+    "description": "Button that opens the Accounts settings. Keep AniList as written."
+  },
+  "seanimeChecking": "Checking…",
+  "@seanimeChecking": {
+    "description": "Button text while sources are checked for updates."
+  },
+  "seanimeCheckForUpdates": "Check for updates",
+  "@seanimeCheckForUpdates": {
+    "description": "Button that reloads the sources and looks for newer versions."
+  },
+  "seanimeCheckForUpdatesCount": "Check for updates ({count})",
+  "@seanimeCheckForUpdatesCount": {
+    "description": "The same button when some updates are known.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seanimeAddSource": "Add source",
+  "@seanimeAddSource": {
+    "description": "Button that adds a marketplace or manifest."
+  },
+  "seanimeAddSourceTitle": "Add a Seanime source",
+  "@seanimeAddSourceTitle": {
+    "description": "Title of the dialog for adding a source. Keep Seanime as written."
+  },
+  "seanimeAddSourceMessage": "A link to a Seanime marketplace (a list of extensions) or to one extension’s manifest. GitHub page links work too.",
+  "@seanimeAddSourceMessage": {
+    "description": "Explains which links can be added. Keep Seanime and GitHub as written."
+  },
+  "seanimeAddSourceHint": "Marketplace or manifest link",
+  "@seanimeAddSourceHint": {
+    "description": "Hint in the link field."
+  },
+  "seanimeSuggestedSources": "Marketplaces listed on wotaku.wiki",
+  "@seanimeSuggestedSources": {
+    "description": "Heading over the suggested marketplaces. Keep wotaku.wiki as written."
+  },
+  "seanimeOtherLink": "Another link…",
+  "@seanimeOtherLink": {
+    "description": "Choice that opens the field for any link."
+  },
+  "seanimeAdd": "Add",
+  "@seanimeAdd": {
+    "description": "Confirms adding the link."
+  },
+  "seanimeSourceAdded": "Added {source}: {count, plural, =1{1 extension} other{{count} extensions}}",
+  "@seanimeSourceAdded": {
+    "description": "Snackbar after a source is added: its name and how many extensions it lists.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seanimeAddSourceFailed": "Could not add the source: {error}",
+  "@seanimeAddSourceFailed": {
+    "description": "Snackbar when a source cannot be added.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "seanimeUpToDate": "Everything is up to date",
+  "@seanimeUpToDate": {
+    "description": "Snackbar when no update is available."
+  },
+  "seanimeUpdatesAvailable": "{count, plural, =1{1 update available} other{{count} updates available}}",
+  "@seanimeUpdatesAvailable": {
+    "description": "Snackbar with how many updates are available.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seanimeRemoveSourceTitle": "Remove {source}?",
+  "@seanimeRemoveSourceTitle": {
+    "description": "Title of the dialog confirming a source’s removal.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "seanimeRemoveSourceBody": "{count, plural, =0{The source is removed from this device.} =1{Its installed extension is removed too.} other{Its {count} installed extensions are removed too.}}",
+  "@seanimeRemoveSourceBody": {
+    "description": "Body of that dialog: what else goes with the source.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seanimeRemove": "Remove",
+  "@seanimeRemove": {
+    "description": "Removes a source or an installed extension."
+  },
+  "seanimeRemoveSource": "Remove source",
+  "@seanimeRemoveSource": {
+    "description": "Tooltip of the button that removes a source."
+  },
+  "seanimeUpdate": "Update",
+  "@seanimeUpdate": {
+    "description": "Tooltip of the button that installs a newer version."
+  },
+  "seanimeExtensionInstalled": "{name} installed",
+  "@seanimeExtensionInstalled": {
+    "description": "Snackbar after an extension is installed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "seanimeInstalledVersion": "Installed v{version}",
+  "@seanimeInstalledVersion": {
+    "description": "The installed version of an extension.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "seanimeVersionAvailable": "v{version} available",
+  "@seanimeVersionAvailable": {
+    "description": "A newer version the source offers.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "seanimeKindStreaming": "Streaming",
+  "@seanimeKindStreaming": {
+    "description": "An extension that finds streams."
+  },
+  "seanimeKindTorrent": "Torrents",
+  "@seanimeKindTorrent": {
+    "description": "An extension that finds torrents."
+  },
+  "seanimeHidden": "{count, plural, =1{1 extension of another kind (manga, plugins) is hidden: it does not run in SkyStream} other{{count} extensions of other kinds (manga, plugins) are hidden: they do not run in SkyStream}}",
+  "@seanimeHidden": {
+    "description": "Under a source: how many of its extensions are of kinds the app cannot run. Keep SkyStream as written.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seanimeExtensionSettings": "Extension settings",
+  "@seanimeExtensionSettings": {
+    "description": "Tooltip of the button that opens an extension’s settings."
+  },
+  "seanimeSettingsTitle": "{name} settings",
+  "@seanimeSettingsTitle": {
+    "description": "Title of an extension’s settings dialog.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "seanimeSettingsSaved": "Settings saved",
+  "@seanimeSettingsSaved": {
+    "description": "Snackbar after an extension’s settings are saved."
+  },
+  "seanimeEmpty": "No sources yet. Add a Seanime marketplace, or paste a link to an extension’s manifest.",
+  "@seanimeEmpty": {
+    "description": "The screen with no sources. Keep Seanime as written."
   }
 }

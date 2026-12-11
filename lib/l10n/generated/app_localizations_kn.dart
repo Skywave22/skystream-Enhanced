@@ -2666,4 +2666,171 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get vegaEmpty =>
       'ಇನ್ನೂ ಯಾವುದೇ ಮೂಲಗಳಿಲ್ಲ. Zenda-Cross ಅಥವಾ vega-org ನಂತಹ ಶಾರ್ಟ್‌ಕೋಡ್‌ನಿಂದ ಒಂದನ್ನು ಸೇರಿಸಿ, ಅಥವಾ ಪ್ರೊವೈಡರ್ ರೆಪೊಸಿಟರಿಯ GitHub ಅಥವಾ raw ಲಿಂಕ್ ಅನ್ನು ಅಂಟಿಸಿ.';
+
+  @override
+  String get seanimeExtensions => 'Seanime ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳು';
+
+  @override
+  String get seanimeExtensionsSubtitle =>
+      'AniList ಮೂಲಕ ಅನಿಮೆ ಸ್ಟ್ರೀಮಿಂಗ್ ಮತ್ತು ಟೊರೆಂಟ್ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳು';
+
+  @override
+  String get seanimeSwitchOn =>
+      'ಸ್ಥಾಪಿಸಿದ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳು ಮುಖಪುಟ ಮತ್ತು ಹುಡುಕಾಟದಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ';
+
+  @override
+  String get seanimeSwitchOff =>
+      'ಆಫ್: ಸ್ಥಾಪಿಸಿದ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳನ್ನು ಮರೆಮಾಡಲಾಗಿದೆ';
+
+  @override
+  String get seanimeIncludeDub => 'ಡಬ್ ಮಾಡಿದ ಎಪಿಸೋಡ್‌ಗಳೂ';
+
+  @override
+  String get seanimeIncludeDubSubtitle =>
+      'ಡಬ್ ಇರುವ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳು ಅವುಗಳನ್ನು ಸಬ್‌ಟೈಟಲ್ ಲಿಂಕ್‌ಗಳ ಜೊತೆಗೆ ತೋರಿಸುತ್ತವೆ';
+
+  @override
+  String get seanimeLoginNeeded =>
+      'Seanime ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳು ನಿಮ್ಮ AniList ಖಾತೆಯ ಮೂಲಕ ಅನಿಮೆ ಹುಡುಕುತ್ತವೆ. ಅವುಗಳನ್ನು ಬಳಸಲು AniList ಗೆ ಲಾಗಿನ್ ಮಾಡಿ.';
+
+  @override
+  String get seanimeLogIn => 'AniList ಗೆ ಲಾಗಿನ್ ಮಾಡಿ';
+
+  @override
+  String get seanimeChecking => 'ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…';
+
+  @override
+  String get seanimeCheckForUpdates => 'ಅಪ್‌ಡೇಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ';
+
+  @override
+  String seanimeCheckForUpdatesCount(int count) {
+    return 'ಅಪ್‌ಡೇಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ($count)';
+  }
+
+  @override
+  String get seanimeAddSource => 'ಮೂಲ ಸೇರಿಸಿ';
+
+  @override
+  String get seanimeAddSourceTitle => 'Seanime ಮೂಲ ಸೇರಿಸಿ';
+
+  @override
+  String get seanimeAddSourceMessage =>
+      'Seanime ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ (ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳ ಪಟ್ಟಿ) ಅಥವಾ ಒಂದು ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ನ ಮ್ಯಾನಿಫೆಸ್ಟ್‌ಗೆ ಲಿಂಕ್. GitHub ಪುಟದ ಲಿಂಕ್‌ಗಳೂ ಕೆಲಸ ಮಾಡುತ್ತವೆ.';
+
+  @override
+  String get seanimeAddSourceHint => 'ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಅಥವಾ ಮ್ಯಾನಿಫೆಸ್ಟ್ ಲಿಂಕ್';
+
+  @override
+  String get seanimeSuggestedSources =>
+      'wotaku.wiki ನಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಿದ ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್‌ಗಳು';
+
+  @override
+  String get seanimeOtherLink => 'ಬೇರೆ ಲಿಂಕ್…';
+
+  @override
+  String get seanimeAdd => 'ಸೇರಿಸಿ';
+
+  @override
+  String seanimeSourceAdded(String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳು',
+      one: '1 ಎಕ್ಸ್‌ಟೆನ್ಶನ್',
+    );
+    return '$source ಸೇರಿಸಲಾಗಿದೆ: $_temp0';
+  }
+
+  @override
+  String seanimeAddSourceFailed(String error) {
+    return 'ಮೂಲವನ್ನು ಸೇರಿಸಲಾಗಲಿಲ್ಲ: $error';
+  }
+
+  @override
+  String get seanimeUpToDate => 'ಎಲ್ಲವೂ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ';
+
+  @override
+  String seanimeUpdatesAvailable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ಅಪ್‌ಡೇಟ್‌ಗಳು ಲಭ್ಯವಿವೆ',
+      one: '1 ಅಪ್‌ಡೇಟ್ ಲಭ್ಯವಿದೆ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String seanimeRemoveSourceTitle(String source) {
+    return '$source ತೆಗೆದುಹಾಕಬೇಕೆ?';
+  }
+
+  @override
+  String seanimeRemoveSourceBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ಇದರ $count ಸ್ಥಾಪಿಸಿದ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳನ್ನೂ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.',
+      one: 'ಇದರ ಸ್ಥಾಪಿಸಿದ ಎಕ್ಸ್‌ಟೆನ್ಶನ್ ಕೂಡ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.',
+      zero: 'ಈ ಸಾಧನದಿಂದ ಮೂಲವನ್ನು ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get seanimeRemove => 'ತೆಗೆದುಹಾಕಿ';
+
+  @override
+  String get seanimeRemoveSource => 'ಮೂಲ ತೆಗೆದುಹಾಕಿ';
+
+  @override
+  String get seanimeUpdate => 'ಅಪ್‌ಡೇಟ್ ಮಾಡಿ';
+
+  @override
+  String seanimeExtensionInstalled(String name) {
+    return '$name ಸ್ಥಾಪಿಸಲಾಗಿದೆ';
+  }
+
+  @override
+  String seanimeInstalledVersion(String version) {
+    return 'ಸ್ಥಾಪಿಸಲಾಗಿದೆ v$version';
+  }
+
+  @override
+  String seanimeVersionAvailable(String version) {
+    return 'v$version ಲಭ್ಯವಿದೆ';
+  }
+
+  @override
+  String get seanimeKindStreaming => 'ಸ್ಟ್ರೀಮಿಂಗ್';
+
+  @override
+  String get seanimeKindTorrent => 'ಟೊರೆಂಟ್‌ಗಳು';
+
+  @override
+  String seanimeHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'ಬೇರೆ ರೀತಿಯ $count ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳನ್ನು (ಮಂಗಾ, ಪ್ಲಗಿನ್) ಮರೆಮಾಡಲಾಗಿದೆ: ಅವು SkyStream ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ',
+      one: 'ಬೇರೆ ರೀತಿಯ 1 ಎಕ್ಸ್‌ಟೆನ್ಶನ್ (ಮಂಗಾ, ಪ್ಲಗಿನ್) ಮರೆಮಾಡಲಾಗಿದೆ: ಇದು SkyStream ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get seanimeExtensionSettings => 'ಎಕ್ಸ್‌ಟೆನ್ಶನ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು';
+
+  @override
+  String seanimeSettingsTitle(String name) {
+    return '$name ಸೆಟ್ಟಿಂಗ್‌ಗಳು';
+  }
+
+  @override
+  String get seanimeSettingsSaved => 'ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ';
+
+  @override
+  String get seanimeEmpty =>
+      'ಇನ್ನೂ ಯಾವುದೇ ಮೂಲಗಳಿಲ್ಲ. Seanime ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಸೇರಿಸಿ, ಅಥವಾ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ನ ಮ್ಯಾನಿಫೆಸ್ಟ್ ಲಿಂಕ್ ಅಂಟಿಸಿ.';
 }

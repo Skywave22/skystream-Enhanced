@@ -2659,4 +2659,169 @@ class AppLocalizationsGu extends AppLocalizations {
   @override
   String get vegaEmpty =>
       'No sources yet. Add one with a shortcode such as Zenda-Cross or vega-org, or paste a GitHub or raw link to a providers repository.';
+
+  @override
+  String get seanimeExtensions => 'Seanime Extensions';
+
+  @override
+  String get seanimeExtensionsSubtitle =>
+      'Anime streaming and torrent extensions, through AniList';
+
+  @override
+  String get seanimeSwitchOn =>
+      'Installed extensions show on Home and in search';
+
+  @override
+  String get seanimeSwitchOff => 'Off: installed extensions are hidden';
+
+  @override
+  String get seanimeIncludeDub => 'Dubbed episodes too';
+
+  @override
+  String get seanimeIncludeDubSubtitle =>
+      'Extensions that have dubs list them next to the subbed links';
+
+  @override
+  String get seanimeLoginNeeded =>
+      'Seanime extensions find anime through your AniList account. Log in to AniList to use them.';
+
+  @override
+  String get seanimeLogIn => 'Log in to AniList';
+
+  @override
+  String get seanimeChecking => 'Checking…';
+
+  @override
+  String get seanimeCheckForUpdates => 'Check for updates';
+
+  @override
+  String seanimeCheckForUpdatesCount(int count) {
+    return 'Check for updates ($count)';
+  }
+
+  @override
+  String get seanimeAddSource => 'Add source';
+
+  @override
+  String get seanimeAddSourceTitle => 'Add a Seanime source';
+
+  @override
+  String get seanimeAddSourceMessage =>
+      'A link to a Seanime marketplace (a list of extensions) or to one extension’s manifest. GitHub page links work too.';
+
+  @override
+  String get seanimeAddSourceHint => 'Marketplace or manifest link';
+
+  @override
+  String get seanimeSuggestedSources => 'Marketplaces listed on wotaku.wiki';
+
+  @override
+  String get seanimeOtherLink => 'Another link…';
+
+  @override
+  String get seanimeAdd => 'Add';
+
+  @override
+  String seanimeSourceAdded(String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count extensions',
+      one: '1 extension',
+    );
+    return 'Added $source: $_temp0';
+  }
+
+  @override
+  String seanimeAddSourceFailed(String error) {
+    return 'Could not add the source: $error';
+  }
+
+  @override
+  String get seanimeUpToDate => 'Everything is up to date';
+
+  @override
+  String seanimeUpdatesAvailable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count updates available',
+      one: '1 update available',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String seanimeRemoveSourceTitle(String source) {
+    return 'Remove $source?';
+  }
+
+  @override
+  String seanimeRemoveSourceBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Its $count installed extensions are removed too.',
+      one: 'Its installed extension is removed too.',
+      zero: 'The source is removed from this device.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get seanimeRemove => 'Remove';
+
+  @override
+  String get seanimeRemoveSource => 'Remove source';
+
+  @override
+  String get seanimeUpdate => 'Update';
+
+  @override
+  String seanimeExtensionInstalled(String name) {
+    return '$name installed';
+  }
+
+  @override
+  String seanimeInstalledVersion(String version) {
+    return 'Installed v$version';
+  }
+
+  @override
+  String seanimeVersionAvailable(String version) {
+    return 'v$version available';
+  }
+
+  @override
+  String get seanimeKindStreaming => 'Streaming';
+
+  @override
+  String get seanimeKindTorrent => 'Torrents';
+
+  @override
+  String seanimeHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count extensions of other kinds (manga, plugins) are hidden: they do not run in SkyStream',
+      one: '1 extension of another kind (manga, plugins) is hidden: it does not run in SkyStream',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get seanimeExtensionSettings => 'Extension settings';
+
+  @override
+  String seanimeSettingsTitle(String name) {
+    return '$name settings';
+  }
+
+  @override
+  String get seanimeSettingsSaved => 'Settings saved';
+
+  @override
+  String get seanimeEmpty =>
+      'No sources yet. Add a Seanime marketplace, or paste a link to an extension’s manifest.';
 }

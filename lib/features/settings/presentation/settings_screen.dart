@@ -85,6 +85,13 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => const VegaRoute().go(context),
                     ),
                     SettingsTile(
+                      icon: Icons.auto_awesome_rounded,
+                      title: l10n.seanimeExtensions,
+                      isBeta: true,
+                      subtitle: l10n.seanimeExtensionsSubtitle,
+                      onTap: () => const SeanimeRoute().go(context),
+                    ),
+                    SettingsTile(
                       icon: Icons.hub_rounded,
                       title: 'Nuvio Plugins',
                       subtitle: 'Manage and configure Nuvio scrapers',

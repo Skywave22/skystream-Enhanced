@@ -4577,6 +4577,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No sources yet. Add one with a shortcode such as Zenda-Cross or vega-org, or paste a GitHub or raw link to a providers repository.'**
   String get vegaEmpty;
+
+  /// Title of the Seanime extensions screen and its Settings tile. Keep Seanime as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Seanime Extensions'**
+  String get seanimeExtensions;
+
+  /// Subtitle of the Seanime tile in Settings. Keep AniList as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Anime streaming and torrent extensions, through AniList'**
+  String get seanimeExtensionsSubtitle;
+
+  /// Under the Seanime switch when it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed extensions show on Home and in search'**
+  String get seanimeSwitchOn;
+
+  /// Under the Seanime switch when it is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: installed extensions are hidden'**
+  String get seanimeSwitchOff;
+
+  /// Switch: also look for dubbed versions of episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dubbed episodes too'**
+  String get seanimeIncludeDub;
+
+  /// Under the dubbed-episodes switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions that have dubs list them next to the subbed links'**
+  String get seanimeIncludeDubSubtitle;
+
+  /// Shown while the person is not logged in to AniList. Keep Seanime and AniList as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Seanime extensions find anime through your AniList account. Log in to AniList to use them.'**
+  String get seanimeLoginNeeded;
+
+  /// Button that opens the Accounts settings. Keep AniList as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to AniList'**
+  String get seanimeLogIn;
+
+  /// Button text while sources are checked for updates.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get seanimeChecking;
+
+  /// Button that reloads the sources and looks for newer versions.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get seanimeCheckForUpdates;
+
+  /// The same button when some updates are known.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates ({count})'**
+  String seanimeCheckForUpdatesCount(int count);
+
+  /// Button that adds a marketplace or manifest.
+  ///
+  /// In en, this message translates to:
+  /// **'Add source'**
+  String get seanimeAddSource;
+
+  /// Title of the dialog for adding a source. Keep Seanime as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a Seanime source'**
+  String get seanimeAddSourceTitle;
+
+  /// Explains which links can be added. Keep Seanime and GitHub as written.
+  ///
+  /// In en, this message translates to:
+  /// **'A link to a Seanime marketplace (a list of extensions) or to one extension’s manifest. GitHub page links work too.'**
+  String get seanimeAddSourceMessage;
+
+  /// Hint in the link field.
+  ///
+  /// In en, this message translates to:
+  /// **'Marketplace or manifest link'**
+  String get seanimeAddSourceHint;
+
+  /// Heading over the suggested marketplaces. Keep wotaku.wiki as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Marketplaces listed on wotaku.wiki'**
+  String get seanimeSuggestedSources;
+
+  /// Choice that opens the field for any link.
+  ///
+  /// In en, this message translates to:
+  /// **'Another link…'**
+  String get seanimeOtherLink;
+
+  /// Confirms adding the link.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get seanimeAdd;
+
+  /// Snackbar after a source is added: its name and how many extensions it lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {source}: {count, plural, =1{1 extension} other{{count} extensions}}'**
+  String seanimeSourceAdded(String source, int count);
+
+  /// Snackbar when a source cannot be added.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add the source: {error}'**
+  String seanimeAddSourceFailed(String error);
+
+  /// Snackbar when no update is available.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is up to date'**
+  String get seanimeUpToDate;
+
+  /// Snackbar with how many updates are available.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 update available} other{{count} updates available}}'**
+  String seanimeUpdatesAvailable(int count);
+
+  /// Title of the dialog confirming a source’s removal.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {source}?'**
+  String seanimeRemoveSourceTitle(String source);
+
+  /// Body of that dialog: what else goes with the source.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{The source is removed from this device.} =1{Its installed extension is removed too.} other{Its {count} installed extensions are removed too.}}'**
+  String seanimeRemoveSourceBody(int count);
+
+  /// Removes a source or an installed extension.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get seanimeRemove;
+
+  /// Tooltip of the button that removes a source.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove source'**
+  String get seanimeRemoveSource;
+
+  /// Tooltip of the button that installs a newer version.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get seanimeUpdate;
+
+  /// Snackbar after an extension is installed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} installed'**
+  String seanimeExtensionInstalled(String name);
+
+  /// The installed version of an extension.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed v{version}'**
+  String seanimeInstalledVersion(String version);
+
+  /// A newer version the source offers.
+  ///
+  /// In en, this message translates to:
+  /// **'v{version} available'**
+  String seanimeVersionAvailable(String version);
+
+  /// An extension that finds streams.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming'**
+  String get seanimeKindStreaming;
+
+  /// An extension that finds torrents.
+  ///
+  /// In en, this message translates to:
+  /// **'Torrents'**
+  String get seanimeKindTorrent;
+
+  /// Under a source: how many of its extensions are of kinds the app cannot run. Keep SkyStream as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 extension of another kind (manga, plugins) is hidden: it does not run in SkyStream} other{{count} extensions of other kinds (manga, plugins) are hidden: they do not run in SkyStream}}'**
+  String seanimeHidden(int count);
+
+  /// Tooltip of the button that opens an extension’s settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Extension settings'**
+  String get seanimeExtensionSettings;
+
+  /// Title of an extension’s settings dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} settings'**
+  String seanimeSettingsTitle(String name);
+
+  /// Snackbar after an extension’s settings are saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings saved'**
+  String get seanimeSettingsSaved;
+
+  /// The screen with no sources. Keep Seanime as written.
+  ///
+  /// In en, this message translates to:
+  /// **'No sources yet. Add a Seanime marketplace, or paste a link to an extension’s manifest.'**
+  String get seanimeEmpty;
 }
 
 class _AppLocalizationsDelegate

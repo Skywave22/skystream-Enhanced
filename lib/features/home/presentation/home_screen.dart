@@ -27,6 +27,7 @@ import '../../../shared/widgets/no_scrollbar_behavior.dart';
 import '../../extensions/providers/extensions_controller.dart';
 import '../../../core/extensions/models/extension_plugin.dart';
 import '../../../core/aniyomi/aniyomi_repository.dart';
+import '../../../core/seanime/seanime_provider.dart';
 import '../../../core/vega/vega_provider.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
@@ -1055,10 +1056,14 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                           // Vega's rows say they are Vega's, as the other
                           // ecosystems' rows name where they come from.
                           final isVega = VegaProvider.isVegaId(p.packageName);
+                          final isSeanime = SeanimeProvider.isSeanimeId(
+                            p.packageName,
+                          );
                           final isSubprovider =
                               p.packageName.contains('::') ||
                               isAniyomi ||
                               isVega ||
+                              isSeanime ||
                               (cloudStream != null &&
                                   cloudStream.plugin.providers.length > 1);
                           String pluginTag = '';
@@ -1066,6 +1071,8 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                             pluginTag = cloudStream.pluginName;
                           } else if (isVega) {
                             pluginTag = 'Vega';
+                          } else if (isSeanime) {
+                            pluginTag = 'Seanime';
                           } else if (isAniyomi) {
                             final internalName = p.packageName.substring(
                               AniyomiProvider.idPrefix.length,

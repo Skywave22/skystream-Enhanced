@@ -17,6 +17,7 @@ import '../../features/nuvio/presentation/nuvio_plugins_screen.dart';
 import '../../features/cloudstream/presentation/cloudstream_screen.dart';
 import '../../features/aniyomi/presentation/aniyomi_extension_page.dart';
 import '../../features/vega/presentation/vega_providers_screen.dart';
+import '../../features/seanime/presentation/seanime_extensions_screen.dart';
 import '../../features/settings/presentation/player_settings_screen.dart';
 import '../../features/settings/presentation/account_settings_screen.dart';
 import '../../features/settings/presentation/developer_options_screen.dart';
@@ -60,6 +61,7 @@ part 'app_router.g.dart';
             TypedGoRoute<CloudStreamRoute>(path: 'cloudstream'),
             TypedGoRoute<AniyomiRoute>(path: 'aniyomi'),
             TypedGoRoute<VegaRoute>(path: 'vega'),
+            TypedGoRoute<SeanimeRoute>(path: 'seanime'),
             TypedGoRoute<AddonsRoute>(path: 'stremio'),
             TypedGoRoute<DeveloperOptionsRoute>(path: 'developer'),
           ],
@@ -188,6 +190,13 @@ class VegaRoute extends GoRouteData with $VegaRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const VegaProvidersScreen();
+}
+
+class SeanimeRoute extends GoRouteData with $SeanimeRoute {
+  const SeanimeRoute();
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const SeanimeExtensionsScreen();
 }
 
 class AddonsRoute extends GoRouteData with $AddonsRoute {

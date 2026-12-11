@@ -2652,4 +2652,169 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get vegaEmpty =>
       'अभी कोई सोर्स नहीं है। Zenda-Cross या vega-org जैसे शॉर्टकोड से जोड़ें, या किसी प्रोवाइडर रिपॉज़िटरी का GitHub या raw लिंक पेस्ट करें।';
+
+  @override
+  String get seanimeExtensions => 'Seanime एक्सटेंशन';
+
+  @override
+  String get seanimeExtensionsSubtitle =>
+      'AniList के ज़रिए एनीमे स्ट्रीमिंग और टॉरेंट एक्सटेंशन';
+
+  @override
+  String get seanimeSwitchOn =>
+      'इंस्टॉल किए गए एक्सटेंशन होम और खोज में दिखते हैं';
+
+  @override
+  String get seanimeSwitchOff => 'बंद: इंस्टॉल किए गए एक्सटेंशन छिपे हैं';
+
+  @override
+  String get seanimeIncludeDub => 'डब किए गए एपिसोड भी';
+
+  @override
+  String get seanimeIncludeDubSubtitle =>
+      'जिन एक्सटेंशन में डब है, वे उन्हें सबटाइटल वाले लिंक के साथ दिखाते हैं';
+
+  @override
+  String get seanimeLoginNeeded =>
+      'Seanime एक्सटेंशन आपके AniList खाते के ज़रिए एनीमे ढूंढते हैं। इन्हें इस्तेमाल करने के लिए AniList में लॉग इन करें।';
+
+  @override
+  String get seanimeLogIn => 'AniList में लॉग इन करें';
+
+  @override
+  String get seanimeChecking => 'जाँच हो रही है…';
+
+  @override
+  String get seanimeCheckForUpdates => 'अपडेट जाँचें';
+
+  @override
+  String seanimeCheckForUpdatesCount(int count) {
+    return 'अपडेट जाँचें ($count)';
+  }
+
+  @override
+  String get seanimeAddSource => 'सोर्स जोड़ें';
+
+  @override
+  String get seanimeAddSourceTitle => 'Seanime सोर्स जोड़ें';
+
+  @override
+  String get seanimeAddSourceMessage =>
+      'किसी Seanime मार्केटप्लेस (एक्सटेंशन की सूची) या किसी एक एक्सटेंशन के मैनिफ़ेस्ट का लिंक। GitHub पेज के लिंक भी चलते हैं।';
+
+  @override
+  String get seanimeAddSourceHint => 'मार्केटप्लेस या मैनिफ़ेस्ट लिंक';
+
+  @override
+  String get seanimeSuggestedSources => 'wotaku.wiki पर दिए मार्केटप्लेस';
+
+  @override
+  String get seanimeOtherLink => 'कोई और लिंक…';
+
+  @override
+  String get seanimeAdd => 'जोड़ें';
+
+  @override
+  String seanimeSourceAdded(String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count एक्सटेंशन',
+      one: '1 एक्सटेंशन',
+    );
+    return '$source जोड़ा गया: $_temp0';
+  }
+
+  @override
+  String seanimeAddSourceFailed(String error) {
+    return 'सोर्स नहीं जुड़ सका: $error';
+  }
+
+  @override
+  String get seanimeUpToDate => 'सब कुछ अप टू डेट है';
+
+  @override
+  String seanimeUpdatesAvailable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count अपडेट उपलब्ध हैं',
+      one: '1 अपडेट उपलब्ध है',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String seanimeRemoveSourceTitle(String source) {
+    return '$source हटाएँ?';
+  }
+
+  @override
+  String seanimeRemoveSourceBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'इसके $count इंस्टॉल किए गए एक्सटेंशन भी हटेंगे।',
+      one: 'इसका इंस्टॉल किया गया एक्सटेंशन भी हटेगा।',
+      zero: 'सोर्स इस डिवाइस से हटा दिया जाएगा।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get seanimeRemove => 'हटाएँ';
+
+  @override
+  String get seanimeRemoveSource => 'सोर्स हटाएँ';
+
+  @override
+  String get seanimeUpdate => 'अपडेट करें';
+
+  @override
+  String seanimeExtensionInstalled(String name) {
+    return '$name इंस्टॉल हुआ';
+  }
+
+  @override
+  String seanimeInstalledVersion(String version) {
+    return 'इंस्टॉल v$version';
+  }
+
+  @override
+  String seanimeVersionAvailable(String version) {
+    return 'v$version उपलब्ध';
+  }
+
+  @override
+  String get seanimeKindStreaming => 'स्ट्रीमिंग';
+
+  @override
+  String get seanimeKindTorrent => 'टॉरेंट';
+
+  @override
+  String seanimeHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'दूसरी तरह के $count एक्सटेंशन (मंगा, प्लगइन) छिपे हैं: ये SkyStream में नहीं चलते',
+      one: 'दूसरी तरह का 1 एक्सटेंशन (मंगा, प्लगइन) छिपा है: यह SkyStream में नहीं चलता',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get seanimeExtensionSettings => 'एक्सटेंशन सेटिंग्स';
+
+  @override
+  String seanimeSettingsTitle(String name) {
+    return '$name सेटिंग्स';
+  }
+
+  @override
+  String get seanimeSettingsSaved => 'सेटिंग्स सेव हुईं';
+
+  @override
+  String get seanimeEmpty =>
+      'अभी कोई सोर्स नहीं है। कोई Seanime मार्केटप्लेस जोड़ें, या किसी एक्सटेंशन के मैनिफ़ेस्ट का लिंक पेस्ट करें।';
 }
