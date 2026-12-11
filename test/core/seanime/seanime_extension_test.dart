@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skystream/core/domain/entity/multimedia_item.dart';
 import 'package:skystream/core/seanime/seanime_extension.dart';
 import 'package:skystream/core/seanime/seanime_provider.dart';
 
@@ -181,10 +182,12 @@ void main() {
     });
 
     test('quality names give their height', () {
-      expect(SeanimeProvider.qualityOf('1080p'), 1080);
-      expect(SeanimeProvider.qualityOf('HD 720 (sub)'), 720);
-      expect(SeanimeProvider.qualityOf('4K'), 2160);
-      expect(SeanimeProvider.qualityOf('default'), isNull);
+      expect(streamQualityIn('1080p'), 1080);
+      expect(streamQualityIn('720p - English'), 720);
+      expect(streamQualityIn('HD 720 (sub)'), 720);
+      expect(streamQualityIn('4K HDR'), 2160);
+      expect(streamQualityIn('Server 2024'), isNull);
+      expect(streamQualityIn('default'), isNull);
     });
   });
 }

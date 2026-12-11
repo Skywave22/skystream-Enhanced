@@ -893,7 +893,14 @@ const String nuvioPolyfillSource = r'''
   NuvioHeaders.prototype.raw = function () {
     var out = {}, self = this;
     Object.keys(this._map).forEach(function (k) { out[k] = [self._map[k]]; });
+    if (this._setCookies && this._setCookies.length) out['set-cookie'] = this._setCookies.slice();
     return out;
+  };
+  // Every Set-Cookie line, as the Fetch standard's getSetCookie() gives them.
+  NuvioHeaders.prototype.getSetCookie = function () {
+    if (this._setCookies) return this._setCookies.slice();
+    var v = this._map['set-cookie'];
+    return v === undefined ? [] : [v];
   };
   G.Headers = NuvioHeaders;
 
@@ -908,8 +915,13 @@ const String nuvioPolyfillSource = r'''
     this._body = raw.body == null ? '' : String(raw.body);
     // A binary request's bytes, base64 (fetch's non-standard `binary`).
     this._bodyBase64 = raw.bodyBase64 || null;
-    // Every Set-Cookie value: headers keep one value per name.
+    // Every Set-Cookie value: headers keep one value per name. As the Fetch
+    // standard's, get('set-cookie') answers them all, comma-joined.
     this.setCookies = raw.setCookies || [];
+    if (this.setCookies.length) {
+      this.headers._setCookies = this.setCookies.slice();
+      this.headers._map['set-cookie'] = this.setCookies.join(', ');
+    }
     this.bodyUsed = false;
   }
   function base64Bytes(b64) {

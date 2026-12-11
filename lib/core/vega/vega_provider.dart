@@ -566,6 +566,12 @@ class VegaProvider extends SkyStreamProvider {
         headers['Cookie'] = jar.entries.map((e) => '${e.key}=${e.value}').join('; ');
       }
       final named = raw['quality']?.toString() ?? quality ?? '';
+      final type = raw['type']?.toString().toLowerCase() ?? '';
+      // An HLS link without a height is a master playlist: adaptive.
+      final height = streamQualityIn(named) ??
+          (type == 'm3u8' || type == 'hls' || (uri?.path.endsWith('.m3u8') ?? false)
+              ? 0
+              : null);
       final drm = raw['drm'];
       final clearKeys = drm is Map && drm['clearKeys'] is Map
           ? (drm['clearKeys'] as Map).entries.firstOrNull
@@ -575,7 +581,7 @@ class VegaProvider extends SkyStreamProvider {
           url: link,
           source: raw['server']?.toString() ?? 'Vega',
           providerName: _qualityLabel(named) ?? '',
-          quality: int.tryParse(RegExp(r'\d{3,4}').firstMatch(named)?.group(0) ?? ''),
+          quality: height,
           headers: headers.isEmpty ? null : headers,
           subtitles: [
             for (final track in (raw['subtitles'] as List?) ?? const <Object?>[])

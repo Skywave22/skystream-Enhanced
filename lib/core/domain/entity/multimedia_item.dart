@@ -748,6 +748,26 @@ int? parseStreamQuality(Object? value) {
   return match == null ? null : _plausibleHeight(int.parse(match.group(1)!));
 }
 
+/// The height a stream's label names anywhere in it - `720p - English`,
+/// `HD 1080 (sub)`, `4K HDR` - after [parseStreamQuality]'s exact forms. A
+/// bare number counts only as a usual height, so `Server 2024` names none.
+int? streamQualityIn(Object? label) {
+  final exact = parseStreamQuality(label);
+  if (exact != null || label is! String) return exact;
+  final withP = _qualityWithP.firstMatch(label);
+  if (withP != null) return _plausibleHeight(int.parse(withP.group(1)!));
+  for (final match in _qualityBare.allMatches(label)) {
+    final height = int.parse(match.group(1)!);
+    if (_usualHeights.contains(height)) return height;
+  }
+  return _quality4k.hasMatch(label) ? 2160 : null;
+}
+
+final RegExp _qualityWithP = RegExp(r'\b(\d{3,4})p\b', caseSensitive: false);
+final RegExp _qualityBare = RegExp(r'\b(\d{3,4})\b');
+final RegExp _quality4k = RegExp(r'\b(?:4k|uhd)\b', caseSensitive: false);
+const Set<int> _usualHeights = {240, 360, 480, 540, 576, 720, 1080, 1440, 2160};
+
 /// `Qualities.Unknown` in CloudStream and skystream-extractors.
 const int _kUnknownStreamQuality = 400;
 

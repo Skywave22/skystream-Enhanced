@@ -367,7 +367,7 @@ class SeanimeProvider extends SkyStreamProvider {
         if (url.isEmpty || !seen.add('$url|$dub')) continue;
         final type = video['type']?.toString().toLowerCase() ?? '';
         final named = video['quality']?.toString() ?? '';
-        var quality = qualityOf(named);
+        var quality = streamQualityIn(named);
         if (quality == null && (type == 'm3u8' || url.contains('.m3u8'))) {
           quality = 0;
         }
@@ -404,18 +404,6 @@ class SeanimeProvider extends SkyStreamProvider {
     return out;
   }
 
-  /// The height [named] gives: `1080p`, `720p - English`, `4K`, or `auto`
-  /// for an adaptive stream.
-  static int? qualityOf(Object? named) {
-    final exact = parseStreamQuality(named);
-    if (exact != null || named is! String) return exact;
-    final match = RegExp(r'(\d{3,4})[pP]\b').firstMatch(named) ??
-        RegExp(r'\b(\d{3,4})\b').firstMatch(named);
-    final height = match == null ? null : int.parse(match.group(1)!);
-    if (height != null && height >= 144 && height <= 4320) return height;
-    return RegExp(r'\b4k\b', caseSensitive: false).hasMatch(named) ? 2160 : null;
-  }
-
   /// A torrent result as the app's streams: magnets the app's torrent
   /// streaming plays, best seeded first.
   static List<StreamResult> torrentStreams(
@@ -436,7 +424,7 @@ class SeanimeProvider extends SkyStreamProvider {
               t['name']?.toString() ?? '',
             ].join(' · '),
             providerName: providerName,
-            quality: qualityOf(t['resolution']),
+            quality: streamQualityIn(t['resolution']),
           ),
     ];
   }

@@ -78,7 +78,9 @@ String vegaPrelude({
   // params, JSON and form bodies, timeout, signal, maxRedirects: 0,
   // responseType arraybuffer/text, validateStatus, and errors that carry
   // `response` as axios's do.
-  function lowerKeys(headers) {
+  // A request's headers with only the values a header can carry: axios
+  // skips undefined, null and nested objects (its `common`/per-method maps).
+  function scalarHeaders(headers) {
     var out = {};
     if (!headers) return out;
     Object.keys(headers).forEach(function (k) {
@@ -145,7 +147,7 @@ String vegaPrelude({
 
     var headers = Object.assign(
       { 'Accept': 'application/json, text/plain, */*' },
-      lowerKeys(config.headers)
+      scalarHeaders(config.headers)
     );
     var body = config.data;
     if (body !== undefined && body !== null && typeof body !== 'string') {
@@ -285,7 +287,7 @@ String vegaPrelude({
     options = options || {};
     return G.Cloudflare.solve(String(url)).then(function (grant) {
       if (!grant) throw new Error('The site check was not cleared');
-      var headers = Object.assign({}, lowerKeys(options.headers), grant);
+      var headers = Object.assign({}, scalarHeaders(options.headers), grant);
       return G.fetch(String(url), { headers: headers }).then(function (res) {
         return res.text().then(function (data) {
           var cookie = grant.Cookie || '';

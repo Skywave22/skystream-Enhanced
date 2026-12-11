@@ -98,6 +98,7 @@ void main() {
             case '/search':
               response.headers.contentType = ContentType.json;
               response.headers.add('set-cookie', 'session=abc; Path=/');
+              response.headers.add('set-cookie', 'theme=dark; Path=/');
               response.write(jsonEncode([
                 {'id': 'wrong', 'title': 'Something Else Entirely'},
                 {'id': 'frieren', 'title': 'Sousou no Frieren'},
@@ -185,7 +186,8 @@ class Provider {
       status: res.status, ok: res.ok, count: list.length,
       textIsString: typeof res.text() === "string",
       type: res.headers["Content-Type"], viaGet: res.headers.get("content-type"),
-      cookie: res.cookies.session, sent: sent
+      cookie: res.cookies.session, theme: res.cookies.theme,
+      allCookies: res.headers.get("set-cookie"), sent: sent
     };
   }
 }''', 'run');
@@ -198,6 +200,8 @@ class Provider {
         expect('${value['type']}', contains('application/json'));
         expect('${value['viaGet']}', contains('application/json'));
         expect(value['cookie'], 'abc');
+        expect(value['theme'], 'dark');
+        expect('${value['allCookies']}', allOf(contains('session=abc'), contains('theme=dark')));
         expect(value['sent'], {'type': 'application/json', 'body': '{"a":1}'});
       });
 

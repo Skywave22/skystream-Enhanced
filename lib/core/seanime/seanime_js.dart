@@ -156,7 +156,7 @@ const String _shim = r'''
     // Extensions written against the browser's fetch read headers through
     // get(), and in any case: neither shows when the object is listed.
     Object.defineProperty(headers, 'get', {
-      value: function (name) { var v = raw.headers.get(name); return v === null ? (String(name).toLowerCase() === 'set-cookie' && raw.setCookies && raw.setCookies.length ? raw.setCookies.join(', ') : null) : v; }
+      value: function (name) { return raw.headers.get(name); }
     });
     Object.defineProperty(headers, 'has', { value: function (name) { return raw.headers.has(name); } });
     this.status = raw.status;

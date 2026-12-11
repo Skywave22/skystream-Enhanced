@@ -213,6 +213,16 @@ void main() {
   });
 
   group('streams', () {
+    test('an HLS master without a height is adaptive; a year is no height', () {
+      final streams = VegaProvider.streamsFrom([
+        {'server': 'a', 'link': 'https://x/master.m3u8', 'type': 'm3u8'},
+        {'server': 'b', 'link': 'https://x/play.m3u8?t=1', 'type': ''},
+        {'server': 'c', 'link': 'https://x/v.mp4', 'type': 'mp4', 'quality': 'Server 2024'},
+        {'server': 'd', 'link': 'https://x/v2.mp4', 'type': 'mp4', 'quality': '480p HEVC'},
+      ]);
+      expect(streams.map((s) => s.quality), [0, 0, null, 480]);
+    });
+
     test('carry server, quality, headers, subtitles and clear keys', () {
       final streams = VegaProvider.streamsFrom(
         [
