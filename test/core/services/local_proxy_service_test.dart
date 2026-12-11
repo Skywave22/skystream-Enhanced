@@ -315,6 +315,92 @@ void main() {
       );
     });
   });
+
+  group('a playlist that does not say it is one', () {
+    const playlist = '#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\nseg-0.ts\n'
+        '#EXTINF:4,\n/abs/seg-1.ts\n#EXT-X-ENDLIST\n';
+
+    Future<_FakeOrigin> cdn({required bool ranged}) => origin((request) {
+      if (request.uri.path.endsWith('.ts')) {
+        final body = utf8.encode('segment ${request.uri.path} ${request.headers.value('referer')}');
+        request.response
+          ..statusCode = 200
+          ..headers.contentType = ContentType('video', 'mp2t')
+          ..headers.contentLength = body.length
+          ..add(body);
+      } else {
+        final body = utf8.encode('\uFEFF$playlist');
+        request.response
+          ..statusCode = ranged ? 206 : 200
+          ..headers.contentType = ContentType('text', 'plain')
+          ..headers.contentLength = body.length;
+        if (ranged) {
+          request.response.headers.set('content-range', 'bytes 0-${body.length - 1}/${body.length}');
+        }
+        request.response.add(body);
+      }
+      request.response.close();
+    });
+
+    for (final ranged in [false, true]) {
+      test('is known by its first bytes and rewritten${ranged ? ' (ranged)' : ''}', () async {
+        final site = await cdn(ranged: ranged);
+        proxy = LocalProxyService();
+        await proxy.startServer();
+        final listed = await _get(
+          proxy.getProxyUrl(
+            'http://127.0.0.1:${site.port}/uwu/v1.abcdef',
+            headers: {'Referer': 'https://site.example/'},
+          ),
+        );
+        expect(listed.status, 200);
+        final segments = listed.body
+            .split('\n')
+            .where((line) => line.isNotEmpty && !line.startsWith('#'))
+            .toList();
+        expect(segments, hasLength(2));
+        for (final segment in segments) {
+          expect(segment, startsWith('http://127.0.0.1:'));
+          final fetched = await _get(segment);
+          expect(fetched.status, 200);
+          expect(fetched.body, endsWith('https://site.example/'));
+        }
+        expect(site.requestedPaths, ['/uwu/v1.abcdef', '/uwu/seg-0.ts', '/abs/seg-1.ts']);
+      });
+    }
+
+    test('anything else passes through untouched', () async {
+      final bytes = List<int>.generate(70000, (i) => i % 251);
+      final site = await origin((request) {
+        request.response
+          ..statusCode = 200
+          ..headers.contentType = ContentType('application', 'octet-stream')
+          ..headers.contentLength = bytes.length
+          ..add(bytes);
+        request.response.close();
+      });
+      proxy = LocalProxyService();
+      await proxy.startServer();
+      final client = HttpClient();
+      try {
+        final response = await (await client.getUrl(
+          Uri.parse(proxy.getProxyUrl('http://127.0.0.1:${site.port}/file.bin')),
+        )).close();
+        final got = await response.expand((chunk) => chunk).toList();
+        expect(response.statusCode, 200);
+        expect(response.contentLength, bytes.length);
+        expect(got, bytes);
+      } finally {
+        client.close(force: true);
+      }
+    });
+
+    test('the first bytes are read past a byte-order mark and blank space', () {
+      expect(LocalProxyService.startsLikePlaylist(utf8.encode('\uFEFF \n#EXTM3U\n')), isTrue);
+      expect(LocalProxyService.startsLikePlaylist(utf8.encode('WEBVTT\n')), isFalse);
+      expect(LocalProxyService.startsLikePlaylist(const [0, 0, 0, 24, 102, 116, 121, 112]), isFalse);
+    });
+  });
 }
 
 // A throwaway self-signed certificate for 127.0.0.1, valid until 2126. It is

@@ -700,10 +700,21 @@ class LocalProxyService {
       // Dart's HttpResponse has already stored the value internally and still
       // enforces the limit — causing "Content size exceeds specified
       // contentLength" when we write the larger rewritten body.
-      final isResponseM3u8 = _isM3u8(
+      // A playlist that names itself neither by its type nor its address -
+      // served as text/plain or octet-stream from a path with no .m3u8, as
+      // obfuscated anime CDNs do - is known by its first bytes. Piped as it
+      // came, its relative segment paths resolved against this proxy and
+      // went nowhere, and the player sat loading over a black screen.
+      Stream<List<int>> body = response;
+      var isResponseM3u8 = _isM3u8(
         response.headers.contentType?.mimeType,
         targetUrl,
       );
+      if (!isResponseM3u8 && _mayBePlaylist(response)) {
+        final peeked = await _peek(response);
+        body = peeked.body;
+        isResponseM3u8 = _startsLikePlaylist(peeked.head);
+      }
       if (kDebugMode) {
         debugPrint("[PROXY] Detected isM3u8: $isResponseM3u8 for $targetUrl");
       }
@@ -775,8 +786,12 @@ class LocalProxyService {
         // Forwarding "Content-Encoding: gzip" with a plain body causes mpv to
         // attempt decompression and corrupt the data.
         if (lowerName == 'content-encoding' && wasGzip) return;
-        // Drop the lying content-range from CDN edge-decompression mismatch.
-        if (lowerName == 'content-range' && misleadingContentRange) return;
+        // Drop the lying content-range from CDN edge-decompression mismatch,
+        // and a playlist's, which goes out whole.
+        if (lowerName == 'content-range' &&
+            (misleadingContentRange || isResponseM3u8)) {
+          return;
+        }
         for (final value in values) {
           request.response.headers.add(name, value);
         }
@@ -799,7 +814,7 @@ class LocalProxyService {
           charset: "utf-8",
         );
         await _rewriteM3u8Response(
-          response,
+          body,
           request,
           targetUrl,
           stickyHeaders,
@@ -807,7 +822,7 @@ class LocalProxyService {
         );
       } else {
         // Pipe binary data (segments, keys, etc.)
-        await response.pipe(request.response);
+        await body.pipe(request.response);
       }
     } catch (e) {
       if (kDebugMode) debugPrint("LocalProxyService: Proxy Request Error: $e");
@@ -954,7 +969,7 @@ class LocalProxyService {
   }
 
   Future<void> _rewriteM3u8Response(
-    HttpClientResponse sourceResponse,
+    Stream<List<int>> sourceResponse,
     HttpRequest clientRequest,
     String originalUrl,
     Map<String, String> stickyHeaders,
@@ -1011,6 +1026,64 @@ class LocalProxyService {
     clientRequest.response.add(utf8.encode(rewritten));
     await clientRequest.response.close();
     // debugPrint("[PROXY] M3U8 Rewrite Complete for: $originalUrl");
+  }
+
+  /// Whether [response] could be a playlist that doesn't say so: a whole
+  /// answer (or one from its first byte), not a picture, sound or video by its
+  /// type, and small enough to be a list.
+  static bool _mayBePlaylist(HttpClientResponse response) {
+    final status = response.statusCode;
+    final range = response.headers.value('content-range');
+    if (status != 200 && !(status == 206 && range != null && range.startsWith('bytes 0-'))) {
+      return false;
+    }
+    final type = response.headers.contentType?.primaryType.toLowerCase();
+    if (type == 'video' || type == 'audio' || type == 'image') return false;
+    final length = response.headers.contentLength;
+    return length < 0 || length <= _maxSniffedPlaylistBytes;
+  }
+
+  /// A playlist bigger than this is read as whatever it says it is.
+  static const int _maxSniffedPlaylistBytes = 8 << 20;
+
+  /// [source]'s first bytes, at least 16 of them when there are, and the whole
+  /// of it again, those bytes included, to be read once.
+  static Future<({List<int> head, Stream<List<int>> body})> _peek(
+    Stream<List<int>> source,
+  ) async {
+    final chunks = StreamIterator<List<int>>(source);
+    final head = <int>[];
+    final taken = <List<int>>[];
+    var more = true;
+    while (head.length < 16 && (more = await chunks.moveNext())) {
+      taken.add(chunks.current);
+      head.addAll(chunks.current);
+    }
+    Stream<List<int>> body() async* {
+      for (final chunk in taken) {
+        yield chunk;
+      }
+      if (!more) return;
+      try {
+        while (await chunks.moveNext()) {
+          yield chunks.current;
+        }
+      } finally {
+        await chunks.cancel();
+      }
+    }
+
+    return (head: head, body: body());
+  }
+
+  /// Whether [head] opens an HLS playlist: `#EXTM3U`, past a byte-order mark
+  /// and blank space.
+  @visibleForTesting
+  static bool startsLikePlaylist(List<int> head) => _startsLikePlaylist(head);
+
+  static bool _startsLikePlaylist(List<int> head) {
+    final text = utf8.decode(head.take(64).toList(), allowMalformed: true);
+    return text.replaceFirst('\uFEFF', '').trimLeft().startsWith('#EXTM3U');
   }
 
   bool _isValidM3u8(List<int> bytes) {
