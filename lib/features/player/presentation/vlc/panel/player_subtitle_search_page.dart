@@ -224,13 +224,20 @@ class _SubtitleSearchPageState extends ConsumerState<SubtitleSearchPage> {
       _error = null;
     });
     // The episode on screen, which picks the right file out of a season pack.
-    final path = await ref
-        .read(subtitleSearchProvider.notifier)
-        .downloadAndPrepare(
-          subtitle,
-          season: widget.target?.season,
-          episode: widget.target?.episode,
-        );
+    // A throw here would leave the download running forever, every result
+    // refusing presses; it is a failed download like any other.
+    String? path;
+    try {
+      path = await ref
+          .read(subtitleSearchProvider.notifier)
+          .downloadAndPrepare(
+            subtitle,
+            season: widget.target?.season,
+            episode: widget.target?.episode,
+          );
+    } catch (_) {
+      path = null;
+    }
     if (!mounted) return;
     if (path == null) {
       setState(() {

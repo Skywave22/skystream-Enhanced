@@ -167,6 +167,17 @@ class TmdbDetailsDesktopHero extends ConsumerWidget {
                               height: 1.1,
                             ),
                           ),
+                          // A logo that will not load leaves the title, not
+                          // a blank where the name should be.
+                          errorWidget: (_, _, _) => Text(
+                            title,
+                            style: TextStyle(
+                              color: textColor,
+                              fontSize: 56,
+                              fontWeight: FontWeight.bold,
+                              height: 1.1,
+                            ),
+                          ),
                         )
                       else
                         Text(

@@ -99,7 +99,7 @@ class _HeaderState extends ConsumerState<_Header> {
       showPasteButton: true,
       width: 480,
     );
-    if (url == null || url.isEmpty) return;
+    if (url == null || url.isEmpty || !mounted) return;
     setState(() => _adding = true);
     try {
       final repo = await ref.read(cloudStreamRepositoryProvider.notifier).addRepository(url);

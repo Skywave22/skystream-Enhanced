@@ -361,7 +361,8 @@ Future<void> showDownloadLocationDialog(
                       final picked = await ref
                           .read(downloadServiceProvider)
                           .pickDownloadDirectory();
-                      if (picked != null) {
+                      // The dialog may be gone by the time the picker answers.
+                      if (picked != null && ctx.mounted) {
                         setState(() => directory = picked);
                       }
                     },

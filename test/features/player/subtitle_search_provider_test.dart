@@ -606,4 +606,10 @@ void main() {
       expect(local.read(subtitleSearchProvider).value, isEmpty);
     },
   );
+
+  test('a result from a source no longer listed is a failed download, not a throw', () async {
+    // The list is rebuilt when an add-on is switched off with results open.
+    final path = await notifier.downloadAndPrepare(_sub('9', 'Gone'));
+    expect(path, isNull);
+  });
 }

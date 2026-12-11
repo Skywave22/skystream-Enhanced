@@ -412,7 +412,13 @@ class SubtitleSearch extends _$SubtitleSearch {
   }) async {
     _initializeProviders();
     final dio = ref.read(dioClientProvider);
-    final provider = _providers.firstWhere((p) => p.name == subtitle.source);
+    // The source list is rebuilt when an add-on or a setting changes; a
+    // result from a source no longer listed has nothing to download it.
+    final provider = _providers.where((p) => p.name == subtitle.source).firstOrNull;
+    if (provider == null) {
+      if (kDebugMode) print('[SubtitleDownload] ${subtitle.source} is no longer a source');
+      return null;
+    }
 
     String? url = subtitle.downloadUrl;
     if (url.isEmpty) {
@@ -421,7 +427,12 @@ class SubtitleSearch extends _$SubtitleSearch {
           "[SubtitleDownload] No direct URL for '${subtitle.name}' from ${subtitle.source}. Fetching download URL...",
         );
       }
-      url = await provider.getDownloadUrl(subtitle) ?? "";
+      try {
+        url = await provider.getDownloadUrl(subtitle) ?? "";
+      } catch (error) {
+        if (kDebugMode) print('[SubtitleDownload] download link failed: $error');
+        url = "";
+      }
     }
 
     if (url.isEmpty) {

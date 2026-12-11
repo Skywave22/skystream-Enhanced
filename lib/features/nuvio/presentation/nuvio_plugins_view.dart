@@ -41,7 +41,7 @@ class _NuvioPluginsViewState extends ConsumerState<NuvioPluginsView> {
       width: 480,
     );
 
-    if (url == null || url.isEmpty) return;
+    if (url == null || url.isEmpty || !mounted) return;
 
     setState(() => _busy = true);
     try {
