@@ -556,24 +556,16 @@ class StorageService {
   }
 
   Future<void> removeFromHistory(String url) async {
-    final mainKey = _getKey(url);
-    await _historyBox.delete(mainKey);
-
-    // Cascade delete: find and remove all EP_ entries for this series
-    final keysToDelete = <String>[];
-    for (var i = 0; i < _historyBox.length; i++) {
-      final key = _historyBox.keyAt(i) as String;
-      if (key.startsWith("EP_")) {
+    // The title and every EP_ entry for it, in one write: deleted one at a
+    // time, a long series compacted the box once per episode.
+    final keysToDelete = <dynamic>[_getKey(url)];
+    for (final key in _historyBox.keys) {
+      if (key is String && key.startsWith("EP_")) {
         final entry = _historyBox.get(key);
-        if (entry != null && entry['url'] == url) {
-          keysToDelete.add(key);
-        }
+        if (entry is Map && entry['url'] == url) keysToDelete.add(key);
       }
     }
-
-    for (final k in keysToDelete) {
-      await _historyBox.delete(k);
-    }
+    await _historyBox.deleteAll(keysToDelete);
 
     _historyCacheDirty = true;
   }

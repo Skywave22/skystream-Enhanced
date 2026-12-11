@@ -241,7 +241,11 @@ class _MovieSeasonsListState extends ConsumerState<MovieSeasonsList> {
                             .selectedSeason ==
                         seasonNum;
 
-                    return GestureDetector(
+                    // CardsWrapper, not a bare GestureDetector: a season a
+                    // remote or a keyboard can't reach can't be picked on a
+                    // narrow television or a tablet with a keyboard.
+                    return CardsWrapper(
+                      borderRadius: BorderRadius.circular(12),
                       onTap: () {
                         setState(() {
                           _selectedRangeIndex = 0;
