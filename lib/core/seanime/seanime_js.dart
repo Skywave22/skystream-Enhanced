@@ -635,28 +635,53 @@ const String _shim = r'''
     return (typeof p.getSettings === 'function' ? await p.getSettings() : null) || {};
   }
 
+  // What a title is searched for: its romaji and English titles first,
+  // then, when those find nothing, their part before a colon and its
+  // other Latin-script names ("Frieren: Beyond Journey's End" → "Frieren").
+  function searchTitles(media) {
+    var first = [], then = [];
+    function add(into, t) {
+      t = String(t || '').trim();
+      if (t.length > 1 && first.indexOf(t) < 0 && then.indexOf(t) < 0) into.push(t);
+    }
+    [media.romajiTitle, media.englishTitle].forEach(function (t) { add(first, t); });
+    first.slice().forEach(function (t) {
+      [t.indexOf(':'), t.indexOf(' - ')].forEach(function (cut) {
+        if (cut > 2) add(then, t.slice(0, cut));
+      });
+    });
+    list(media.synonyms).forEach(function (t) {
+      if (/^[\x20-\x7e\u00c0-\u024f]+$/.test(String(t || ''))) add(then, t);
+    });
+    return { first: first, then: then.slice(0, 4) };
+  }
+
   async function match(p, a, dub) {
     var key = a.media.id + '|' + (dub ? 'dub' : 'sub');
     var cached = a.matches && a.matches[key];
     if (cached) return { id: String(cached), key: key, cached: true };
-    var queries = [];
-    [a.media.romajiTitle, a.media.englishTitle].forEach(function (t) {
-      if (t && queries.indexOf(t) < 0) queries.push(t);
-    });
+    var asked = searchTitles(a.media);
     var results = [], seen = {}, failure = null;
-    for (var i = 0; i < queries.length; i++) {
-      try {
-        list(await p.search({
-          media: a.media, query: queries[i], dub: dub,
-          year: (a.media.startDate && a.media.startDate.year) || 0
-        })).forEach(function (r) {
-          if (r && !seen[r.id]) { seen[r.id] = true; results.push(r); }
+    async function ask(queries) {
+      var answers = await Promise.all(queries.map(function (q) {
+        return Promise.resolve().then(function () {
+          return p.search({
+            media: a.media, query: q, dub: dub,
+            year: (a.media.startDate && a.media.startDate.year) || 0
+          });
+        }).then(list, function (e) { failure = e; return []; });
+      }));
+      answers.forEach(function (found) {
+        found.forEach(function (r) {
+          if (r && r.id !== undefined && r.id !== null && !seen[r.id]) { seen[r.id] = true; results.push(r); }
         });
-      } catch (e) { failure = e; }
+      });
     }
-    var titles = queries.concat(list(a.media.synonyms));
+    await ask(asked.first);
+    if (!results.length && asked.then.length) await ask(asked.then);
+    var titles = asked.first.concat(asked.then, list(a.media.synonyms));
     var best = bestResult(results, titles);
-    if (!best) throw new Error(failure ? message(failure) : 'No match for ' + (queries[0] || 'this title'));
+    if (!best) throw new Error(failure ? message(failure) : 'No match for ' + (asked.first[0] || 'this title'));
     return { id: String(best.id), key: key, cached: false };
   }
 
@@ -671,6 +696,8 @@ const String _shim = r'''
       if (exact) return exact;
     }
     var sorted = episodes.slice().sort(function (x, y) { return Number(x.number) - Number(y.number); });
+    // A film or a one-episode title: whatever the site numbers it.
+    if (number === 1 && (media.format === 'MOVIE' || media.episodeCount === 1)) return sorted[0];
     if (media.episodeCount && sorted.length === media.episodeCount) return sorted[number - 1];
     return null;
   }
@@ -692,6 +719,17 @@ const String _shim = r'''
     }
     if (!episodes.length) throw new Error('The extension lists no episodes for this title');
     return { match: m, episodes: episodes };
+  }
+
+  // The season a title's own names give, 0 when none does.
+  function mediaSeason(media) {
+    var names = [media.romajiTitle, media.englishTitle].concat(list(media.synonyms));
+    for (var i = 0; i < names.length; i++) {
+      if (!names[i]) continue;
+      var n = extractSeason(names[i]);
+      if (n > 0) return n;
+    }
+    return 0;
   }
 
   var MAX_SERVERS = 8;
@@ -762,41 +800,79 @@ const String _shim = r'''
       var p = provider();
       var settings = await settingsOf(p);
       var media = a.media;
-      var title = media.romajiTitle || media.englishTitle || '';
+      var titles = [];
+      [media.romajiTitle, media.englishTitle].forEach(function (t) {
+        if (t && titles.indexOf(t) < 0) titles.push(t);
+      });
+      var title = titles[0] || '';
       var single = (media.episodeCount === 1) || media.format === 'MOVIE';
-      var found = [], failure = null;
-      if (settings.canSmartSearch && typeof p.smartSearch === 'function') {
-        try {
-          found = list(await p.smartSearch({
-            media: media, query: title, batch: false,
-            episodeNumber: single ? 0 : a.episode, resolution: '',
-            anidbAID: 0, anidbEID: 0, bestReleases: false
-          }));
-        } catch (e) { failure = e; }
-      }
-      if (!found.length && typeof p.search === 'function') {
-        var pad = a.episode < 10 ? '0' + a.episode : String(a.episode);
-        var queries = single ? [title] : [title + ' ' + pad, title];
-        for (var i = 0; i < queries.length && !found.length; i++) {
-          try { found = list(await p.search({ media: media, query: queries[i] })); } catch (e) { failure = e; }
-        }
-      }
-      if (!found.length && failure) throw failure;
+      var season = mediaSeason(media);
 
       function episodeOf(t) {
         if (typeof t.episodeNumber === 'number' && t.episodeNumber > 0) return [t.episodeNumber];
         var parsed = habari(t.name || '');
         return list(parsed.episode_number).map(Number);
       }
-      var picked = found.filter(function (t) {
-        if (!t || !t.name) return false;
-        if (single) return true;
-        if (t.isBatch) return true;
-        var numbers = episodeOf(t);
-        if (!numbers.length) return false;
-        if (numbers.length === 2) return a.episode >= numbers[0] && a.episode <= numbers[1];
-        return numbers[0] === a.episode;
-      });
+      // The season a release names: S02E03, "S2 - 03", "2nd Season - 03".
+      function seasonOf(t) {
+        var parsed = habari(t.name || '');
+        var n = parseInt(list(parsed.season_number)[0], 10);
+        if (n > 0) return n;
+        n = extractSeason(parsed.title || '');
+        return n > 0 ? n : 0;
+      }
+      // The releases for this episode, and those naming another season:
+      // kept only when the title names no season of its own (a "Final
+      // Season" may be S04) and nothing else turns up.
+      function choose(found) {
+        var fits = [], otherSeason = [];
+        found.forEach(function (t) {
+          if (!t || !t.name) return;
+          if (!single && !t.isBatch) {
+            var numbers = episodeOf(t);
+            if (!numbers.length) return;
+            if (numbers.length === 2 ? (a.episode < numbers[0] || a.episode > numbers[1]) : numbers[0] !== a.episode) return;
+          }
+          var s = seasonOf(t);
+          if (!s || s === (season || 1)) fits.push(t); else otherSeason.push(t);
+        });
+        return { fits: fits, otherSeason: season ? [] : otherSeason };
+      }
+
+      // Each way of asking in turn, until one finds this episode: the
+      // extension's smart search, then each title with and without the
+      // episode's number.
+      var asks = [];
+      if (settings.canSmartSearch && typeof p.smartSearch === 'function') {
+        asks.push(function () {
+          return p.smartSearch({
+            media: media, query: title, batch: false,
+            episodeNumber: single ? 0 : a.episode, resolution: '',
+            anidbAID: 0, anidbEID: 0, bestReleases: false
+          });
+        });
+      }
+      if (typeof p.search === 'function') {
+        var pad = a.episode < 10 ? '0' + a.episode : String(a.episode);
+        var queries = [];
+        if (!single) titles.forEach(function (t) { queries.push(t + ' ' + pad); });
+        titles.forEach(function (t) { queries.push(t); });
+        queries.forEach(function (q) {
+          asks.push(function () { return p.search({ media: media, query: q }); });
+        });
+      }
+      var picked = [], fallback = [], failure = null, answered = false;
+      for (var i = 0; i < asks.length && !picked.length; i++) {
+        try {
+          var chosen = choose(list(await asks[i]()));
+          picked = chosen.fits;
+          if (!fallback.length) fallback = chosen.otherSeason;
+          answered = true;
+        } catch (e) { failure = e; }
+      }
+      if (!answered && failure) throw failure;
+      if (!picked.length) picked = fallback;
+
       picked.sort(function (x, y) {
         if (!!x.isBatch !== !!y.isBatch) return x.isBatch ? 1 : -1;
         return (Number(y.seeders) || 0) - (Number(x.seeders) || 0);
@@ -811,7 +887,8 @@ const String _shim = r'''
         if (!magnet && typeof p.getTorrentMagnetLink === 'function') {
           try { magnet = String(await p.getTorrentMagnetLink(t) || ''); } catch (e) { /* skipped */ }
         }
-        if (!magnet && t.downloadUrl && /\.torrent(\?|$)/i.test(t.downloadUrl)) magnet = t.downloadUrl;
+        // A .torrent link the app's torrent engine adds itself.
+        if (!magnet && t.downloadUrl && /^https?:\/\/[^?#]+\.torrent$/i.test(t.downloadUrl)) magnet = t.downloadUrl;
         if (!magnet) return null;
         return {
           name: t.name, magnet: magnet, seeders: Number(t.seeders) || 0,

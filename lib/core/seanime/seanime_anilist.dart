@@ -223,6 +223,12 @@ class SeanimeAniList {
       {};
   final Map<int, ({Future<SeanimeMedia> value, DateTime at})> _media = {};
 
+  /// A search runs once for every Seanime extension installed: the same
+  /// question, asked of AniList once.
+  static const Duration _searchAge = Duration(minutes: 10);
+  final Map<String, ({Future<List<SeanimeMedia>> value, DateTime at})>
+  _searches = {};
+
   /// [load]'s answer kept in [cache] under [key] for [age]; a failed one is
   /// forgotten, to be asked again.
   static Future<T> _cached<K, T>(
@@ -371,7 +377,15 @@ class SeanimeAniList {
   }
 
   /// AniList's matches for [query], best first.
-  Future<List<SeanimeMedia>> search(String query, {int perPage = 30}) async {
+  Future<List<SeanimeMedia>> search(String query, {int perPage = 30}) =>
+      _cached(
+        _searches,
+        '${query.trim().toLowerCase()}|$perPage',
+        _searchAge,
+        () => _search(query.trim(), perPage),
+      );
+
+  Future<List<SeanimeMedia>> _search(String query, int perPage) async {
     final page = _page(
       await _query(
         r'query ($search: String, $perPage: Int) {'

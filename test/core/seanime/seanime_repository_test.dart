@@ -185,4 +185,19 @@ void main() {
     await expectLater(provider.getHome(), throwsA(isA<SeanimeLoginRequired>()));
     await expectLater(provider.search('frieren'), throwsA(isA<SeanimeLoginRequired>()));
   });
+
+  test('a payload declares its Provider as Seanime runs it, however written', () {
+    for (final code in [
+      'class Provider { }',
+      'var Provider = class { };',
+      ';(globalThis as any).Provider = ProviderImpl',
+      'globalThis.Provider=Impl;',
+      'function Provider() {}',
+    ]) {
+      expect(SeanimeRepository.declaresProvider(code), isTrue, reason: code);
+    }
+    for (final code in ['class ProviderImpl {}', 'if (Provider == null) {}', 'const x = 1;']) {
+      expect(SeanimeRepository.declaresProvider(code), isFalse, reason: code);
+    }
+  });
 }

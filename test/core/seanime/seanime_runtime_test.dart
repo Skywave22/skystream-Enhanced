@@ -379,6 +379,112 @@ class Provider {
         expect(magnets[1], startsWith('magnet:?xt=urn:btih:aaa'));
         expect(magnets[2], 'magnet:?xt=urn:btih:eee');
       });
+
+      test("another season's releases are left out of this season's episode", () async {
+        final result = await runtime.run(
+          code: """
+class Provider {
+  getSettings() { return { canSmartSearch: false } }
+  async search(opts) {
+    globalThis.asked = (globalThis.asked || []).concat([opts.query]);
+    if (opts.query.endsWith(" 01")) return [
+      { name: "[SubsPlease] Sousou no Frieren S2 - 01 (1080p).mkv", seeders: 900, infoHash: "s2" },
+      { name: "Sousou.no.Frieren.S02E01.1080p.WEB", seeders: 800, infoHash: "s2b" }
+    ];
+    return [
+      { name: "[SubsPlease] Sousou no Frieren - 01 (1080p).mkv", seeders: 10, infoHash: "s1" },
+      { name: "[SubsPlease] Sousou no Frieren S2 - 01 (720p).mkv", seeders: 700, infoHash: "s2c" }
+    ];
+  }
+}""",
+          extensionId: 'test',
+          op: 'torrents',
+          args: {
+            'media': {'id': 1, 'romajiTitle': 'Sousou no Frieren', 'episodeCount': 28, 'synonyms': <String>[]},
+            'episode': 1,
+          },
+          timeout: const Duration(seconds: 20),
+        );
+        expect(result.error, isNull);
+        expect(
+          [for (final t in result.value! as List) (t as Map)['name']],
+          ['[SubsPlease] Sousou no Frieren - 01 (1080p).mkv'],
+        );
+      });
+
+      test("a sequel's own season is the one kept", () async {
+        final result = await runtime.run(
+          code: """
+class Provider {
+  getSettings() { return { canSmartSearch: false } }
+  async search(opts) {
+    return [
+      { name: "[Erai-raws] Jujutsu Kaisen 2nd Season - 03 [1080p]", seeders: 5, infoHash: "a" },
+      { name: "Jujutsu Kaisen S02E03 1080p", seeders: 4, infoHash: "b" },
+      { name: "Jujutsu Kaisen S01E03 1080p", seeders: 90, infoHash: "c" },
+      { name: "[Old] Jujutsu Kaisen S3 (Batch)", seeders: 99, isBatch: true, infoHash: "d" },
+      { name: "Jujutsu Kaisen - 03 [1080p]", seeders: 1, downloadUrl: "https://t.example/dl.php?id=3" },
+      { name: "Jujutsu Kaisen - 03 [720p]", seeders: 0, downloadUrl: "https://t.example/3.torrent" }
+    ];
+  }
+}""",
+          extensionId: 'test',
+          op: 'torrents',
+          args: {
+            'media': {'id': 2, 'romajiTitle': 'Jujutsu Kaisen 2nd Season', 'episodeCount': 23, 'synonyms': <String>[]},
+            'episode': 3,
+          },
+          timeout: const Duration(seconds: 20),
+        );
+        expect(result.error, isNull);
+        final picked = [for (final t in result.value! as List) t as Map];
+        expect(picked.map((t) => t['name']), [
+          '[Erai-raws] Jujutsu Kaisen 2nd Season - 03 [1080p]',
+          'Jujutsu Kaisen S02E03 1080p',
+          'Jujutsu Kaisen - 03 [720p]',
+        ]);
+        expect(picked.last['magnet'], 'https://t.example/3.torrent');
+      });
+
+      test("a title the site doesn't know by its full name is found by its short one", () async {
+        final result = await runtime.run(
+          code: """
+class Provider {
+  getSettings() { return { episodeServers: ["A"], supportsDub: false } }
+  async search(opts) {
+    globalThis.asked = (globalThis.asked || []).concat([opts.query]);
+    return opts.query === "Frieren" ? [{ id: "frieren-s1", title: "Frieren: Saison 1" }] : [];
+  }
+  async findEpisodes(id) { return [{ id: id + "-movie", number: 0, url: "u" }]; }
+  async findEpisodeServer(ep, server) {
+    return { server: server, headers: {}, videoSources: [{ url: "https://cdn.example/" + ep.id + ".m3u8", type: "m3u8", quality: "auto", subtitles: [] }] };
+  }
+}""",
+          extensionId: 'test',
+          op: 'streams',
+          args: {
+            'media': {
+              'id': 154587,
+              'romajiTitle': 'Sousou no Frieren',
+              'englishTitle': "Frieren: Beyond Journey's End",
+              'synonyms': <String>['葬送のフリーレン'],
+              'episodeCount': 1,
+              'format': 'MOVIE',
+            },
+            'episode': 1,
+            'dub': false,
+          },
+          timeout: const Duration(seconds: 20),
+        );
+        expect(result.error, isNull);
+        final value = result.value! as Map;
+        expect(value['matches'], {'154587|sub': 'frieren-s1'});
+        final sources = value['sources'] as List;
+        expect(
+          ((sources.single as Map)['videoSources'] as List).single['url'],
+          'https://cdn.example/frieren-s1-movie.m3u8',
+        );
+      });
     },
     skip: engine == null || engine.isEmpty
         ? 'needs the QuickJS engine (LIBQUICKJSC_TEST_PATH)'

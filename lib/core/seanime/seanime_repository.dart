@@ -461,7 +461,7 @@ class SeanimeRepository extends ChangeNotifier implements SeanimeHost {
           '${manifest.name}: this kind of Seanime extension does not run in SkyStream',
         );
       }
-      if (!RegExp(r'\bclass\s+Provider\b').hasMatch(payload)) {
+      if (!declaresProvider(payload)) {
         throw SeanimeSourceException(
           '${manifest.name}: the code has no Provider class',
         );
@@ -492,6 +492,14 @@ class SeanimeRepository extends ChangeNotifier implements SeanimeHost {
       if (!_disposed) notifyListeners();
     }
   }
+
+  /// Whether [payload] declares the `Provider` Seanime runs: as a class, a
+  /// class expression (`var Provider = class`, what bundlers write) or a
+  /// global (`globalThis.Provider = Impl`).
+  @visibleForTesting
+  static bool declaresProvider(String payload) => RegExp(
+    r'\bclass\s+Provider\b|\bfunction\s+Provider\b|\bProvider\s*=(?!=)',
+  ).hasMatch(payload);
 
   /// Installs the newer version [updates] lists for [id].
   Future<void> update(String id) async {
