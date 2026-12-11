@@ -12,6 +12,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/custom_widgets.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/text_input_dialog.dart';
+import '../../extensions/phone/manage_from_phone.dart';
 import '../../extensions/widgets/bulk_install.dart';
 import '../../home/presentation/home_provider.dart';
 import 'aniyomi_settings_dialog.dart';
@@ -77,6 +78,17 @@ class _AniyomiExtensionPageState extends ConsumerState<AniyomiExtensionPage> {
             },
           ),
           title: Text(l10n.aniyomiExtensions),
+          actions: [
+            ManageFromPhoneButton(
+              target: () => AniyomiPhoneTarget(
+                repo,
+                inputHint: l10n.aniyomiAddRepositoryMessage,
+              ),
+              onApplied: () {
+                if (mounted) setState(() {});
+              },
+            ),
+          ],
           bottom: TabBar(
             tabs: [
               Tab(text: l10n.installed),

@@ -12,6 +12,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/custom_widgets.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/text_input_dialog.dart';
+import '../../extensions/phone/manage_from_phone.dart';
 import '../../extensions/widgets/bulk_install.dart';
 import '../../tracking/presentation/tracking_auth_provider.dart';
 
@@ -219,7 +220,17 @@ class _SeanimeExtensionsScreenState
     final loggedIn =
         ref.watch(trackingAuthProvider).value?['anilist'] ?? true;
     return Scaffold(
-      appBar: AppBar(title: Text(_l10n.seanimeExtensions)),
+      appBar: AppBar(
+        title: Text(_l10n.seanimeExtensions),
+        actions: [
+          ManageFromPhoneButton(
+            target: () => SeanimePhoneTarget(
+              _repo,
+              inputHint: _l10n.seanimeAddSourceHint,
+            ),
+          ),
+        ],
+      ),
       body: ListenableBuilder(
         listenable: repo,
         builder: (context, _) {

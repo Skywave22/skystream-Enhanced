@@ -11,6 +11,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/custom_widgets.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/text_input_dialog.dart';
+import '../../extensions/phone/manage_from_phone.dart';
 import '../../extensions/widgets/bulk_install.dart';
 import 'vega_settings_dialog.dart';
 
@@ -166,7 +167,15 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
   Widget build(BuildContext context) {
     final repo = ref.watch(vegaRepositoryProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(_l10n.vegaProviders)),
+      appBar: AppBar(
+        title: Text(_l10n.vegaProviders),
+        actions: [
+          ManageFromPhoneButton(
+            target: () =>
+                VegaPhoneTarget(_repo, inputHint: _l10n.vegaAddSourceHint),
+          ),
+        ],
+      ),
       body: ListenableBuilder(
         listenable: repo,
         builder: (context, _) {

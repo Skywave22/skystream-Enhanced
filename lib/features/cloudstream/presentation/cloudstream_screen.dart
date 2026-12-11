@@ -13,6 +13,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/custom_widgets.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/text_input_dialog.dart';
+import '../../extensions/phone/manage_from_phone.dart';
 import '../../extensions/widgets/bulk_install.dart';
 import 'extension_ui/extension_settings_flow.dart';
 
@@ -42,6 +43,11 @@ class CloudStreamScreen extends ConsumerWidget {
             },
           ),
           title: Text(l10n.cloudStreamExtensions),
+          actions: [
+            ManageFromPhoneButton(
+              target: () => CloudStreamPhoneTarget(ref, inputHint: l10n.repoUrlOrShortcode),
+            ),
+          ],
           bottom: TabBar(
             tabs: [
               Tab(text: l10n.installed),
