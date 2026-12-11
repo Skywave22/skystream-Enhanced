@@ -906,3 +906,26 @@ Covered by `test/native/vlc_snapshot_order_test_suite.h` (in both plugins' gtest
 `test/native_snapshot_order_test.dart` (both plugins' order and number, as source), and
 `test/vlc_player_snapshot_order_test.dart` (the controller's order).
 
+
+### 38. Android: a television's refresh rate follows the frame rate, and avcodec skips the loop filter as VLC does
+
+A 24 fps film on a 60 Hz television holds its frames for alternately three and two refreshes, and every slow pan
+stutters with nothing dropped anywhere; viewers report it as lag. Android TV's own players ask the display for a better
+rate through their video surface, but this plugin's picture reaches the screen through a TextureView that Flutter
+composites, which has no surface of its own to ask with. `VlcPlayer.frameRateMatch` (`off`, `seamless`, `always`)
+reaches the platform view as the creation parameter `matchFrameRate`; `VlcFrameRateMatch.kt` reads each media's frame
+rate (`IMedia.VideoTrack.frameRateNum/Den`, at the video output and then at position reports until a TS stream's
+packetizer has said, past libvlc-android's track cache) and sets the activity window's `preferredDisplayModeId` to the
+highest-rate mode of the same resolution that the frame rate divides, to within 0.01 Hz per refresh (23.976 is not 24).
+`seamless` takes only a rate the current mode lists in `alternativeRefreshRates` (Android 12+; nothing earlier), so the
+screen never blanks; a media nothing suits hands the display back, and so does `dispose`. The texture path is unchanged.
+SkyStream passes `seamless` on televisions by default (Settings > Player > Match frame rate).
+
+libVLC's own default decodes H.264's loop filter on every frame; VLC for Android never ships that
+(`VLCOptions.getDeblocking`: non-reference frames skip it, and every frame but keyframes on a weak CPU). The new
+`VlcDecodeThrift.moderate` is that second level (`--avcodec-skiploopfilter=3`, nothing skipped outright), and SkyStream
+asks for `light` on Android and `moderate` on a low-tier device. Only avcodec reads either: what MediaCodec decodes is
+untouched.
+
+Covered by `android/src/test/.../VlcDisplayModesTest.kt`, `test/vlc_player_config_test.dart` and
+`test/vlc_player_widget_test.dart`.

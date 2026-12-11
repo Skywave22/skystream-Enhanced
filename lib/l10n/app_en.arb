@@ -2687,5 +2687,29 @@
   },
   "trackerDisconnect": "Disconnect",
   "trackerCopy": "Copy",
-  "trackerCopied": "Copied"
+  "trackerCopied": "Copied",
+  "frameRateMatch": "Match frame rate",
+  "@frameRateMatch": {
+    "description": "Player settings row, shown on televisions only: whether the TV's refresh rate is switched to suit the frame rate of the video playing (e.g. 24 Hz for a 24 fps film), so slow pans don't stutter. Also the title of the dialog it opens."
+  },
+  "frameRateMatchSeamless": "Seamless only",
+  "@frameRateMatchSeamless": {
+    "description": "Choice in the frameRateMatch dialog, and the default: switch only where the TV changes rate without the screen going black."
+  },
+  "frameRateMatchSeamlessDetail": "Switches the TV's refresh rate to suit the video only where the screen won't go black (Android 12 and later). Smooth pans in films.",
+  "@frameRateMatchSeamlessDetail": {
+    "description": "Explanatory line under the 'Seamless only' choice in the frameRateMatch dialog."
+  },
+  "frameRateMatchAlways": "Always",
+  "@frameRateMatchAlways": {
+    "description": "Choice in the frameRateMatch dialog: switch the refresh rate whenever a better one exists, even when the TV blanks for a moment."
+  },
+  "frameRateMatchAlwaysDetail": "Also switches where the TV goes black for a moment while it changes.",
+  "@frameRateMatchAlwaysDetail": {
+    "description": "Explanatory line under the 'Always' choice in the frameRateMatch dialog."
+  },
+  "frameRateMatchOffDetail": "Keeps the TV's refresh rate as it is. 24 fps films can stutter on a 60 Hz TV.",
+  "@frameRateMatchOffDetail": {
+    "description": "Explanatory line under the 'Off' choice in the frameRateMatch dialog. The choice itself reuses the existing 'off' key."
+  }
 }

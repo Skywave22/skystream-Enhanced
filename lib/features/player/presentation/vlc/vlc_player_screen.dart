@@ -1128,6 +1128,16 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
             adaptiveMaxHeight: _adaptiveMaxHeight,
           ),
           subtitleStyle: subtitleStyleFrom(settings),
+          // VLC for Android's own loop-filter skip, for whatever avcodec ends
+          // up decoding; see decodeThriftFor.
+          decoding: VlcDecodingConfig(
+            decodeThrift: decodeThriftFor(
+              platform: defaultTargetPlatform,
+              tier:
+                  ref.read(deviceProfileProvider).asData?.value.tier ??
+                  DeviceTier.standard,
+            ),
+          ),
           // Off by default; see [PlayerDiagnostics].
           verbose: PlayerDiagnostics.verboseVlcLog,
         ),
@@ -5441,6 +5451,14 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
                   fit: _fit,
                   darwinRenderer: playerDarwinRenderer,
                   androidRenderer: playerAndroidRenderer,
+                  // A television's display follows the film's frame rate,
+                  // so 24 fps pans don't judder on a 60 Hz panel. Read
+                  // once, as the platform view is made.
+                  frameRateMatch: isTv
+                      ? VlcFrameRateMatch.values.byName(
+                          _playerSettings.value.frameRateMatch.name,
+                        )
+                      : VlcFrameRateMatch.off,
                   backgroundColor: playerBackdropColor,
                 ),
               },

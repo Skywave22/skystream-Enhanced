@@ -51,4 +51,33 @@ void main() {
       expect(androidTier(lowRam: false, physicalRamMb: 8192), DeviceTier.high);
     });
   });
+
+  group('isAndroidTvFeatureSet', () {
+    test('certified Android TV, an AOSP box and a Fire TV are televisions', () {
+      expect(isAndroidTvFeatureSet(['android.software.leanback']), isTrue);
+      expect(isAndroidTvFeatureSet(['android.software.leanback_only']), isTrue);
+      expect(
+        isAndroidTvFeatureSet(['android.hardware.type.television']),
+        isTrue,
+      );
+      expect(
+        isAndroidTvFeatureSet([
+          'android.hardware.wifi',
+          'amazon.hardware.fire_tv',
+        ]),
+        isTrue,
+      );
+    });
+
+    test('a phone is not', () {
+      expect(
+        isAndroidTvFeatureSet([
+          'android.hardware.touchscreen',
+          'android.hardware.telephony',
+        ]),
+        isFalse,
+      );
+      expect(isAndroidTvFeatureSet(const []), isFalse);
+    });
+  });
 }

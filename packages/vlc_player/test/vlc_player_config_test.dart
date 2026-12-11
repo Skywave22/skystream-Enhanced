@@ -89,6 +89,12 @@ void main() {
       );
       expect(
         const VlcDecodingConfig(
+          decodeThrift: VlcDecodeThrift.moderate,
+        ).toOptions(),
+        <String>['--avcodec-skiploopfilter=3', '--avcodec-skip-frame=0'],
+      );
+      expect(
+        const VlcDecodingConfig(
           decodeThrift: VlcDecodeThrift.aggressive,
         ).toOptions(),
         <String>['--avcodec-skiploopfilter=3', '--avcodec-skip-frame=1'],

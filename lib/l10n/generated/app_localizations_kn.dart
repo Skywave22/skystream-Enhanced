@@ -2905,4 +2905,25 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get trackerCopied => 'ನಕಲಿಸಲಾಗಿದೆ';
+
+  @override
+  String get frameRateMatch => 'ಫ್ರೇಮ್ ದರ ಹೊಂದಿಸಿ';
+
+  @override
+  String get frameRateMatchSeamless => 'ಅಡಚಣೆ ಇಲ್ಲದೆ ಮಾತ್ರ';
+
+  @override
+  String get frameRateMatchSeamlessDetail =>
+      'ಪರದೆ ಕಪ್ಪಾಗದಿದ್ದಾಗ ಮಾತ್ರ ಟಿವಿಯ ರಿಫ್ರೆಶ್ ದರವನ್ನು ವೀಡಿಯೊಗೆ ತಕ್ಕಂತೆ ಬದಲಾಯಿಸುತ್ತದೆ (Android 12 ಮತ್ತು ನಂತರ). ಚಲನಚಿತ್ರಗಳಲ್ಲಿ ಸುಗಮ ಚಲನೆ.';
+
+  @override
+  String get frameRateMatchAlways => 'ಯಾವಾಗಲೂ';
+
+  @override
+  String get frameRateMatchAlwaysDetail =>
+      'ಬದಲಾಗುವಾಗ ಟಿವಿ ಕ್ಷಣಕಾಲ ಕಪ್ಪಾಗುವಲ್ಲಿಯೂ ಬದಲಾಯಿಸುತ್ತದೆ.';
+
+  @override
+  String get frameRateMatchOffDetail =>
+      'ಟಿವಿಯ ರಿಫ್ರೆಶ್ ದರವನ್ನು ಹಾಗೆಯೇ ಇಡುತ್ತದೆ. 60 Hz ಟಿವಿಯಲ್ಲಿ 24 fps ಚಲನಚಿತ್ರಗಳು ತಡವರಿಸಬಹುದು.';
 }

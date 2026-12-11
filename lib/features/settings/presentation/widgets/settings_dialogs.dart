@@ -56,6 +56,14 @@ String subtitleDefaultLabel(SubtitleDefault value, AppLocalizations l10n) =>
       SubtitleDefault.off => l10n.off,
     };
 
+/// The frame-rate matching row's value.
+String frameRateMatchLabel(FrameRateMatch value, AppLocalizations l10n) =>
+    switch (value) {
+      FrameRateMatch.off => l10n.off,
+      FrameRateMatch.seamless => l10n.frameRateMatchSeamless,
+      FrameRateMatch.always => l10n.frameRateMatchAlways,
+    };
+
 /// The audio language row's value: Auto, or the language by the English name
 /// the subtitle search's chips give it too.
 String preferredAudioLanguageLabel(String language, AppLocalizations l10n) =>
@@ -818,6 +826,69 @@ void showResizeDialog(BuildContext context, WidgetRef ref, String current) {
 /// Each choice carries a line of its own because the word alone is misread:
 /// "Off" here is the *starting* state of every video, not a switch that takes
 /// the Subtitles menu away, and the detail line is the only place that says so.
+/// Picks how a television's refresh rate follows the video; see
+/// [FrameRateMatch].
+void showFrameRateMatchDialog(
+  BuildContext context,
+  WidgetRef ref,
+  FrameRateMatch current,
+) {
+  final l10n = AppLocalizations.of(context)!;
+  final options = <({FrameRateMatch value, String label, String detail})>[
+    (
+      value: FrameRateMatch.seamless,
+      label: l10n.frameRateMatchSeamless,
+      detail: l10n.frameRateMatchSeamlessDetail,
+    ),
+    (
+      value: FrameRateMatch.always,
+      label: l10n.frameRateMatchAlways,
+      detail: l10n.frameRateMatchAlwaysDetail,
+    ),
+    (
+      value: FrameRateMatch.off,
+      label: l10n.off,
+      detail: l10n.frameRateMatchOffDetail,
+    ),
+  ];
+  void pick(BuildContext ctx, FrameRateMatch value) {
+    ref.read(playerSettingsProvider.notifier).setFrameRateMatch(value);
+    Navigator.pop<void>(ctx);
+  }
+
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      surfaceTintColor: Colors.transparent,
+      title: Text(l10n.frameRateMatch),
+      content: RadioGroup<FrameRateMatch>(
+        groupValue: current,
+        onChanged: (val) {
+          if (val != null) pick(ctx, val);
+        },
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: options.map((opt) {
+              final bool isCurrent = opt.value == current;
+              return currentOption(
+                isCurrent: isCurrent,
+                child: ListTile(
+                  autofocus: isCurrent,
+                  title: Text(opt.label),
+                  subtitle: Text(opt.detail),
+                  leading: Radio<FrameRateMatch>(value: opt.value),
+                  onTap: () => pick(ctx, opt.value),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 void showSubtitleDefaultDialog(
   BuildContext context,
   WidgetRef ref,

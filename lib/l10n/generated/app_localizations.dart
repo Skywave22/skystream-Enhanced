@@ -4907,6 +4907,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copied'**
   String get trackerCopied;
+
+  /// Player settings row, shown on televisions only: whether the TV's refresh rate is switched to suit the frame rate of the video playing (e.g. 24 Hz for a 24 fps film), so slow pans don't stutter. Also the title of the dialog it opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Match frame rate'**
+  String get frameRateMatch;
+
+  /// Choice in the frameRateMatch dialog, and the default: switch only where the TV changes rate without the screen going black.
+  ///
+  /// In en, this message translates to:
+  /// **'Seamless only'**
+  String get frameRateMatchSeamless;
+
+  /// Explanatory line under the 'Seamless only' choice in the frameRateMatch dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Switches the TV\'s refresh rate to suit the video only where the screen won\'t go black (Android 12 and later). Smooth pans in films.'**
+  String get frameRateMatchSeamlessDetail;
+
+  /// Choice in the frameRateMatch dialog: switch the refresh rate whenever a better one exists, even when the TV blanks for a moment.
+  ///
+  /// In en, this message translates to:
+  /// **'Always'**
+  String get frameRateMatchAlways;
+
+  /// Explanatory line under the 'Always' choice in the frameRateMatch dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Also switches where the TV goes black for a moment while it changes.'**
+  String get frameRateMatchAlwaysDetail;
+
+  /// Explanatory line under the 'Off' choice in the frameRateMatch dialog. The choice itself reuses the existing 'off' key.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the TV\'s refresh rate as it is. 24 fps films can stutter on a 60 Hz TV.'**
+  String get frameRateMatchOffDetail;
 }
 
 class _AppLocalizationsDelegate

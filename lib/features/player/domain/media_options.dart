@@ -7,7 +7,9 @@
 library;
 
 import 'package:flutter/foundation.dart';
+import 'package:vlc_player/vlc_player.dart' show VlcDecodeThrift;
 
+import '../../../core/providers/device_info_provider.dart' show DeviceTier;
 import 'network_buffer.dart';
 
 /// libVLC's start threshold for video on demand: files, HLS, DASH and LAN
@@ -42,6 +44,30 @@ bool softwareDecodeFor({
   required TargetPlatform platform,
   required bool hardwareDecoding,
 }) => platform == TargetPlatform.android && !hardwareDecoding;
+
+/// How much of avcodec's work a software decode may skip, by platform and
+/// tier: VLC for Android's own defaults (`VLCOptions.getDeblocking`).
+///
+/// libVLC's default decodes H.264's loop filter on every frame, the most
+/// expensive stage there is to do on a CPU. VLC for Android never ships that:
+/// it skips the filter on non-reference frames, and on every frame but the
+/// keyframes where the CPU is weak. Without it, the boxes that fall back to
+/// software - an HEVC 10-bit or VP9 stream their MediaCodec can't decode, the
+/// hardware switch off, or the retry after MediaCodec died - drop frames VLC
+/// itself plays smoothly.
+///
+/// Only avcodec reads these: a stream MediaCodec decodes is untouched, and
+/// no frame is ever skipped outright. Android only - the desktops decode in
+/// software at full quality and have the CPU for it, and Darwin decodes on
+/// VideoToolbox.
+VlcDecodeThrift decodeThriftFor({
+  required TargetPlatform platform,
+  required DeviceTier tier,
+}) => switch (platform) {
+  TargetPlatform.android =>
+    tier == DeviceTier.low ? VlcDecodeThrift.moderate : VlcDecodeThrift.light,
+  _ => VlcDecodeThrift.none,
+};
 
 /// Options for the whole player, by platform.
 List<String> playerInstanceOptions(TargetPlatform platform) =>

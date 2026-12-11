@@ -769,5 +769,11 @@
   "trackerDisconnectBody": "क्या आप वाकई अपना {tracker} खाता डिस्कनेक्ट करना चाहते हैं?",
   "trackerDisconnect": "डिस्कनेक्ट",
   "trackerCopy": "कॉपी",
-  "trackerCopied": "कॉपी हो गया"
+  "trackerCopied": "कॉपी हो गया",
+  "frameRateMatch": "फ़्रेम रेट मिलाएँ",
+  "frameRateMatchSeamless": "केवल बिना रुकावट",
+  "frameRateMatchSeamlessDetail": "टीवी का रिफ़्रेश रेट वीडियो के अनुसार तभी बदलता है जब स्क्रीन काली न हो (Android 12 और बाद में)। फ़िल्मों में सहज पैन।",
+  "frameRateMatchAlways": "हमेशा",
+  "frameRateMatchAlwaysDetail": "वहाँ भी बदलता है जहाँ बदलते समय टीवी कुछ पल के लिए काला हो जाता है।",
+  "frameRateMatchOffDetail": "टीवी का रिफ़्रेश रेट जैसा है वैसा ही रहता है। 60 Hz टीवी पर 24 fps फ़िल्में अटक सकती हैं।"
 }

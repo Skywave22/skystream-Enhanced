@@ -2888,4 +2888,25 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get trackerCopied => 'कॉपी हो गया';
+
+  @override
+  String get frameRateMatch => 'फ़्रेम रेट मिलाएँ';
+
+  @override
+  String get frameRateMatchSeamless => 'केवल बिना रुकावट';
+
+  @override
+  String get frameRateMatchSeamlessDetail =>
+      'टीवी का रिफ़्रेश रेट वीडियो के अनुसार तभी बदलता है जब स्क्रीन काली न हो (Android 12 और बाद में)। फ़िल्मों में सहज पैन।';
+
+  @override
+  String get frameRateMatchAlways => 'हमेशा';
+
+  @override
+  String get frameRateMatchAlwaysDetail =>
+      'वहाँ भी बदलता है जहाँ बदलते समय टीवी कुछ पल के लिए काला हो जाता है।';
+
+  @override
+  String get frameRateMatchOffDetail =>
+      'टीवी का रिफ़्रेश रेट जैसा है वैसा ही रहता है। 60 Hz टीवी पर 24 fps फ़िल्में अटक सकती हैं।';
 }

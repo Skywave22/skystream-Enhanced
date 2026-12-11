@@ -149,6 +149,7 @@ void main() {
                 // platform view has to be asked for explicitly.
                 darwinRenderer: VlcDarwinRenderer.platformView,
                 androidRenderer: VlcAndroidRenderer.platformView,
+                frameRateMatch: VlcFrameRateMatch.seamless,
               ),
             ),
           ),
@@ -161,6 +162,11 @@ void main() {
           '--network-caching=300',
         ]);
         expect(view.creationParams?['fit'], 'fill');
+        // Android's alone: the Darwin views have no display mode to ask for.
+        expect(
+          view.creationParams?['matchFrameRate'],
+          platform == TargetPlatform.android ? 'seamless' : isNull,
+        );
         expect(
           find.byType(switch (platform) {
             TargetPlatform.android => AndroidView,

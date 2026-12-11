@@ -51,6 +51,7 @@ internal class VlcPlayerPlatformView(
     fit: String,
     private val target: VlcRenderTarget,
     private val onDispose: (Long, VlcPlayerPlatformView) -> Unit,
+    frameRatePolicy: VlcFrameRateMatch.Policy = VlcFrameRateMatch.Policy.OFF,
 ) : PlatformView {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val videoLayouts = target as? VlcRenderTarget.VideoLayout
@@ -90,6 +91,10 @@ internal class VlcPlayerPlatformView(
     /// player, which has to be told again.
     private var cropGeometry: String? = null
     private var aspectRatio: String? = null
+
+    /// The television's refresh rate, matched to each media's frame rate
+    /// when the host asked for it; see [VlcFrameRateMatch].
+    private val frameRateMatch = VlcFrameRateMatch(frameRatePolicy)
     private val eventChannel = EventChannel(messenger, "vlc_player/events/$viewIdentifier")
     private val streamHandler = StreamHandler()
     private val viewId = viewIdentifier
@@ -375,7 +380,31 @@ internal class VlcPlayerPlatformView(
         }
         mediaPlayer.media = media
         media.release()
+        frameRateMatch.mediaChanged()
     }
+
+    /// Hands the video's frame rate to [frameRateMatch] while it still wants
+    /// one. libVLC knows it once the stream has said: at the video output for
+    /// most files, a few position reports later for a TS stream, whose
+    /// packetizer reads it from the first sequence header. A rate read as zero
+    /// is read again past libvlc-android's track cache, which would otherwise
+    /// keep the zero for the life of the media.
+    private fun offerFrameRate() {
+        if (!frameRateMatch.wanted) return
+        val track = mediaPlayer.currentVideoTrack ?: return
+        var rate = frameRateOf(track)
+        if (rate <= 0.0 && dropCachedTracks()) {
+            rate = mediaPlayer.currentVideoTrack?.let { frameRateOf(it) } ?: 0.0
+        }
+        frameRateMatch.offer(activityFrom(context), rate)
+    }
+
+    private fun frameRateOf(track: IMedia.VideoTrack): Double =
+        if (track.frameRateDen > 0 && track.frameRateNum > 0) {
+            track.frameRateNum.toDouble() / track.frameRateDen
+        } else {
+            0.0
+        }
 
     /// Wires [player]'s events and surface callbacks to this view.
     private fun connect(player: MediaPlayer) {
@@ -939,6 +968,7 @@ internal class VlcPlayerPlatformView(
             return
         }
         disposed = true
+        frameRateMatch.release()
         playRequests.cancel()
         pictureHold.release()
         releaseHeldPicture(now = true)
@@ -1123,6 +1153,7 @@ internal class VlcPlayerPlatformView(
                 // A new video output: the picture's size, and whether its
                 // display draws the lines itself, are known from here.
                 reapplySubtitleLook()
+                offerFrameRate()
                 sendSnapshot()
             }
             MediaPlayer.Event.TimeChanged -> {
@@ -1136,6 +1167,7 @@ internal class VlcPlayerPlatformView(
                 // time report that ends a hold, so the snapshot of the first
                 // move already says so, at the new picture's size (FORK.md 30).
                 applyHold(pictureHold.onTimeChanged())
+                offerFrameRate()
                 sendSnapshot()
             }
             MediaPlayer.Event.LengthChanged,

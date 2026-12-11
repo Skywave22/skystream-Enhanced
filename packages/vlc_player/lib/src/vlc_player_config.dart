@@ -36,6 +36,11 @@ enum VlcDecodeThrift {
   /// Skip the loop filter on non-reference frames. Small quality cost.
   light,
 
+  /// Skip the loop filter on every frame but keyframes, and still decode
+  /// every frame. What VLC for Android picks for a CPU too slow for [light];
+  /// nothing is dropped, so motion stays as smooth as the decoder can make it.
+  moderate,
+
   /// Skip the loop filter on non-keyframes and drop non-reference frames.
   aggressive,
 }
@@ -101,6 +106,28 @@ enum VlcDarwinRenderer {
   /// The video sits inside the Flutter layer tree, so controls painted over it
   /// are ordinary Flutter painting. One renderer serves macOS and iOS.
   texture,
+}
+
+/// Whether Android puts the display on a refresh rate the video's frame rate
+/// divides, for as long as a [VlcPlayer] plays.
+///
+/// A 24 fps film on a 60 Hz panel holds its frames for alternately three and
+/// two refreshes, and a slow pan stutters with nothing dropped. The plugin
+/// reads each media's frame rate and asks the activity's window for a mode of
+/// the same resolution whose rate it divides, then gives the display back
+/// when the player goes. Meant for televisions: a phone's high refresh rates
+/// cost battery.
+enum VlcFrameRateMatch {
+  /// Leave the display alone.
+  off,
+
+  /// Only rates the display reaches without blanking: Android 12 and later
+  /// report which. Earlier Android reports nothing, so nothing changes there.
+  seamless,
+
+  /// Any rate of the same resolution, accepting the second or two of black
+  /// some televisions show while their HDMI link retrains.
+  always,
 }
 
 /// How the video surface reaches the screen on Android.
@@ -250,6 +277,7 @@ class VlcDecodingConfig {
     final (int loopFilter, int skipFrame) = switch (decodeThrift) {
       VlcDecodeThrift.none => (0, 0),
       VlcDecodeThrift.light => (1, 0),
+      VlcDecodeThrift.moderate => (3, 0),
       VlcDecodeThrift.aggressive => (3, 1),
     };
 

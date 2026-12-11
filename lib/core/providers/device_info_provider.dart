@@ -100,8 +100,7 @@ Future<DeviceProfile> deviceProfile(Ref ref) async {
         // density measures 960x540dp and 540 is under the tablet threshold
         // above. A phone verdict is what lets the player pin an orientation on
         // something that cannot rotate.
-        isTv = androidInfo.systemFeatures.contains('android.software.leanback') ||
-            androidInfo.systemFeatures.contains('android.hardware.type.television');
+        isTv = isAndroidTvFeatureSet(androidInfo.systemFeatures);
         physicalRamMb = androidInfo.physicalRamSize;
         // The OEM's low-RAM verdict, through the app's memory channel: see
         // [androidTier].
@@ -142,6 +141,28 @@ Future<DeviceProfile> deviceProfile(Ref ref) async {
     tier: tier,
     obeysOrientationRequests: obeysOrientation,
   );
+}
+
+/// Whether an Android device's system features say it is a television.
+///
+/// Three signals, because each misses somewhere. Certified Android TV
+/// declares leanback; an uncertified AOSP box declares only the older
+/// television feature; and Amazon's own docs identify a Fire TV by
+/// `amazon.hardware.fire_tv`, which every Fire TV declares whatever else its
+/// Fire OS release does. A Fire TV taken for a phone got phone controls, a
+/// pinned orientation, and touch targets no remote can reach.
+@visibleForTesting
+bool isAndroidTvFeatureSet(Iterable<String> features) {
+  for (final feature in features) {
+    switch (feature) {
+      case 'android.software.leanback' ||
+          'android.software.leanback_only' ||
+          'android.hardware.type.television' ||
+          'amazon.hardware.fire_tv':
+        return true;
+    }
+  }
+  return false;
 }
 
 /// An Android device's tier: low when the OEM says it is a low-RAM device

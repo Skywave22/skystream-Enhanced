@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skystream/core/providers/device_info_provider.dart';
 import 'package:skystream/core/providers/device_memory.dart';
 import 'package:skystream/features/player/domain/media_options.dart';
 import 'package:skystream/features/player/domain/network_buffer.dart';
+import 'package:vlc_player/vlc_player.dart';
 
 BufferPlan plan(BufferMedia media) => bufferPlanFor(
   media: media,
@@ -137,6 +139,42 @@ void main() {
     expect(playerInstanceOptions(TargetPlatform.linux), ['--swscale-mode=0']);
     expect(playerInstanceOptions(TargetPlatform.macOS), isEmpty);
     expect(playerInstanceOptions(TargetPlatform.iOS), isEmpty);
+  });
+
+  test("avcodec skips the loop filter as VLC for Android's does", () {
+    expect(
+      decodeThriftFor(
+        platform: TargetPlatform.android,
+        tier: DeviceTier.standard,
+      ),
+      VlcDecodeThrift.light,
+    );
+    expect(
+      decodeThriftFor(platform: TargetPlatform.android, tier: DeviceTier.high),
+      VlcDecodeThrift.light,
+    );
+    // A weak CPU skips it on everything but keyframes, and drops nothing.
+    expect(
+      decodeThriftFor(platform: TargetPlatform.android, tier: DeviceTier.low),
+      VlcDecodeThrift.moderate,
+    );
+    expect(
+      const VlcDecodingConfig(
+        decodeThrift: VlcDecodeThrift.moderate,
+      ).toOptions(),
+      contains('--avcodec-skip-frame=0'),
+    );
+    for (final platform in [
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    ]) {
+      expect(
+        decodeThriftFor(platform: platform, tier: DeviceTier.low),
+        VlcDecodeThrift.none,
+      );
+    }
   });
 
   test('a DASH manifest, directly or through the local proxy', () {

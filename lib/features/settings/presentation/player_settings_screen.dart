@@ -239,6 +239,24 @@ class PlayerSettingsScreen extends ConsumerWidget {
                             !playerSettings.hardwareDecoding,
                           ),
                     ),
+                  // A television's display mode: libVLC's platform view on
+                  // Android TV is the only player that asks for one.
+                  if (profile?.isTv == true &&
+                      platform == TargetPlatform.android &&
+                      playerSettings.engine == PlayerEngine.vlc)
+                    SettingsTile(
+                      icon: Icons.slow_motion_video_rounded,
+                      title: l10n.frameRateMatch,
+                      subtitle: frameRateMatchLabel(
+                        playerSettings.frameRateMatch,
+                        l10n,
+                      ),
+                      onTap: () => showFrameRateMatchDialog(
+                        context,
+                        ref,
+                        playerSettings.frameRateMatch,
+                      ),
+                    ),
                   SettingsTile(
                     icon: Icons.volume_up_rounded,
                     title: 'Maximum volume',

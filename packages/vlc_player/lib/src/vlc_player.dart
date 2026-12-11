@@ -30,6 +30,7 @@ class VlcPlayer extends StatefulWidget {
     this.fit = VlcVideoFit.contain,
     this.darwinRenderer = VlcPlayerConfig.defaultDarwinRenderer,
     this.androidRenderer = VlcPlayerConfig.defaultAndroidRenderer,
+    this.frameRateMatch = VlcFrameRateMatch.off,
   });
 
   /// Controller used to load media, control playback, and observe state.
@@ -58,6 +59,11 @@ class VlcPlayer extends StatefulWidget {
   /// libVLC option, so it cannot travel through the controller, and read once
   /// in [State.initState] because switching it means tearing the engine down.
   final VlcAndroidRenderer androidRenderer;
+
+  /// Whether Android matches the display's refresh rate to the video's frame
+  /// rate; see [VlcFrameRateMatch]. The platform view only, and read once,
+  /// when it is created.
+  final VlcFrameRateMatch frameRateMatch;
 
   @override
   State<VlcPlayer> createState() => _VlcPlayerState();
@@ -231,6 +237,7 @@ class _VlcPlayerState extends State<VlcPlayer> {
             creationParams: <String, Object?>{
               'options': widget.controller.options,
               'fit': widget.fit.name,
+              'matchFrameRate': widget.frameRateMatch.name,
             },
             creationParamsCodec: const StandardMessageCodec(),
             onPlatformViewCreated: _handlePlatformViewCreated,

@@ -33,6 +33,24 @@ enum PlayerEngine {
   );
 }
 
+/// Whether a television's refresh rate follows the video's frame rate while
+/// the built-in player plays (Android TV, libVLC engine).
+///
+/// A 24 fps film on a 60 Hz panel holds frames for alternately three and two
+/// refreshes, and pans stutter with nothing dropped. [seamless] is the
+/// default because it only ever takes a rate the display reports it reaches
+/// without blanking (Android 12 and later); [always] also takes the switches
+/// that black the screen for a moment while the HDMI link retrains.
+enum FrameRateMatch {
+  off,
+  seamless,
+  always;
+
+  /// The stored name read back; anything unknown is [seamless].
+  static FrameRateMatch fromName(String? name) => FrameRateMatch.values
+      .firstWhere((m) => m.name == name, orElse: () => FrameRateMatch.seamless);
+}
+
 /// Preferred playback quality tier. Plugins don't guarantee a specific
 /// quality but sources are sorted so the preferred tier is tried first.
 /// Default Wi-Fi quality ceiling for users who have never opened the setting.
@@ -164,6 +182,9 @@ class PlayerSettings {
 
   final bool hardwareDecoding;
 
+  /// Televisions only; see [FrameRateMatch].
+  final FrameRateMatch frameRateMatch;
+
   /// Which engine the built-in player runs on. Defaults to [PlayerEngine.vlc].
   final PlayerEngine engine;
 
@@ -255,6 +276,7 @@ class PlayerSettings {
     this.preferredAudioLanguage = '',
     this.subtitleLanguage = 'en',
     this.hardwareDecoding = true,
+    this.frameRateMatch = FrameRateMatch.seamless,
     this.engine = PlayerEngine.vlc,
     this.preferredPlayer,
     this.wifiQuality = kDefaultWifiQuality,
@@ -299,6 +321,7 @@ class PlayerSettings {
     String? preferredAudioLanguage,
     String? subtitleLanguage,
     bool? hardwareDecoding,
+    FrameRateMatch? frameRateMatch,
     PlayerEngine? engine,
     String? preferredPlayer,
     bool clearPreferredPlayer = false,
@@ -347,6 +370,7 @@ class PlayerSettings {
           preferredAudioLanguage ?? this.preferredAudioLanguage,
       subtitleLanguage: subtitleLanguage ?? this.subtitleLanguage,
       hardwareDecoding: hardwareDecoding ?? this.hardwareDecoding,
+      frameRateMatch: frameRateMatch ?? this.frameRateMatch,
       engine: engine ?? this.engine,
       preferredPlayer: clearPreferredPlayer
           ? null
@@ -503,6 +527,9 @@ class PlayerSettingsNotifier extends _$PlayerSettingsNotifier {
     final engine = PlayerEngine.fromName(
       storage.getPlayerSetting<String>('player_engine'),
     );
+    final frameRateMatch = FrameRateMatch.fromName(
+      storage.getPlayerSetting<String>('player_frame_rate_match'),
+    );
     final swipeSeek =
         storage.getPlayerSetting<bool>(
           'player_swipe_seek',
@@ -602,6 +629,7 @@ class PlayerSettingsNotifier extends _$PlayerSettingsNotifier {
       preferredAudioLanguage: preferredAudioLanguage,
       subtitleLanguage: subtitleLanguage,
       hardwareDecoding: hwDec,
+      frameRateMatch: frameRateMatch,
       engine: engine,
       preferredPlayer: prefPlayer,
       wifiQuality: wifiQ,
@@ -737,6 +765,11 @@ class PlayerSettingsNotifier extends _$PlayerSettingsNotifier {
   Future<void> setHardwareDecoding(bool val) async {
     await _repository.setPlayerSetting('player_hw_dec', val);
     _update((PlayerSettings c) => c.copyWith(hardwareDecoding: val));
+  }
+
+  Future<void> setFrameRateMatch(FrameRateMatch match) async {
+    await _repository.setPlayerSetting('player_frame_rate_match', match.name);
+    _update((PlayerSettings c) => c.copyWith(frameRateMatch: match));
   }
 
   Future<void> setEngine(PlayerEngine engine) async {

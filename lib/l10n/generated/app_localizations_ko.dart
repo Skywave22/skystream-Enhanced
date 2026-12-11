@@ -2859,4 +2859,25 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get trackerCopied => 'Copied';
+
+  @override
+  String get frameRateMatch => 'Match frame rate';
+
+  @override
+  String get frameRateMatchSeamless => 'Seamless only';
+
+  @override
+  String get frameRateMatchSeamlessDetail =>
+      'Switches the TV\'s refresh rate to suit the video only where the screen won\'t go black (Android 12 and later). Smooth pans in films.';
+
+  @override
+  String get frameRateMatchAlways => 'Always';
+
+  @override
+  String get frameRateMatchAlwaysDetail =>
+      'Also switches where the TV goes black for a moment while it changes.';
+
+  @override
+  String get frameRateMatchOffDetail =>
+      'Keeps the TV\'s refresh rate as it is. 24 fps films can stutter on a 60 Hz TV.';
 }

@@ -20,6 +20,7 @@ internal class VlcPlayerViewFactory(
             readFit(args),
             VlcRenderTarget.VideoLayout(viewContext),
             onDispose,
+            VlcFrameRateMatch.Policy.from((args as? Map<*, *>)?.get("matchFrameRate")),
         )
         onCreate(viewId.toLong(), view)
         return view
