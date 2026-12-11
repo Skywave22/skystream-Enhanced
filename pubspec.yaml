@@ -178,6 +178,9 @@ flutter:
     # The Public Suffix List (MPL-2.0), which tells which site a host belongs
     # to: a bot check's clearance holds for one site.
     - assets/clearance/
+    # Sucrase (MIT), which turns Seanime extensions written in TypeScript
+    # into JavaScript the app's QuickJS runs; its licences sit beside it.
+    - assets/seanime/
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 

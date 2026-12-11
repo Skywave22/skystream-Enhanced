@@ -50,6 +50,13 @@ class AniListService implements TrackingService {
     return _accessToken != null;
   }
 
+  /// The token AniList gave at login, or null when logged out: what other
+  /// AniList clients in the app (Seanime extensions) query with.
+  Future<String?> get accessToken async {
+    await _ensureInit();
+    return _accessToken;
+  }
+
   @override
   Future<bool> login({
     Future<void> Function(String url, String code)? onDeviceCodeGenerated,

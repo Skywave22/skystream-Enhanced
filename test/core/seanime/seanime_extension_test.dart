@@ -1,0 +1,190 @@
+/// Seanime manifests and marketplaces as they are read, the links a source
+/// can be added by, and what an extension finds as the app's streams.
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:skystream/core/seanime/seanime_extension.dart';
+import 'package:skystream/core/seanime/seanime_provider.dart';
+
+void main() {
+  group('a manifest', () {
+    test('is read with its settings, kind and language', () {
+      final manifest = SeanimeManifest.fromJson({
+        'id': 'animepahe',
+        'name': ' AnimePahe ',
+        'version': '1.2.0',
+        'type': 'onlinestream-provider',
+        'language': 'TypeScript',
+        'manifestURI': 'https://example.com/animepahe.json',
+        'payloadURI': 'https://example.com/animepahe.ts',
+        'lang': 'en',
+        'userConfig': {
+          'version': 2,
+          'requiresConfig': false,
+          'fields': [
+            {'type': 'text', 'name': 'domain', 'label': 'Domain', 'default': 'https://x.to'},
+            {
+              'type': 'select',
+              'name': 'server',
+              'label': 'Server',
+              'default': 'kwik',
+              'options': [
+                {'value': 'kwik', 'label': 'Kwik'},
+                {'value': 'other'},
+              ],
+            },
+            {'type': 'switch', 'label': 'nameless, dropped'},
+          ],
+        },
+      })!;
+      expect(manifest.name, 'AnimePahe');
+      expect(manifest.type, SeanimeExtensionType.onlineStream);
+      expect(manifest.isTypeScript, isTrue);
+      expect(manifest.isSupported, isTrue);
+      expect(manifest.configVersion, 2);
+      expect(manifest.configFields.map((f) => f.name), ['domain', 'server']);
+      expect(manifest.configFields[1].options.last.label, 'other');
+      expect(manifest.defaults, {'domain': 'https://x.to', 'server': 'kwik'});
+
+      final again = SeanimeManifest.fromJson(manifest.toJson())!;
+      expect(again.toJson(), manifest.toJson());
+    });
+
+    test('of a kind or language the app cannot run is not supported', () {
+      SeanimeManifest of(String type, String language) => SeanimeManifest.fromJson(
+        {'id': 'x', 'name': 'X', 'type': type, 'language': language},
+      )!;
+      expect(of('anime-torrent-provider', 'javascript').isSupported, isTrue);
+      expect(of('manga-provider', 'javascript').isSupported, isFalse);
+      expect(of('plugin', 'typescript').isSupported, isFalse);
+      expect(of('onlinestream-provider', 'go').isSupported, isFalse);
+      expect(of('something-new', 'javascript').type, SeanimeExtensionType.unknown);
+    });
+
+    test('a marketplace keeps the first of each id and skips the nameless', () {
+      final list = SeanimeManifest.listFrom([
+        {'id': 'a', 'name': 'A', 'version': '1.0.0'},
+        {'id': 'a', 'name': 'A again', 'version': '2.0.0'},
+        {'name': 'no id'},
+        'not a manifest',
+        {'id': 'b', 'name': 'B'},
+      ]);
+      expect(list.map((m) => m.name), ['A', 'B']);
+      expect(list.last.version, '0.0.0');
+      expect(SeanimeManifest.payloadOf({'payload': '  '}), isNull);
+      expect(SeanimeManifest.payloadOf({'payload': 'class Provider {}'}), isNotNull);
+    });
+  });
+
+  group('a source', () {
+    test('a raw link is taken as given', () {
+      const raw = 'https://raw.githubusercontent.com/o/r/main/marketplace.json';
+      expect(seanimeSourceCandidates(' $raw '), [raw]);
+      expect(seanimeSourceCandidates('example.com/list.json'), ['https://example.com/list.json']);
+    });
+
+    test("a GitHub page is its raw file; a repository, its marketplace's usual files", () {
+      expect(
+        seanimeSourceCandidates('https://github.com/o/r/blob/main/dir/m.json'),
+        ['https://raw.githubusercontent.com/o/r/main/dir/m.json'],
+      );
+      final repo = seanimeSourceCandidates('https://github.com/o/r.git');
+      expect(repo.first, 'https://raw.githubusercontent.com/o/r/HEAD/marketplace.json');
+      expect(repo, contains('https://raw.githubusercontent.com/o/r/HEAD/Marketplace/Main.json'));
+      expect(
+        seanimeSourceCandidates('https://github.com/o/r/tree/dev').first,
+        'https://raw.githubusercontent.com/o/r/dev/marketplace.json',
+      );
+    });
+
+    test('what is not a link is refused', () {
+      expect(() => seanimeSourceCandidates(''), throwsA(isA<SeanimeSourceException>()));
+      expect(() => seanimeSourceCandidates('ftp://x.com/a'), throwsA(isA<SeanimeSourceException>()));
+      expect(() => seanimeSourceCandidates('nothing'), throwsA(isA<SeanimeSourceException>()));
+    });
+
+    test('is named by its owner and repository without a name', () {
+      expect(
+        const SeanimeSource(url: 'https://raw.githubusercontent.com/o/r/main/m.json').displayName,
+        'o/r',
+      );
+      expect(const SeanimeSource(url: 'https://x.org/m.json', name: 'Mine').displayName, 'Mine');
+      expect(seanimeSuggestedSources.map((s) => s.url).toSet(), hasLength(seanimeSuggestedSources.length));
+    });
+
+    test('versions compare part by part', () {
+      expect(isNewerSeanimeVersion('1.10.0', '1.9.2'), isTrue);
+      expect(isNewerSeanimeVersion('v2.0', '1.99.99'), isTrue);
+      expect(isNewerSeanimeVersion('1.0.0', '1.0'), isFalse);
+      expect(isNewerSeanimeVersion('1.0.0-beta', '1.0.1'), isFalse);
+    });
+  });
+
+  group('what an extension finds', () {
+    test("online sources: each server's headers, adaptive HLS, subtitles, dubs", () {
+      final streams = SeanimeProvider.onlineStreams({
+        'sources': [
+          {
+            'dub': false,
+            'server': 'Kwik',
+            'headers': {'Referer': 'https://kwik.si/', 'Empty': ''},
+            'videoSources': [
+              {
+                'url': 'https://cdn.example/master.m3u8',
+                'type': 'm3u8',
+                'quality': 'auto',
+                'subtitles': [
+                  {'id': '1', 'url': 'https://cdn.example/en.vtt', 'language': 'English'},
+                  {'id': '2', 'url': ''},
+                ],
+              },
+              {'url': 'https://cdn.example/720.mp4', 'type': 'mp4', 'quality': '720p - English'},
+              {'url': 'https://cdn.example/720.mp4', 'type': 'mp4', 'quality': '720p'},
+            ],
+          },
+          {
+            'dub': true,
+            'server': 'Kwik',
+            'videoSources': [
+              {'url': 'https://cdn.example/720.mp4', 'type': 'mp4', 'quality': '1080p'},
+            ],
+          },
+          {'server': 'broken'},
+        ],
+      }, providerName: 'Pahe');
+      expect(streams, hasLength(3));
+      expect(streams[0].quality, 0);
+      expect(streams[0].headers, {'Referer': 'https://kwik.si/'});
+      expect(streams[0].subtitles!.single.label, 'English');
+      expect(streams[1].quality, 720);
+      expect(streams[2].source, contains('Dub'));
+      expect(streams[2].quality, 1080);
+      expect(streams.every((s) => s.providerName == 'Pahe'), isTrue);
+      expect(SeanimeProvider.onlineStreams('nonsense', providerName: 'x'), isEmpty);
+    });
+
+    test('torrents are magnets with their seeders and resolution', () {
+      final streams = SeanimeProvider.torrentStreams([
+        {
+          'name': '[Group] Frieren - 01 [1080p].mkv',
+          'magnet': 'magnet:?xt=urn:btih:abc',
+          'seeders': 120,
+          'resolution': '1080p',
+          'size': '1.4 GiB',
+        },
+        {'name': 'no magnet', 'seeders': 5},
+      ], providerName: 'Nyaa');
+      expect(streams, hasLength(1));
+      expect(streams.single.url, startsWith('magnet:'));
+      expect(streams.single.quality, 1080);
+      expect(streams.single.source, contains('120 seeders'));
+    });
+
+    test('quality names give their height', () {
+      expect(SeanimeProvider.qualityOf('1080p'), 1080);
+      expect(SeanimeProvider.qualityOf('HD 720 (sub)'), 720);
+      expect(SeanimeProvider.qualityOf('4K'), 2160);
+      expect(SeanimeProvider.qualityOf('default'), isNull);
+    });
+  });
+}
