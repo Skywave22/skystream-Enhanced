@@ -2728,7 +2728,7 @@
       }
     }
   },
-  "extensionsInstallAllConfirmBody": "Extensions already installed from this repository are updated when it has a newer version. Ones installed from another repository are left alone.",
+  "extensionsInstallAllConfirmBody": "Extensions already installed from this repository are updated when it has a newer version. Ones installed from another repository are left alone, and adult ones are left for you to install one by one.",
   "@extensionsInstallAllConfirmBody": {
     "description": "Body of the install-all confirmation."
   },
@@ -2855,8 +2855,33 @@
       }
     }
   },
-  "extensionNeedsSetup": "Needs setup: open its settings",
-  "@extensionNeedsSetup": {
+  "seanimeNeedsSetup": "Needs setup: open its settings",
+  "@seanimeNeedsSetup": {
     "description": "Under an installed extension that will not run until its settings are saved"
+  },
+  "extensionSourceCount": "{count, plural, =1{1 source} other{{count} sources}}",
+  "@extensionSourceCount": {
+    "description": "How many sources (sites or languages) one extension registers",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "extensionStatusBroken": "Broken",
+  "@extensionStatusBroken": {
+    "description": "Badge: the marketplace marks this extension as not working"
+  },
+  "extensionStatusDeprecated": "Deprecated",
+  "@extensionStatusDeprecated": {
+    "description": "Badge: the author no longer maintains this extension"
+  },
+  "extensionStatusWorking": "Working",
+  "@extensionStatusWorking": {
+    "description": "Badge: the marketplace confirms this extension works"
+  },
+  "extensionInDevelopment": "In development",
+  "@extensionInDevelopment": {
+    "description": "Badge: an unfinished extension its author is still building"
   }
 }

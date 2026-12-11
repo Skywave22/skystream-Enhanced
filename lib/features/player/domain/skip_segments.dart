@@ -74,6 +74,26 @@ Future<List<SkipSegment>> fetchSkipSegments({
   return SkipSegment.sanitize(segments, durationSec: durationSeconds);
 }
 
+/// The bands to show while [stream] plays: what a skip service the viewer
+/// turned on found for the episode ([lookedUp]) wins, being the viewer's own
+/// choice; without it, the timings the source sent with the stream.
+List<SkipSegment> skipSegmentsFor(
+  List<SkipSegment> lookedUp,
+  StreamResult? stream,
+) {
+  if (lookedUp.isNotEmpty) return lookedUp;
+  final own = stream?.skips;
+  if (own == null || own.isEmpty) return const <SkipSegment>[];
+  return SkipSegment.sanitize([
+    for (final skip in own)
+      SkipSegment(
+        startTime: skip.start,
+        endTime: skip.end,
+        type: SkipType.fromString(skip.title),
+      ),
+  ]);
+}
+
 /// The AniList id, if this title has one recorded under any of the three key
 /// spellings plugins use.
 int? _anilistId(MultimediaItem item) {

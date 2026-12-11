@@ -138,6 +138,29 @@ void main() {
       expect(button.valueOf('x'), isNull);
     });
 
+    test('a number field (animesalt requestTimeout) keeps to its bounds', () {
+      final [field] = VegaSettingField.listFrom([
+        {
+          'key': 'animesalt_requestTimeout',
+          'type': 'number',
+          'label': 'Request timeout (ms)',
+          'defaultValue': 30000,
+          'min': 5000,
+          'max': 120000,
+        },
+      ]);
+      expect(field.type, VegaSettingType.number);
+      expect((field.min, field.max), (5000, 120000));
+      expect(field.valueOf(null), 30000, reason: 'the default');
+      expect(field.valueOf(45000), 45000);
+      expect(field.valueOf('60000'), 60000, reason: 'typed text reads too');
+      expect(field.valueOf(1), 5000, reason: 'below min: min');
+      expect(field.valueOf(999999), 120000, reason: 'above max: max');
+      expect(field.numberFrom('12.0'), isA<int>(), reason: 'whole stays int');
+      expect(field.numberFrom('abc'), isNull, reason: 'no number: forget it');
+      expect(field.numberFrom(''), isNull);
+    });
+
     test('a null change forgets the key, so the provider uses its default', () {
       expect(
         vegaKvWith({'a': 1, 'b': 2}, {'a': null, 'c': ['1', '2'], 'd': true}),

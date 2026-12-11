@@ -841,9 +841,13 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
   /// and [dispose] would otherwise ask again.
   bool _handedBack = false;
 
-  /// Intro/outro bands for the current episode. Usually empty: both sources
-  /// are opt-in and off by default.
+  /// Intro/outro bands for what is playing: [_lookedUpSkips], or else the
+  /// timings the open source sent with its stream. See [skipSegmentsFor].
   List<SkipSegment> _skipSegments = const <SkipSegment>[];
+
+  /// What the skip services found for the current episode. Usually empty:
+  /// both are opt-in and off by default.
+  List<SkipSegment> _lookedUpSkips = const <SkipSegment>[];
 
   final PlayerPlatformService _platform = PlayerPlatformService();
 
@@ -1586,6 +1590,8 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
     // played changes no other state the build reads.
     setState(() {
       _attemptIndex = index;
+      // Another source may carry timings of its own, or none.
+      _skipSegments = _skipsForAttempt(index);
       // Opened again - re-picked by the viewer - so its earlier failure no
       // longer describes it; the row reads as opening from here.
       _failedRows.remove(index);
@@ -3510,7 +3516,19 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
       episode: episode,
     );
     if (_disposed || token != _token || segments.isEmpty) return;
-    setState(() => _skipSegments = segments);
+    setState(() {
+      _lookedUpSkips = segments;
+      _skipSegments = segments;
+    });
+  }
+
+  /// The bands for the source at [index], once it is the one opening.
+  List<SkipSegment> _skipsForAttempt(int index) {
+    final streams = _resolved?.streams;
+    final stream = streams != null && index >= 0 && index < streams.length
+        ? streams[index]
+        : null;
+    return skipSegmentsFor(_lookedUpSkips, stream);
   }
 
   /// Whether an episode follows this one. Recomputed rather than cached so it
@@ -3962,6 +3980,8 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
       );
       _torrentFileLabel = picked.name;
       _torrentFileIndex = picked.index;
+      // Timings the torrent came with were for the file it pointed at.
+      _skipSegments = _skipsForAttempt(_attemptIndex);
       _publishPanelData();
     });
     // A deliberate switch, not a failure: the walk that led here is over.
@@ -4154,6 +4174,7 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
     _sideCars.clear();
     _preloaded = null; // route sources belong to the first episode only
     _skipSegments = const <SkipSegment>[]; // previous episode's intro/outro
+    _lookedUpSkips = const <SkipSegment>[];
     // Both offers belong to the episode that just ended. The refusal
     // especially: "not this time" must not silence the next episode's card.
     _nextEpisodeOffer = null;

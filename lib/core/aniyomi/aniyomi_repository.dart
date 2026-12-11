@@ -596,6 +596,7 @@ class AniyomiRepository {
         name: fetched.name ?? repoName,
         description: fetched.description,
         plugins: fetched.plugins,
+        website: fetched.website,
       );
       repositories.add(repository);
       _pluginLists[trimmed] = fetched.plugins;
@@ -664,14 +665,17 @@ class AniyomiRepository {
     for (var i = 0; i < repositories.length; i++) {
       final repository = repositories[i];
       try {
-        final plugins = (await _fetchIndexPlugins(repository.url)).plugins;
+        final fetched = await _fetchIndexPlugins(repository.url);
+        final plugins = fetched.plugins;
         _pluginLists[repository.url] = plugins;
         repositories[i] = AnRepository(
           url: repository.url,
-          name: repository.name,
-          description: repository.description,
+          // What the repository calls itself now, once it says.
+          name: fetched.name ?? repository.name,
+          description: fetched.description ?? repository.description,
           iconUrl: repository.iconUrl,
           plugins: plugins,
+          website: fetched.website ?? repository.website,
         );
       } catch (e) {
         repositories[i] = repository.withError('$e');
@@ -684,8 +688,10 @@ class AniyomiRepository {
   /// Fetches an Aniyomi `index.min.json` / `index.json` over HTTP and parses its plugins.
   /// The plugins one repository lists, plus the name and description it
   /// declares when its format carries them (the protobuf index does).
-  Future<({List<AnPluginInfo> plugins, String? name, String? description})>
-  _fetchIndexPlugins(String repoUrl) async {
+  Future<_FetchedIndex> _fetchIndexPlugins(
+    String repoUrl, {
+    int hops = 0,
+  }) async {
     const headers = {
       'User-Agent': 'SkyStream/1.0',
       'Accept': 'application/json, text/plain, */*',
@@ -710,8 +716,7 @@ class AniyomiRepository {
     if (bytes.isEmpty) throw const FormatException('Empty repository response');
     // A gzip member (1f 8b) is the protobuf index; anything else is JSON.
     if (bytes.length > 1 && bytes[0] == 0x1f && bytes[1] == 0x8b) {
-      final pb = _protobufIndex(gzip.decode(bytes), repoUrl);
-      return (plugins: pb.plugins, name: pb.name, description: pb.description);
+      return _protobufIndex(gzip.decode(bytes), repoUrl);
     }
     Object? decoded;
     try {
@@ -720,8 +725,7 @@ class AniyomiRepository {
       // Not JSON: a bare protobuf, with the gzip layer stripped before it
       // landed here. Same walk as the magic-byte branch, one level down.
       try {
-        final pb = _protobufIndex(bytes, repoUrl);
-        return (plugins: pb.plugins, name: pb.name, description: pb.description);
+        return _protobufIndex(bytes, repoUrl);
       } on FormatException {
         throw jsonError;
       }
@@ -748,18 +752,14 @@ class AniyomiRepository {
         final lang = entry['lang'] as String?;
         final code = entry['code'];
         final version = code is num ? code.toInt() : 0;
-        final sources = entry['sources'];
-        String? description;
-        if (sources is List && sources.isNotEmpty) {
-          final names = sources
-              .whereType<Map<Object?, Object?>>()
-              .map((s) => s['name'])
-              .whereType<String>()
-              .toList();
-          if (names.isNotEmpty) {
-            description = names.join(', ');
-          }
-        }
+        final sources = AnSourceInfo.listFrom(entry['sources']);
+        final languages = {
+          if (lang != null && lang.isNotEmpty) lang,
+          for (final source in sources)
+            if (source.lang.isNotEmpty) source.lang,
+        };
+        // `all` stands for every language; the sources' own say which.
+        if (languages.length > 1) languages.remove('all');
         out.add(
           AnPluginInfo(
             internalName: pkg.isNotEmpty ? pkg : name,
@@ -767,18 +767,65 @@ class AniyomiRepository {
             url: pluginUrl,
             repositoryUrl: repoUrl,
             version: version,
-            languages: lang != null && lang.isNotEmpty ? [lang] : const [],
+            versionName: entry['version']?.toString(),
+            languages: languages.toList(),
             iconUrl: iconUrl,
-            description: description,
+            description: _sourcesLine(name, sources),
+            nsfw: entry['nsfw'] == 1 || entry['nsfw'] == true,
+            torrent: entry['torrent'] == 1 || entry['torrent'] == true,
+            sources: sources,
           ),
         );
       }
-      return (plugins: out, name: null, description: null);
+      return (
+        plugins: out,
+        name: null,
+        description: null,
+        website: null,
+      );
     }
 
     if (decoded is Map<String, dynamic>) {
+      // A `repo.json`: the repository's card, pointing at its index. The JSON
+      // index beside it is read first - it is the one that carries the adult
+      // and torrent marks - and the protobuf one it names after that.
+      final meta = decoded['meta'];
+      if (meta is Map || decoded['index_v2'] is String) {
+        if (hops > 0) {
+          throw const FormatException('The repository points at itself');
+        }
+        final named = meta is Map ? meta['name'] : null;
+        final website = meta is Map ? meta['website'] : null;
+        final candidates = <String>{
+          baseUri.resolve('index.min.json').toString(),
+          if (decoded['index_v2'] case final String v2 when v2.isNotEmpty)
+            baseUri.resolve(v2).toString(),
+        };
+        Object? lastError;
+        for (final candidate in candidates) {
+          try {
+            final index = await _fetchIndexPlugins(candidate, hops: hops + 1);
+            return (
+              plugins: index.plugins,
+              name: named is String && named.isNotEmpty ? named : index.name,
+              description: index.description,
+              website: website is String && website.isNotEmpty
+                  ? website
+                  : index.website,
+            );
+          } catch (error) {
+            lastError = error;
+          }
+        }
+        throw FormatException('The repository card names no readable index: $lastError');
+      }
       final repo = AnRepository.fromJson({'url': repoUrl, ...decoded});
-      return (plugins: repo.plugins, name: null, description: null);
+      return (
+        plugins: repo.plugins,
+        name: null,
+        description: null,
+        website: null,
+      );
     }
 
     throw const FormatException('Unsupported repository JSON format');
@@ -795,17 +842,30 @@ class AniyomiRepository {
   /// `versionCode` (5) and its source labels/languages under 9. A block
   /// that is itself an extension, or extensions repeated at the top level,
   /// read too — indexes in the wild disagree on that one nesting.
-  static ({List<AnPluginInfo> plugins, String? name, String? description})
-  _protobufIndex(List<int> bytes, String repoUrl) {
+  static _FetchedIndex _protobufIndex(List<int> bytes, String repoUrl) {
     final top = _pbFields(bytes);
+    // The header is the repository's `meta`: name (1), short name (2), the
+    // signing key's fingerprint (3) and its links (4: website 1, discord 2).
     String? name;
-    String? description;
+    String? shortName;
+    String? website;
     for (final field in top) {
       if (field.bytes == null) continue;
       if (field.field == 1 && (field.text?.isNotEmpty ?? false)) {
-        description = field.text;
+        name ??= field.text;
       } else if (field.field == 2 && (field.text?.isNotEmpty ?? false)) {
-        name = field.text;
+        shortName ??= field.text;
+      } else if (field.field == 4) {
+        try {
+          for (final link in _pbFields(field.bytes!)) {
+            final text = link.text;
+            if (link.field == 1 && text != null && text.startsWith('http')) {
+              website ??= text;
+            }
+          }
+        } on FormatException {
+          // Not the links message; nothing to take from it.
+        }
       }
     }
     final out = <AnPluginInfo>[];
@@ -847,7 +907,12 @@ class AniyomiRepository {
     if (out.isEmpty) {
       throw const FormatException('The repository lists no extensions');
     }
-    return (plugins: out, name: name, description: description);
+    return (
+      plugins: out,
+      name: name ?? shortName,
+      description: null,
+      website: website,
+    );
   }
 
   /// One extension message: null when it names no apk to download.
@@ -878,31 +943,58 @@ class AniyomiRepository {
     }
     final pkg = text(2);
     if (pkg == null || pkg.isEmpty || apk == null || apk.isEmpty) return null;
-    final labels = <String>[];
-    final languages = <String>[];
+    // Each source: id (1), name (2), language (3), site (4).
+    final sources = <AnSourceInfo>[];
     for (final f in m) {
       if (f.field != 9 || f.bytes == null) continue;
+      String? label;
+      var lang = '';
+      var baseUrl = '';
+      var id = '';
       for (final source in _pbFields(f.bytes!)) {
-        if (source.field == 2 && (source.text?.isNotEmpty ?? false)) {
-          labels.add(source.text!);
-        }
-        if (source.field == 3 && (source.text?.isNotEmpty ?? false)) {
-          languages.add(source.text!);
+        final value = source.text;
+        if (source.field == 1 && source.varint != null) {
+          // Unsigned on the wire; Dart reads the top bit as the sign.
+          id = BigInt.from(source.varint!).toUnsigned(64).toString();
+        } else if (value == null || value.isEmpty) {
+          continue;
+        } else if (source.field == 2) {
+          label = value;
+        } else if (source.field == 3) {
+          lang = value;
+        } else if (source.field == 4) {
+          baseUrl = value;
         }
       }
+      if (label != null) {
+        sources.add(
+          AnSourceInfo(name: label, lang: lang, baseUrl: baseUrl, id: id),
+        );
+      }
     }
-    final name = text(1) ?? pkg;
+    final rawName = text(1) ?? pkg;
+    final name = rawName.startsWith('Aniyomi: ')
+        ? rawName.substring('Aniyomi: '.length)
+        : rawName;
+    final languages = {
+      for (final source in sources)
+        if (source.lang.isNotEmpty) source.lang,
+    };
+    if (languages.length > 1) languages.remove('all');
     return AnPluginInfo(
       internalName: pkg,
-      name: name.startsWith('Aniyomi: ')
-          ? name.substring('Aniyomi: '.length)
-          : name,
+      name: name,
       url: apk,
       repositoryUrl: repoUrl,
       version: number(5) ?? 0,
-      description: labels.isEmpty ? null : labels.join(', '),
-      languages: languages.toSet().toList(),
+      versionName: text(6),
+      description: _sourcesLine(name, sources),
+      languages: languages.toList(),
       iconUrl: icon,
+      // The content rating (7): 1 is safe, 2 suggestive, 3 adult.
+      nsfw: (number(7) ?? 1) > 1,
+      torrent: (number(8) ?? 0) == 1,
+      sources: sources,
     );
   }
 
@@ -1037,25 +1129,30 @@ class AniyomiRepository {
         if (plugin.hasSettings == null && plugin.loadError == null)
           plugin.info.internalName,
     ];
+    var failed = false;
     for (final name in unknown) {
-      await learnPlugin(name);
+      if (!await learnPlugin(name)) failed = true;
     }
+    // One the engine could not read yet (still starting, a network blip)
+    // is asked again the next time the page opens, not after a restart.
+    if (failed) _learnedUnknown = false;
   }
 
   /// Loads an installed plugin once to learn what it registers - its sources
   /// and whether it has a settings screen - then lets it go again unless it
   /// was in use, so installing many at once doesn't hold them all in memory.
   /// The engine keeps its cached package, so first use is quick. Failures are
-  /// logged only: the plugin stays installed with what it had.
-  Future<void> learnPlugin(String internalName) async {
+  /// logged only: the plugin stays installed with what it had. Answers
+  /// whether the engine could read it.
+  Future<bool> learnPlugin(String internalName) async {
     final plugin = installed[internalName];
-    if (plugin == null) return;
+    if (plugin == null) return true;
     final wasLoaded = _channels.containsKey(internalName);
     try {
       await ensureLoaded(plugin);
     } catch (error) {
       talker.warning('[Aniyomi] ${plugin.info.name} could not be read: $error');
-      return;
+      return false;
     }
     if (!wasLoaded) {
       _channels.remove(internalName);
@@ -1066,6 +1163,7 @@ class AniyomiRepository {
         // Still loaded: first use finds it there.
       }
     }
+    return true;
   }
 
   /// Downloads [plugin]'s `.jar` to this device's Aniyomi folder and installs it.
@@ -1875,6 +1973,29 @@ class AniyomiProvider extends SkyStreamProvider {
         MultimediaContentType.livestream => ProviderType.livestream,
         MultimediaContentType.other => ProviderType.other,
       };
+}
+
+/// One index read: its plugins, plus what the repository says of itself
+/// when its format carries that (the protobuf index and `repo.json` do).
+typedef _FetchedIndex = ({
+  List<AnPluginInfo> plugins,
+  String? name,
+  String? description,
+  String? website,
+});
+
+/// The line under an extension naming its sources; null when its one source
+/// is the extension itself under the same name.
+String? _sourcesLine(String name, List<AnSourceInfo> sources) {
+  final names = <String>{
+    for (final source in sources)
+      if (source.name.isNotEmpty) source.name,
+  }.toList();
+  if (names.isEmpty) return null;
+  if (names.length == 1 && names.single.toLowerCase() == name.toLowerCase()) {
+    return null;
+  }
+  return names.join(', ');
 }
 
 final _unescape = HtmlUnescape();

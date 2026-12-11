@@ -358,7 +358,10 @@ class _RepositoryCard extends ConsumerWidget {
         return state.updateFor(mine) != null ? BulkStanding.outdated : BulkStanding.current;
       }
       final elsewhere = state.installed.any((p) => p.info.internalName == plugin.internalName);
-      return elsewhere ? BulkStanding.otherRepository : BulkStanding.missing;
+      if (elsewhere) return BulkStanding.otherRepository;
+      // Adult ones are installed one by one, never by a sweep.
+      final adult = plugin.tvTypes.any((type) => type.toUpperCase() == 'NSFW');
+      return adult ? BulkStanding.unavailable : BulkStanding.missing;
     });
     await runBulkInstall<CsPluginInfo>(
       context: context,

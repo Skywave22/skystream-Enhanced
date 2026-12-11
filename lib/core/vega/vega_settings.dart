@@ -2,12 +2,13 @@
 ///
 /// vega-app's contract: `getSettingsSchema({providerContext})` answers a list
 /// of fields, `{key, type, label, description?, placeholder?, defaultValue?,
-/// options?: [{label, value}], buttonLabel?}`, with `type` one of `toggle`,
-/// `select`, `multiselect`, `text` or `button`. The provider reads each value
+/// options?: [{label, value}], buttonLabel?, min?, max?}`, with `type` one
+/// of `toggle`, `select`, `multiselect`, `text`, `number` or `button`. The
+/// provider reads each value
 /// back with `providerContext.kvStore.get(key)` - unset is `undefined`, and
 /// the provider falls back to its own default - so a value is stored in the
-/// provider's kvStore under the field's key, as JSON: a bool, a string, or a
-/// list of strings. A button runs the optional
+/// provider's kvStore under the field's key, as JSON: a bool, a string, a
+/// number, or a list of strings. A button runs the optional
 /// `onSettingsAction({key, providerContext})`.
 ///
 /// Pure: parsing and value handling only, so every rule is testable.
@@ -21,6 +22,7 @@ enum VegaSettingType {
   select,
   multiselect,
   text,
+  number,
   button;
 
   static VegaSettingType? parse(Object? raw) => switch (raw) {
@@ -28,6 +30,7 @@ enum VegaSettingType {
     'select' || 'dropdown' => select,
     'multiselect' || 'multi-select' => multiselect,
     'text' || 'input' || 'string' || 'password' => text,
+    'number' || 'integer' || 'int' || 'float' || 'slider' => number,
     'button' || 'action' => button,
     _ => null,
   };
@@ -54,6 +57,8 @@ class VegaSettingField {
     this.defaultValue,
     this.options = const [],
     this.buttonLabel = '',
+    this.min,
+    this.max,
   });
 
   final String key;
@@ -64,6 +69,10 @@ class VegaSettingField {
   final Object? defaultValue;
   final List<VegaSettingOption> options;
   final String buttonLabel;
+
+  /// A number field's bounds, when it declares them.
+  final num? min;
+  final num? max;
 
   /// The fields [raw] declares; entries without a key or of a kind this app
   /// doesn't draw are skipped, not fatal to the rest.
@@ -104,6 +113,8 @@ class VegaSettingField {
           defaultValue: item['defaultValue'] ?? item['default'],
           options: options,
           buttonLabel: text('buttonLabel'),
+          min: _number(item['min']),
+          max: _number(item['max']),
         ),
       );
     }
@@ -120,9 +131,29 @@ class VegaSettingField {
       VegaSettingType.multiselect => const <String>[],
       VegaSettingType.select => options.isEmpty ? null : options.first.value,
       VegaSettingType.text => '',
+      VegaSettingType.number => null,
       VegaSettingType.button => null,
     };
   }
+
+  /// [raw] read as this number field's value - a number or its text - kept
+  /// inside [min] and [max]; whole numbers stay ints, as providers compare
+  /// them. Null when it reads as no number at all.
+  num? numberFrom(Object? raw) {
+    var value = raw is num ? raw : _number(raw);
+    if (value == null || !value.isFinite) return null;
+    final low = min;
+    final high = max;
+    if (low != null && value < low) value = low;
+    if (high != null && value > high) value = high;
+    return value == value.roundToDouble() ? value.round() : value;
+  }
+
+  static num? _number(Object? raw) => raw is num
+      ? raw
+      : raw is String
+      ? num.tryParse(raw.trim())
+      : null;
 
   Object? _shaped(Object? value) {
     switch (type) {
@@ -143,6 +174,8 @@ class VegaSettingField {
         ];
       case VegaSettingType.text:
         return value is String ? value : (value is num ? '$value' : null);
+      case VegaSettingType.number:
+        return numberFrom(value);
       case VegaSettingType.button:
         return null;
     }

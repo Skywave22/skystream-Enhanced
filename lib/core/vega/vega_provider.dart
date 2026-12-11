@@ -633,7 +633,7 @@ class VegaProvider extends SkyStreamProvider {
         StreamResult(
           url: link,
           source: raw['server']?.toString() ?? 'Vega',
-          providerName: _qualityLabel(named) ?? '',
+          providerName: _streamLabel(_qualityLabel(named), raw),
           quality: height,
           headers: headers.isEmpty ? null : headers,
           subtitles: [
@@ -650,10 +650,30 @@ class VegaProvider extends SkyStreamProvider {
           drmKid: clearKeys?.key.toString(),
           drmKey: clearKeys?.value.toString(),
           licenseUrl: drm is Map ? drm['licenseServer']?.toString() : null,
+          skips: StreamSkip.listFrom(raw['skip']),
         ),
       );
     }
     return out;
+  }
+
+  /// The row's label: its quality, then what the provider tagged it with
+  /// (`tag`, or `tags` joined - seeders, codec, size, `LIVE`), without
+  /// saying the quality twice.
+  static String _streamLabel(String? quality, Map<Object?, Object?> raw) {
+    final tags = raw['tags'];
+    final parts = <String>[
+      for (final part in tags is List
+          ? tags.map((t) => '$t')
+          : '${raw['tag'] ?? ''}'.split(RegExp(r'\s*[•|]\s*')))
+        if (part.trim().isNotEmpty) part.trim(),
+    ];
+    final seen = <String>{if (quality != null) quality.toLowerCase()};
+    return [
+      ?quality,
+      for (final part in parts)
+        if (seen.add(part.toLowerCase())) part,
+    ].join(' • ');
   }
 
   static String? _qualityLabel(String quality) {

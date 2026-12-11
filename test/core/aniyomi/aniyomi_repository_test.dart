@@ -40,6 +40,24 @@ class _FakeIndex implements HttpClientAdapter {
     if (options.uri.host == 'raw.githubusercontent.com') {
       return ResponseBody.fromString('down', 500);
     }
+    if (url == 'https://pb.test/index.pb') {
+      return ResponseBody.fromBytes(gzip.encode(_yuzonoLikeIndex()), 200);
+    }
+    if (url.endsWith('/repo.json')) {
+      // A repository card, as yuzono's: its name and site, and the
+      // protobuf index it names (the JSON one beside it is read first).
+      return ResponseBody.fromString(
+        jsonEncode({
+          'index_v2': 'https://card.test/index.pb',
+          'meta': {
+            'name': 'Yūzōnō',
+            'shortName': 'Yū',
+            'website': 'https://yuzono.github.io',
+          },
+        }),
+        200,
+      );
+    }
     if (url.endsWith('/index.min.json')) {
       if (failIndex) return ResponseBody.fromString('down', 500);
       return ResponseBody.fromString(
@@ -50,8 +68,12 @@ class _FakeIndex implements HttpClientAdapter {
             'apk': 'test-1.0.0.apk',
             'lang': 'en',
             'code': 7,
+            'version': '14.7',
+            'nsfw': 0,
+            'torrent': 1,
             'sources': [
-              {'name': 'TestSource', 'lang': 'en', 'id': 1},
+              {'name': 'TestSource', 'lang': 'en', 'id': '8542735178285060053', 'baseUrl': 'https://test.site'},
+              {'name': 'TestSource ES', 'lang': 'es', 'id': 2},
             ],
           },
         ]),
@@ -67,6 +89,58 @@ class _FakeIndex implements HttpClientAdapter {
   @override
   void close({bool force = false}) {}
 }
+
+/// A protobuf field: the tag, then a varint or length-delimited payload.
+List<int> _pb(int field, Object value) {
+  List<int> varint(BigInt v) {
+    final out = <int>[];
+    var rest = v;
+    do {
+      var byte = (rest & BigInt.from(0x7f)).toInt();
+      rest = rest >> 7;
+      if (rest > BigInt.zero) byte |= 0x80;
+      out.add(byte);
+    } while (rest > BigInt.zero);
+    return out;
+  }
+
+  if (value is int || value is BigInt) {
+    final v = value is BigInt ? value : BigInt.from(value as int);
+    return [...varint(BigInt.from(field << 3)), ...varint(v)];
+  }
+  final bytes = value is String ? utf8.encode(value) : value as List<int>;
+  return [
+    ...varint(BigInt.from((field << 3) | 2)),
+    ...varint(BigInt.from(bytes.length)),
+    ...bytes,
+  ];
+}
+
+/// yuzono's `index.pb` in miniature, laid out as the real one is.
+List<int> _yuzonoLikeIndex() => [
+  ..._pb(1, 'Yūzōnō'),
+  ..._pb(2, 'Yū'),
+  ..._pb(3, 'cbec121aa82e'),
+  ..._pb(4, [..._pb(1, 'https://yuzono.github.io'), ..._pb(2, 'https://discord.gg/x')]),
+  ..._pb(101, [
+    ..._pb(1, [
+      ..._pb(1, 'AnimeOnsen'),
+      ..._pb(2, 'eu.kanade.tachiyomi.animeextension.all.animeonsen'),
+      ..._pb(3, [..._pb(1, 'https://cdn.test/animeonsen.apk'), ..._pb(2, 'https://cdn.test/icon.png')]),
+      ..._pb(4, '16'),
+      ..._pb(5, 12),
+      ..._pb(6, '16.12'),
+      ..._pb(7, 3),
+      ..._pb(8, 1),
+      ..._pb(9, [
+        ..._pb(1, BigInt.parse('9033626646636195598')),
+        ..._pb(2, 'AnimeOnsen'),
+        ..._pb(3, 'all'),
+        ..._pb(4, 'https://www.animeonsen.xyz'),
+      ]),
+    ]),
+  ]),
+];
 
 /// An engine host whose events the test sends and whose calls are recorded;
 /// nothing ever starts by itself.
@@ -284,13 +358,73 @@ void main() {
     expect(plugin.internalName, _internalName);
     expect(plugin.name, 'Test Ext', reason: "Aniyomi's own prefix is stripped");
     expect(plugin.version, 7);
-    expect(plugin.languages, ['en']);
+    expect(plugin.versionLabel, '14.7', reason: "the author's version is shown");
+    expect(plugin.languages, ['en', 'es'], reason: "each source's language");
     expect(plugin.url, 'https://repo.test/apk/test-1.0.0.apk');
     expect(plugin.iconUrl, 'https://repo.test/icon/$_internalName.png');
-    expect(plugin.description, 'TestSource');
+    expect(plugin.description, 'TestSource, TestSource ES');
+    expect(plugin.torrent, isTrue);
+    expect(plugin.nsfw, isFalse);
+    expect(plugin.sources.first.baseUrl, 'https://test.site');
+    expect(plugin.sources.first.id, '8542735178285060053');
 
     // The external source that was expected at launch has now reported.
     expect(container.read(extensionManagerProvider.notifier).hasPendingExternalSources(), isFalse);
+  });
+
+  test("a repo.json card is followed to its index, with the repository's name", () async {
+    final (:container, :repo) = await launch();
+    final repository = await repo.addRepository('https://card.test/repo.json');
+
+    expect(repository.error, isNull);
+    expect(repository.name, 'Yūzōnō', reason: 'its full name, not the short one');
+    expect(repository.website, 'https://yuzono.github.io');
+    expect(repository.plugins.single.internalName, _internalName);
+    expect(network.requested, contains('https://card.test/index.min.json'));
+
+    // What was read comes back on the next launch, the new details included.
+    final again = await launch();
+    final saved = again.repo.repositories.single;
+    expect(saved.website, 'https://yuzono.github.io');
+    expect(saved.plugins.single.torrent, isTrue);
+    expect(saved.plugins.single.sources, hasLength(2));
+  });
+
+  test("a protobuf index: the repository's name and site, each extension's rating and sources", () async {
+    final (:container, :repo) = await launch();
+    final repository = await repo.addRepository('https://pb.test/index.pb');
+
+    expect(repository.name, 'Yūzōnō', reason: 'field 1 is the name, 2 the short one');
+    expect(repository.description, isNull);
+    expect(repository.website, 'https://yuzono.github.io');
+    final plugin = repository.plugins.single;
+    expect(plugin.name, 'AnimeOnsen');
+    expect(plugin.version, 12);
+    expect(plugin.versionLabel, '16.12');
+    expect(plugin.nsfw, isTrue, reason: 'content rating 3');
+    expect(plugin.torrent, isTrue);
+    expect(plugin.description, isNull, reason: 'its one source is itself');
+    expect(plugin.languages, ['all']);
+    final source = plugin.sources.single;
+    expect(source.baseUrl, 'https://www.animeonsen.xyz');
+    expect(source.id, '9033626646636195598');
+  });
+
+  test('the index details survive a save', () {
+    const info = AnPluginInfo(
+      internalName: 'x',
+      name: 'X',
+      url: 'https://r/x.apk',
+      repositoryUrl: 'https://r/index.min.json',
+      versionName: '16.12',
+      nsfw: true,
+      sources: [AnSourceInfo(name: 'X', lang: 'all', baseUrl: 'https://x.site')],
+    );
+    final back = AnPluginInfo.fromJson(info.toJson(), info.repositoryUrl);
+    expect(back.versionLabel, '16.12');
+    expect(back.nsfw, isTrue);
+    expect(back.torrent, isFalse);
+    expect(back.sources.single.baseUrl, 'https://x.site');
   });
 
   test('a repository that cannot be read says so and is kept', () async {

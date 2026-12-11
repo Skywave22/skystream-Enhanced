@@ -147,7 +147,10 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
               ? BulkStanding.outdated
               : BulkStanding.current;
         }
-        return entry.disabled ? BulkStanding.unavailable : BulkStanding.missing;
+        // Adult ones are installed one by one, never by a sweep.
+        return entry.disabled || entry.adult
+            ? BulkStanding.unavailable
+            : BulkStanding.missing;
       },
     );
     await runBulkInstall<VegaManifestEntry>(
@@ -534,8 +537,12 @@ class _ProviderRow extends StatelessWidget {
           ? 'v${entry.version}'
           : l10n.vegaInstalledVersion(plugin.entry.version),
       if (update != null) l10n.vegaVersionAvailable(update!.version),
+      // The manifest's region or category: Global, India, English, Anime...
+      if (entry.type.trim() case final type when type.isNotEmpty)
+        type[0].toUpperCase() + type.substring(1),
       if (entry.adult) '18+',
-      if (entry.disabled && plugin == null) l10n.vegaTurnedOffByAuthor,
+      // Said for an installed one too: it is why it stopped answering.
+      if (entry.disabled) l10n.vegaTurnedOffByAuthor,
     ].join(' · ');
 
     final Widget trailing;

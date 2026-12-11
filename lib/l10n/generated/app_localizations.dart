@@ -4392,10 +4392,10 @@ abstract class AppLocalizations {
   /// **'Add a repository address to browse the extensions it offers and install them here.'**
   String get aniyomiAddRepoDescription;
 
-  /// Under an installed extension that will not run until its settings are saved
+  /// No description provided for @extensionNeedsSetup.
   ///
   /// In en, this message translates to:
-  /// **'Needs setup: open its settings'**
+  /// **'Extension Needs Setup'**
   String get extensionNeedsSetup;
 
   /// No description provided for @extensionSetupHint.
@@ -4959,7 +4959,7 @@ abstract class AppLocalizations {
   /// Body of the install-all confirmation.
   ///
   /// In en, this message translates to:
-  /// **'Extensions already installed from this repository are updated when it has a newer version. Ones installed from another repository are left alone.'**
+  /// **'Extensions already installed from this repository are updated when it has a newer version. Ones installed from another repository are left alone, and adult ones are left for you to install one by one.'**
   String get extensionsInstallAllConfirmBody;
 
   /// Snackbar when install-all has nothing to do.
@@ -5075,6 +5075,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} could not be added'**
   String phoneChangesFailed(int count);
+
+  /// Under an installed extension that will not run until its settings are saved
+  ///
+  /// In en, this message translates to:
+  /// **'Needs setup: open its settings'**
+  String get seanimeNeedsSetup;
+
+  /// How many sources (sites or languages) one extension registers
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 source} other{{count} sources}}'**
+  String extensionSourceCount(int count);
+
+  /// Badge: the marketplace marks this extension as not working
+  ///
+  /// In en, this message translates to:
+  /// **'Broken'**
+  String get extensionStatusBroken;
+
+  /// Badge: the author no longer maintains this extension
+  ///
+  /// In en, this message translates to:
+  /// **'Deprecated'**
+  String get extensionStatusDeprecated;
+
+  /// Badge: the marketplace confirms this extension works
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get extensionStatusWorking;
+
+  /// Badge: an unfinished extension its author is still building
+  ///
+  /// In en, this message translates to:
+  /// **'In development'**
+  String get extensionInDevelopment;
 }
 
 class _AppLocalizationsDelegate

@@ -795,6 +795,11 @@ class StreamResult {
   final String? drmKey;
   final String? licenseUrl;
 
+  /// Intro, recap and credits timings the source itself sent with this
+  /// stream (Vega providers attach TheIntroDB's), for when no skip service
+  /// the viewer turned on has any.
+  final List<StreamSkip>? skips;
+
   const StreamResult({
     required this.url,
     required this.source,
@@ -805,6 +810,7 @@ class StreamResult {
     this.drmKid,
     this.drmKey,
     this.licenseUrl,
+    this.skips,
   });
 
   String get displaySource =>
@@ -820,6 +826,7 @@ class StreamResult {
     String? drmKid,
     String? drmKey,
     String? licenseUrl,
+    List<StreamSkip>? skips,
   }) {
     return StreamResult(
       url: url ?? this.url,
@@ -831,6 +838,7 @@ class StreamResult {
       drmKid: drmKid ?? this.drmKid,
       drmKey: drmKey ?? this.drmKey,
       licenseUrl: licenseUrl ?? this.licenseUrl,
+      skips: skips ?? this.skips,
     );
   }
 
@@ -844,6 +852,8 @@ class StreamResult {
     'drmKid': drmKid,
     'drmKey': drmKey,
     'licenseUrl': licenseUrl,
+    if (skips case final skips? when skips.isNotEmpty)
+      'skips': [for (final skip in skips) skip.toJson()],
   };
 
   factory StreamResult.fromJson(Map<String, dynamic> json) {
@@ -867,7 +877,49 @@ class StreamResult {
       drmKid: json['drmKid'] as String?,
       drmKey: json['drmKey'] as String?,
       licenseUrl: json['licenseUrl'] as String?,
+      skips: StreamSkip.listFrom(json['skips']),
     );
+  }
+}
+
+/// One stretch of a stream the source marked as skippable, in seconds.
+class StreamSkip {
+  const StreamSkip({required this.start, required this.end, this.title = ''});
+
+  final double start;
+  final double end;
+
+  /// What it covers as the source named it: `Intro`, `Recap`, `Credits`.
+  final String title;
+
+  Map<String, dynamic> toJson() => {
+    'from': start,
+    'to': end,
+    if (title.isNotEmpty) 'title': title,
+  };
+
+  /// The skips [raw] lists, or null when it lists none. Takes Vega's
+  /// `{title, from, to}` and the `{type, start, end}` spelling; an entry
+  /// without two finite, non-negative numbers is left out.
+  static List<StreamSkip>? listFrom(Object? raw) {
+    if (raw is! List) return null;
+    double? seconds(Object? value) {
+      final number = value is num ? value.toDouble() : double.tryParse('$value');
+      return number != null && number.isFinite && number >= 0 ? number : null;
+    }
+
+    final out = <StreamSkip>[
+      for (final item in raw)
+        if (item is Map)
+          if ((seconds(item['from'] ?? item['start']), seconds(item['to'] ?? item['end']))
+              case (final start?, final end?) when start != end)
+            StreamSkip(
+              start: start < end ? start : end,
+              end: start < end ? end : start,
+              title: (item['title'] ?? item['type'] ?? '').toString().trim(),
+            ),
+    ];
+    return out.isEmpty ? null : out;
   }
 }
 

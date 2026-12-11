@@ -38,6 +38,7 @@ class AnRepository {
     this.iconUrl,
     this.plugins = const [],
     this.error,
+    this.website,
   });
 
   /// Where it was added from; also the repository's identity.
@@ -46,20 +47,31 @@ class AnRepository {
   final String? description;
   final String? iconUrl;
 
+  /// The site the repository's own `meta` names, when it names one.
+  final String? website;
+
   /// The plugins its lists offered when last fetched.
   final List<AnPluginInfo> plugins;
 
   /// Why the last check failed, if it did; [plugins] are then from the one before.
   final String? error;
 
-  AnRepository withError(String error) =>
-      AnRepository(url: url, name: name, description: description, iconUrl: iconUrl, plugins: plugins, error: error);
+  AnRepository withError(String error) => AnRepository(
+    url: url,
+    name: name,
+    description: description,
+    iconUrl: iconUrl,
+    plugins: plugins,
+    error: error,
+    website: website,
+  );
 
   Map<String, dynamic> toJson() => {
     'url': url,
     'name': name,
     'description': description,
     'iconUrl': iconUrl,
+    if (website != null) 'website': website,
     'plugins': [for (final p in plugins) p.toJson()],
   };
 
@@ -73,6 +85,7 @@ class AnRepository {
       description: _anText(json['description']),
       iconUrl: _anText(json['iconUrl']),
       plugins: _plugins(json['plugins'], url),
+      website: _anText(json['website']),
     );
   }
 
@@ -106,6 +119,10 @@ class AnPluginInfo {
     this.languages = const [],
     this.iconUrl,
     this.fileSize,
+    this.versionName,
+    this.nsfw = false,
+    this.torrent = false,
+    this.sources = const [],
   });
 
   /// Unique within a repository; names the file and the providers' ids.
@@ -129,7 +146,25 @@ class AnPluginInfo {
   /// The download's size in bytes, when the list gives it.
   final int? fileSize;
 
+  /// The version as its author writes it (`16.12`); [version] is the code
+  /// updates compare.
+  final String? versionName;
+
+  /// The index marks it adult (`nsfw: 1`, or a content rating above safe).
+  final bool nsfw;
+
+  /// It finds torrents, which play through the torrent engine.
+  final bool torrent;
+
+  /// The sources the index says it registers - one per language or server.
+  final List<AnSourceInfo> sources;
+
   bool get isDown => status == 0;
+
+  /// What the version chip says: the author's version when the index gives
+  /// it, else the code.
+  String get versionLabel =>
+      versionName?.isNotEmpty == true ? versionName! : '$version';
 
   Map<String, dynamic> toJson() => {
     'internalName': internalName,
@@ -142,6 +177,10 @@ class AnPluginInfo {
     'languages': languages,
     'iconUrl': iconUrl,
     'fileSize': fileSize,
+    if (versionName != null) 'versionName': versionName,
+    if (nsfw) 'nsfw': true,
+    if (torrent) 'torrent': true,
+    if (sources.isNotEmpty) 'sources': [for (final s in sources) s.toJson()],
   };
 
   factory AnPluginInfo.fromJson(Map<String, dynamic> json, String repositoryUrl) {
@@ -164,8 +203,55 @@ class AnPluginInfo {
       languages: [...?(json['languages'] as List?)?.whereType<String>()],
       iconUrl: _anText(json['iconUrl'])?.replaceAll('%size%', '128'),
       fileSize: _anNumber(json['fileSize']),
+      versionName: _anText(json['versionName']),
+      nsfw: _anFlag(json['nsfw']),
+      torrent: _anFlag(json['torrent']),
+      sources: AnSourceInfo.listFrom(json['sources']),
     );
   }
+}
+
+/// Aniyomi's `0`/`1` flags, and the true/false this app saves them as.
+bool _anFlag(Object? raw) => raw == true || raw == 1 || raw == '1' || raw == 'true';
+
+/// One source an index entry lists: what the extension registers once loaded.
+class AnSourceInfo {
+  const AnSourceInfo({
+    required this.name,
+    this.lang = '',
+    this.baseUrl = '',
+    this.id = '',
+  });
+
+  final String name;
+  final String lang;
+
+  /// The site it reads from.
+  final String baseUrl;
+
+  /// Aniyomi's source id - kept as text: it is a 64-bit number.
+  final String id;
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    if (lang.isNotEmpty) 'lang': lang,
+    if (baseUrl.isNotEmpty) 'baseUrl': baseUrl,
+    if (id.isNotEmpty) 'id': id,
+  };
+
+  /// The sources [raw] lists; one without a name is left out.
+  static List<AnSourceInfo> listFrom(Object? raw) => [
+    if (raw is List)
+      for (final entry in raw)
+        if (entry is Map)
+          if (_anText(entry['name']) case final name?)
+            AnSourceInfo(
+              name: name,
+              lang: _anText(entry['lang']) ?? '',
+              baseUrl: _anText(entry['baseUrl']) ?? '',
+              id: entry['id'] == null ? '' : '${entry['id']}',
+            ),
+  ];
 }
 
 /// A source (Aniyomi's `Source`) that a plugin registers when loaded.

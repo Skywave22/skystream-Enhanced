@@ -671,21 +671,31 @@ class _ExtensionRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final ext = installed;
     final details = [
-      ext == null
-          ? 'v${manifest.version}'
-          : l10n.seanimeInstalledVersion(ext.manifest.version),
+      if (ext != null)
+        l10n.seanimeInstalledVersion(ext.manifest.version)
+      else if (manifest.hasVersion)
+        'v${manifest.version}',
       if (update != null) l10n.seanimeVersionAvailable(update!.version),
       manifest.type == SeanimeExtensionType.animeTorrent
           ? l10n.seanimeKindTorrent
           : l10n.seanimeKindStreaming,
       if (manifest.lang.isNotEmpty) manifest.lang.toUpperCase(),
       if (manifest.author.isNotEmpty) manifest.author,
+      if (manifest.stars > 0) '★ ${manifest.stars}',
     ].join(' · ');
     final needsSetup = ext?.needsSetup ?? false;
-    final subtitle = [
-      details,
-      if (needsSetup) l10n.extensionNeedsSetup,
+    // The marketplace's verdict, worst first: what a person most needs to
+    // know before installing.
+    final badges = <(String, Color)>[
+      if (manifest.broken) (l10n.extensionStatusBroken, cs.error),
+      if (manifest.deprecated) (l10n.extensionStatusDeprecated, cs.error),
+      if (manifest.inDevelopment) (l10n.extensionInDevelopment, cs.tertiary),
+      if (manifest.working && !manifest.broken)
+        (l10n.extensionStatusWorking, cs.primary),
+    ];
+    final about = [
       if (manifest.description.isNotEmpty) manifest.description,
+      if (manifest.notes.isNotEmpty) manifest.notes,
     ].join('\n');
 
     final Widget trailing;
@@ -735,8 +745,30 @@ class _ExtensionRow extends StatelessWidget {
     return ListTile(
       leading: _Icon(url: manifest.icon),
       title: Text(manifest.name),
-      subtitle: Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis),
-      isThreeLine: subtitle.contains('\n'),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(details, maxLines: 2, overflow: TextOverflow.ellipsis),
+          if (badges.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 2,
+                children: [
+                  for (final (text, color) in badges)
+                    _Badge(text: text, color: color),
+                ],
+              ),
+            ),
+          if (needsSetup)
+            Text(l10n.seanimeNeedsSetup, style: TextStyle(color: cs.error)),
+          if (about.isNotEmpty)
+            Text(about, maxLines: 2, overflow: TextOverflow.ellipsis),
+        ],
+      ),
+      isThreeLine: badges.isNotEmpty || needsSetup || about.isNotEmpty,
       trailing: trailing,
     );
   }
@@ -760,6 +792,14 @@ class _SettingsDialogState extends State<_SettingsDialog> {
 
   /// The text fields' controllers, by setting name.
   final Map<String, TextEditingController> _text = {};
+
+  /// Secret fields (a key, a token, a cookie) the person chose to show.
+  final Set<String> _revealed = {};
+
+  static final RegExp _secret = RegExp(
+    r'(api[-_]?key|token|secret|password|passwd|cookie|userkey|auth)',
+    caseSensitive: false,
+  );
 
   @override
   void initState() {
@@ -786,6 +826,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
         return SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(field.label),
+          subtitle: field.description.isEmpty ? null : Text(field.description),
           value: _values[field.name] == 'true',
           onChanged: (on) => setState(() => _values[field.name] = '$on'),
         );
@@ -796,7 +837,11 @@ class _SettingsDialogState extends State<_SettingsDialog> {
               ? current
               : null,
           isExpanded: true,
-          decoration: InputDecoration(labelText: field.label),
+          decoration: InputDecoration(
+            labelText: field.label,
+            helperText: field.description.isEmpty ? null : field.description,
+            helperMaxLines: 3,
+          ),
           items: [
             for (final option in field.options)
               DropdownMenuItem(value: option.value, child: Text(option.label)),
@@ -806,9 +851,32 @@ class _SettingsDialogState extends State<_SettingsDialog> {
           },
         );
       default:
+        final secret = _secret.hasMatch(field.name);
+        final hidden = secret && !_revealed.contains(field.name);
         return TextField(
           controller: _text[field.name],
-          decoration: InputDecoration(labelText: field.label),
+          obscureText: hidden,
+          autocorrect: !secret,
+          enableSuggestions: !secret,
+          decoration: InputDecoration(
+            labelText: field.label,
+            helperText: field.description.isEmpty ? null : field.description,
+            helperMaxLines: 3,
+            suffixIcon: secret
+                ? IconButton(
+                    icon: Icon(
+                      hidden
+                          ? Icons.visibility_rounded
+                          : Icons.visibility_off_rounded,
+                    ),
+                    onPressed: () => setState(() {
+                      if (!_revealed.remove(field.name)) {
+                        _revealed.add(field.name);
+                      }
+                    }),
+                  )
+                : null,
+          ),
         );
     }
   }
@@ -851,6 +919,30 @@ class _SettingsDialogState extends State<_SettingsDialog> {
       ],
     );
   }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: color.withValues(alpha: 0.4)),
+    ),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
 }
 
 class _Icon extends StatelessWidget {

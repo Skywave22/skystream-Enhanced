@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/aniyomi/aniyomi_models.dart';
 import '../../../core/aniyomi/aniyomi_repository.dart';
@@ -578,7 +579,11 @@ class _RepositoryHeader extends StatelessWidget {
   Future<void> _installAll(BuildContext context) async {
     final plan = planBulkInstall<AnPluginInfo>(repository.plugins, (plugin) {
       final installed = repo.installed[plugin.internalName];
-      if (installed == null) return BulkStanding.missing;
+      // Adult ones are the person's to pick one by one, never part of a
+      // sweep; the ones they did pick still get their updates below.
+      if (installed == null) {
+        return plugin.nsfw ? BulkStanding.unavailable : BulkStanding.missing;
+      }
       if (installed.info.repositoryUrl != repository.url) {
         return BulkStanding.otherRepository;
       }
@@ -694,6 +699,13 @@ class _RepositoryHeader extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  if (repository.website case final site?
+                      when site.startsWith('http'))
+                    IconButton(
+                      tooltip: l10n.extensionOpenLink,
+                      icon: const Icon(Icons.public_rounded),
+                      onPressed: () => unawaited(_openExternal(site)),
+                    ),
                   IconButton(
                     tooltip: l10n.cloudStreamRefreshRepository,
                     icon: const Icon(Icons.refresh_rounded),
@@ -808,9 +820,14 @@ class _PluginTileState extends State<_PluginTile> {
       _ => null,
     };
 
+    final languages = info.languages;
     final details = [
-      if (info.languages.isNotEmpty)
-        info.languages.take(3).join(', ').toUpperCase(),
+      if (languages.isNotEmpty)
+        [
+          languages.take(3).join(', ').toUpperCase(),
+          if (languages.length > 3) '+${languages.length - 3}',
+        ].join(' '),
+      if (info.sources.length > 1) l10n.extensionSourceCount(info.sources.length),
       if (info.authors.isNotEmpty) info.authors.take(2).join(', '),
       if (info.fileSize case final size? when size > 0) _size(size),
     ].join(' · ');
@@ -819,23 +836,26 @@ class _PluginTileState extends State<_PluginTile> {
 
     return ListTile(
       key: ValueKey('an_plugin_${info.internalName}'),
+      onTap: () => unawaited(_showDetails(context, newer ?? info)),
       leading: _PluginIcon(url: info.iconUrl, name: info.name),
-      title: Row(
+      // Wrapped, not a row: the badges move under the name on a narrow
+      // screen instead of overflowing past the buttons.
+      title: Wrap(
+        spacing: 4,
+        runSpacing: 2,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Flexible(
-            child: Text(info.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-          const SizedBox(width: 6),
+          Text(info.name, maxLines: 1, overflow: TextOverflow.ellipsis),
           _Chip(
             text: newer != null
-                ? 'v${installed?.info.version} → v${newer.version}'
-                : 'v${installed?.info.version ?? info.version}',
+                ? 'v${installed?.info.versionLabel} → v${newer.versionLabel}'
+                : 'v${installed?.info.versionLabel ?? info.versionLabel}',
             color: newer != null ? cs.tertiary : cs.outline,
           ),
-          if (status != null) ...[
-            const SizedBox(width: 4),
+          if (info.nsfw) _Chip(text: '18+', color: cs.error),
+          if (info.torrent) _Chip(text: l10n.torrent, color: cs.secondary),
+          if (status != null)
             _Chip(text: status, color: info.isDown ? cs.error : cs.outline),
-          ],
         ],
       ),
       subtitle: Column(
@@ -909,9 +929,111 @@ class _PluginTileState extends State<_PluginTile> {
     );
   }
 
+  /// What the index says of [info]: its version, languages and each source
+  /// it registers, with the site that source reads.
+  Future<void> _showDetails(BuildContext context, AnPluginInfo info) =>
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (context) => _PluginDetails(info: info),
+      );
+
   static String _size(int bytes) => bytes >= 1024 * 1024
       ? '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB'
       : '${(bytes / 1024).ceil()} KB';
+}
+
+/// Hands [url] to the browser; a malformed one, or no browser, does nothing -
+/// the address is on screen to copy.
+Future<void> _openExternal(String url) async {
+  final uri = Uri.tryParse(url);
+  if (uri == null || !uri.hasScheme) return;
+  try {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    // Nothing to open it with.
+  }
+}
+
+class _PluginDetails extends StatelessWidget {
+  const _PluginDetails({required this.info});
+
+  final AnPluginInfo info;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+        ),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(
+            LayoutConstants.spacingMd,
+            0,
+            LayoutConstants.spacingMd,
+            LayoutConstants.spacingMd,
+          ),
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: _PluginIcon(url: info.iconUrl, name: info.name),
+              title: Text(info.name, style: theme.textTheme.titleMedium),
+              subtitle: SelectableText(info.internalName),
+            ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _Chip(text: '${l10n.version} ${info.versionLabel}', color: cs.outline),
+                if (info.languages.isNotEmpty)
+                  _Chip(
+                    text: info.languages.join(', ').toUpperCase(),
+                    color: cs.outline,
+                  ),
+                if (info.nsfw) _Chip(text: '18+', color: cs.error),
+                if (info.torrent) _Chip(text: l10n.torrent, color: cs.secondary),
+              ],
+            ),
+            if (info.sources.isNotEmpty) ...[
+              const SizedBox(height: LayoutConstants.spacingMd),
+              Text(
+                '${l10n.sources} (${info.sources.length})',
+                style: theme.textTheme.titleSmall,
+              ),
+              for (final source in info.sources)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(source.name),
+                  subtitle: Text(
+                    [
+                      if (source.lang.isNotEmpty) source.lang.toUpperCase(),
+                      if (source.baseUrl.isNotEmpty) source.baseUrl,
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: source.baseUrl.startsWith('http')
+                      ? IconButton(
+                          tooltip: l10n.extensionOpenLink,
+                          icon: const Icon(Icons.open_in_new_rounded),
+                          onPressed: () =>
+                              unawaited(_openExternal(source.baseUrl)),
+                        )
+                      : null,
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _PluginIcon extends StatelessWidget {

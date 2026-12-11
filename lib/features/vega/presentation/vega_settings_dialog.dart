@@ -235,6 +235,18 @@ class _VegaSettingsDialogState extends State<_VegaSettingsDialog> {
                 _changes[field.key] = text.trim().isEmpty ? null : text.trim(),
           ),
         );
+      case VegaSettingType.number:
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: _VegaTextField(
+            key: ValueKey('${field.key}#$_generation'),
+            field: field,
+            initial: '${value ?? ''}',
+            number: true,
+            // Kept in the field's bounds; empty, or no number, forgets it.
+            onChanged: (text) => _changes[field.key] = field.numberFrom(text),
+          ),
+        );
       case VegaSettingType.button:
         return ListTile(
           contentPadding: EdgeInsets.zero,
@@ -267,11 +279,15 @@ class _VegaTextField extends StatefulWidget {
     required this.field,
     required this.initial,
     required this.onChanged,
+    this.number = false,
   });
 
   final VegaSettingField field;
   final String initial;
   final ValueChanged<String> onChanged;
+
+  /// A number field: a digit keyboard, and its bounds under it.
+  final bool number;
 
   @override
   State<_VegaTextField> createState() => _VegaTextFieldState();
@@ -291,13 +307,23 @@ class _VegaTextFieldState extends State<_VegaTextField> {
   @override
   Widget build(BuildContext context) {
     final field = widget.field;
+    final range = widget.number && (field.min != null || field.max != null)
+        ? '${field.min ?? ''} – ${field.max ?? ''}'
+        : null;
+    final helper = [
+      if (field.description.isNotEmpty) field.description,
+      ?range,
+    ].join('\n');
     return TextField(
       controller: _controller,
+      keyboardType: widget.number
+          ? const TextInputType.numberWithOptions(signed: true, decimal: true)
+          : null,
       decoration: InputDecoration(
         labelText: field.label,
         hintText: field.placeholder.isEmpty ? null : field.placeholder,
-        helperText: field.description.isEmpty ? null : field.description,
-        helperMaxLines: 3,
+        helperText: helper.isEmpty ? null : helper,
+        helperMaxLines: 4,
       ),
       onChanged: widget.onChanged,
     );

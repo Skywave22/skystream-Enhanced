@@ -9,6 +9,60 @@ import 'package:skystream/core/seanime/seanime_provider.dart';
 
 void main() {
   group('a manifest', () {
+    test("reads the marketplace's verdict, stars and notes", () {
+      final manifest = SeanimeManifest.fromJson({
+        'id': 'anidream',
+        'name': 'AniDream',
+        'type': 'onlinestream-provider',
+        'language': 'typescript',
+        'brokenTag': true,
+        'workingTag': false,
+        'deprecatedTag': false,
+        'isDevelopment': true,
+        'stars': 3,
+        'notes': 'Needs a proxy',
+        'userConfig': {
+          'version': '2',
+          'fields': [
+            {
+              'type': 'select',
+              'name': 'domain',
+              'label': 'Domain',
+              'default': 'https://gone.to',
+              'description': 'Mirror to use',
+              'options': [
+                {'value': 'https://a.to'},
+                {'value': 'https://b.to'},
+              ],
+            },
+            {'type': 'switch', 'name': 'adult', 'label': 'Adult', 'default': 'True'},
+            {'type': 'text', 'name': 'apiKey', 'label': 'Key'},
+          ],
+        },
+      })!;
+      expect(manifest.broken, isTrue);
+      expect(manifest.working, isFalse);
+      expect(manifest.inDevelopment, isTrue);
+      expect(manifest.stars, 3);
+      expect(manifest.notes, 'Needs a proxy');
+      expect(manifest.hasVersion, isFalse, reason: 'none given: not shown');
+      expect(manifest.configVersion, 2, reason: 'a version written as text');
+      expect(manifest.configFields.first.description, 'Mirror to use');
+      expect(
+        manifest.defaults,
+        {'domain': 'https://a.to', 'adult': 'true', 'apiKey': ''},
+        reason: 'a select starts on an option it offers',
+      );
+      final installed = SeanimeInstalled(
+        manifest: manifest,
+        source: const SeanimeSource(url: 'https://m.test/list.json'),
+        prefs: const {'domain': 'https://dropped.to', 'apiKey': 'k'},
+      );
+      expect(installed.effectivePrefs['domain'], 'https://a.to',
+          reason: 'a saved option an update dropped falls back');
+      expect(installed.effectivePrefs['apiKey'], 'k');
+    });
+
     test('is read with its settings, kind and language', () {
       final manifest = SeanimeManifest.fromJson({
         'id': 'animepahe',

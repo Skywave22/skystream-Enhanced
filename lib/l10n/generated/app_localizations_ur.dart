@@ -2528,7 +2528,7 @@ class AppLocalizationsUr extends AppLocalizations {
       'Add a repository address to browse the extensions it offers and install them here.';
 
   @override
-  String get extensionNeedsSetup => 'Needs setup: open its settings';
+  String get extensionNeedsSetup => 'Extension Needs Setup';
 
   @override
   String get extensionSetupHint =>
@@ -2929,7 +2929,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get extensionsInstallAllConfirmBody =>
-      'Extensions already installed from this repository are updated when it has a newer version. Ones installed from another repository are left alone.';
+      'Extensions already installed from this repository are updated when it has a newer version. Ones installed from another repository are left alone, and adult ones are left for you to install one by one.';
 
   @override
   String extensionsInstallAllNothing(String repository) {
@@ -3004,4 +3004,30 @@ class AppLocalizationsUr extends AppLocalizations {
   String phoneChangesFailed(int count) {
     return '$count could not be added';
   }
+
+  @override
+  String get seanimeNeedsSetup => 'Needs setup: open its settings';
+
+  @override
+  String extensionSourceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sources',
+      one: '1 source',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get extensionStatusBroken => 'Broken';
+
+  @override
+  String get extensionStatusDeprecated => 'Deprecated';
+
+  @override
+  String get extensionStatusWorking => 'Working';
+
+  @override
+  String get extensionInDevelopment => 'In development';
 }

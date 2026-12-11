@@ -798,5 +798,10 @@
   "phoneChangesReject": "ತಿರಸ್ಕರಿಸಿ",
   "phoneChangesApplied": "ನಿಮ್ಮ ಫೋನ್‌ನಿಂದ ರೆಪೊಸಿಟರಿಗಳನ್ನು ಅಪ್‌ಡೇಟ್ ಮಾಡಲಾಗಿದೆ",
   "phoneChangesFailed": "{count} ಸೇರಿಸಲಾಗಲಿಲ್ಲ",
-  "extensionNeedsSetup": "ಸೆಟಪ್ ಅಗತ್ಯವಿದೆ: ಇದರ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ"
+  "seanimeNeedsSetup": "ಸೆಟಪ್ ಅಗತ್ಯವಿದೆ: ಇದರ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ",
+  "extensionSourceCount": "{count, plural, =1{1 ಮೂಲ} other{{count} ಮೂಲಗಳು}}",
+  "extensionStatusBroken": "ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ",
+  "extensionStatusDeprecated": "ಸ್ಥಗಿತಗೊಳಿಸಲಾಗಿದೆ",
+  "extensionStatusWorking": "ಕೆಲಸ ಮಾಡುತ್ತಿದೆ",
+  "extensionInDevelopment": "ಅಭಿವೃದ್ಧಿಯಲ್ಲಿದೆ"
 }

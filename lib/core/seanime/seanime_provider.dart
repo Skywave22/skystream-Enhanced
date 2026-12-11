@@ -28,7 +28,15 @@ class SeanimeInstalled {
   String get id => SeanimeProvider.idFor(manifest.id);
 
   /// Every setting's value: the person's, or the manifest's default.
-  Map<String, String> get effectivePrefs => {...manifest.defaults, ...prefs};
+  /// A saved value a field can no longer hold (an option an update dropped)
+  /// falls back as the field's own would.
+  Map<String, String> get effectivePrefs => {
+    ...manifest.defaults,
+    ...prefs,
+    for (final field in manifest.configFields)
+      if (prefs.containsKey(field.name))
+        field.name: field.normalize(prefs[field.name]),
+  };
 
   /// It asks for its settings before it runs and none are saved for this
   /// form (an update with a new `userConfig.version` asks again).

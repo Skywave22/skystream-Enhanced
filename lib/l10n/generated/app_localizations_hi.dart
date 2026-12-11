@@ -2518,7 +2518,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'जो एक्सटेंशन उपलब्ध हैं उन्हें ब्राउज़ करने और यहाँ इंस्टॉल करने के लिए रिपॉज़िटरी का पता जोड़ें।';
 
   @override
-  String get extensionNeedsSetup => 'सेटअप ज़रूरी है: इसकी सेटिंग्स खोलें';
+  String get extensionNeedsSetup => 'एक्सटेंशन की सेटअप ज़रूरी है';
 
   @override
   String get extensionSetupHint =>
@@ -2995,4 +2995,30 @@ class AppLocalizationsHi extends AppLocalizations {
   String phoneChangesFailed(int count) {
     return '$count नहीं जोड़ी जा सकीं';
   }
+
+  @override
+  String get seanimeNeedsSetup => 'सेटअप ज़रूरी है: इसकी सेटिंग्स खोलें';
+
+  @override
+  String extensionSourceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count स्रोत',
+      one: '1 स्रोत',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get extensionStatusBroken => 'काम नहीं कर रहा';
+
+  @override
+  String get extensionStatusDeprecated => 'बंद किया गया';
+
+  @override
+  String get extensionStatusWorking => 'काम कर रहा है';
+
+  @override
+  String get extensionInDevelopment => 'विकास में';
 }

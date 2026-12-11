@@ -40,6 +40,7 @@ class SeanimeConfigField {
     required this.type,
     this.defaultValue = '',
     this.options = const [],
+    this.description = '',
   });
 
   /// `text`, `switch` or `select`.
@@ -49,11 +50,32 @@ class SeanimeConfigField {
   final String defaultValue;
   final List<({String value, String label})> options;
 
+  /// A line under the field saying what it is for, when the manifest has one.
+  final String description;
+
+  /// [value] as this field can hold it: a select's must be one of its
+  /// options - else its default when that is one, else the first option -
+  /// and a switch's is `true` or `false`.
+  String normalize(String? value) {
+    switch (type) {
+      case 'select':
+        if (options.isEmpty) return value ?? defaultValue;
+        bool offered(String? v) => options.any((o) => o.value == v);
+        if (offered(value)) return value!;
+        return offered(defaultValue) ? defaultValue : options.first.value;
+      case 'switch':
+        return '${(value ?? defaultValue).trim().toLowerCase() == 'true'}';
+      default:
+        return value ?? defaultValue;
+    }
+  }
+
   Map<String, dynamic> toJson() => {
     'type': type,
     'name': name,
     'label': label,
     if (defaultValue.isNotEmpty) 'default': defaultValue,
+    if (description.isNotEmpty) 'description': description,
     if (options.isNotEmpty)
       'options': [
         for (final o in options) {'value': o.value, 'label': o.label},
@@ -69,6 +91,7 @@ class SeanimeConfigField {
       label: json['label']?.toString() ?? name,
       type: json['type']?.toString() ?? 'text',
       defaultValue: json['default']?.toString() ?? '',
+      description: json['description']?.toString().trim() ?? '',
       options: [
         if (json['options'] is List)
           for (final o in json['options'] as List)
@@ -100,6 +123,12 @@ class SeanimeManifest {
     this.configVersion = 0,
     this.requiresConfig = false,
     this.configFields = const [],
+    this.broken = false,
+    this.deprecated = false,
+    this.working = false,
+    this.inDevelopment = false,
+    this.stars = 0,
+    this.notes = '',
   });
 
   final String id;
@@ -126,15 +155,36 @@ class SeanimeManifest {
   final bool requiresConfig;
   final List<SeanimeConfigField> configFields;
 
+  /// The marketplace's verdict (Bas1874's `brokenTag`, `deprecatedTag`,
+  /// `workingTag`): the community tested it and it fails, was abandoned, or
+  /// works on the Seanime version it last scanned.
+  final bool broken;
+  final bool deprecated;
+  final bool working;
+
+  /// `isDevelopment`: unfinished, published to test.
+  final bool inDevelopment;
+
+  /// How many people starred it in the marketplace.
+  final int stars;
+
+  /// The marketplace's note on it (a known issue, what it needs).
+  final String notes;
+
+  /// Whether the version is one the manifest gave; a missing one reads as
+  /// `0.0.0`, which is not worth showing.
+  bool get hasVersion => version != '0.0.0';
+
   /// Whether the app can run it: a kind it plays, in a language it runs.
   bool get isSupported =>
       type.isSupported && (language == 'javascript' || language == 'typescript');
 
   bool get isTypeScript => language == 'typescript';
 
-  /// Its settings' values when the person set none.
+  /// Its settings' values when the person set none - each in a shape its
+  /// field can hold, so a select never starts on a value it doesn't offer.
   Map<String, String> get defaults => {
-    for (final field in configFields) field.name: field.defaultValue,
+    for (final field in configFields) field.name: field.normalize(null),
   };
 
   Map<String, dynamic> toJson() => {
@@ -179,13 +229,23 @@ class SeanimeManifest {
       icon: text('icon'),
       website: text('website'),
       lang: text('lang'),
-      configVersion: config is Map ? (config['version'] as num?)?.toInt() ?? 0 : 0,
+      configVersion: switch (config is Map ? config['version'] : null) {
+        final num v => v.toInt(),
+        final String v => int.tryParse(v.trim()) ?? 0,
+        _ => 0,
+      },
       requiresConfig: config is Map && config['requiresConfig'] == true,
       configFields: [
         if (config is Map && config['fields'] is List)
           for (final f in config['fields'] as List)
             ?SeanimeConfigField.fromJson(f),
       ],
+      broken: json['brokenTag'] == true,
+      deprecated: json['deprecatedTag'] == true,
+      working: json['workingTag'] == true,
+      inDevelopment: json['isDevelopment'] == true,
+      stars: json['stars'] is num ? (json['stars'] as num).toInt() : 0,
+      notes: text('notes'),
     );
   }
 

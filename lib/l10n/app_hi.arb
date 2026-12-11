@@ -798,5 +798,10 @@
   "phoneChangesReject": "अस्वीकार करें",
   "phoneChangesApplied": "आपके फ़ोन से रिपॉज़िटरी अपडेट हुईं",
   "phoneChangesFailed": "{count} नहीं जोड़ी जा सकीं",
-  "extensionNeedsSetup": "सेटअप ज़रूरी है: इसकी सेटिंग्स खोलें"
+  "seanimeNeedsSetup": "सेटअप ज़रूरी है: इसकी सेटिंग्स खोलें",
+  "extensionSourceCount": "{count, plural, =1{1 स्रोत} other{{count} स्रोत}}",
+  "extensionStatusBroken": "काम नहीं कर रहा",
+  "extensionStatusDeprecated": "बंद किया गया",
+  "extensionStatusWorking": "काम कर रहा है",
+  "extensionInDevelopment": "विकास में"
 }

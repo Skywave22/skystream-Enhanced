@@ -2531,8 +2531,7 @@ class AppLocalizationsKn extends AppLocalizations {
       'ಲಭ್ಯವಿರುವ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳನ್ನು ಬ್ರೌಸ್ ಮಾಡಿ ಇಲ್ಲಿ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲು ರಿಪಾಸಿಟರಿ ವಿಳಾಸವನ್ನು ಸೇರಿಸಿ.';
 
   @override
-  String get extensionNeedsSetup =>
-      'ಸೆಟಪ್ ಅಗತ್ಯವಿದೆ: ಇದರ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ';
+  String get extensionNeedsSetup => 'ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗೆ ಸೆಟಪ್ ಅಗತ್ಯವಿದೆ';
 
   @override
   String get extensionSetupHint =>
@@ -3014,4 +3013,31 @@ class AppLocalizationsKn extends AppLocalizations {
   String phoneChangesFailed(int count) {
     return '$count ಸೇರಿಸಲಾಗಲಿಲ್ಲ';
   }
+
+  @override
+  String get seanimeNeedsSetup =>
+      'ಸೆಟಪ್ ಅಗತ್ಯವಿದೆ: ಇದರ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ';
+
+  @override
+  String extensionSourceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ಮೂಲಗಳು',
+      one: '1 ಮೂಲ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get extensionStatusBroken => 'ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ';
+
+  @override
+  String get extensionStatusDeprecated => 'ಸ್ಥಗಿತಗೊಳಿಸಲಾಗಿದೆ';
+
+  @override
+  String get extensionStatusWorking => 'ಕೆಲಸ ಮಾಡುತ್ತಿದೆ';
+
+  @override
+  String get extensionInDevelopment => 'ಅಭಿವೃದ್ಧಿಯಲ್ಲಿದೆ';
 }

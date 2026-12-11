@@ -213,6 +213,40 @@ void main() {
   });
 
   group('streams', () {
+    test('carry the skip timings and tags a provider sends (torrentio)', () {
+      final [stream, plain] = VegaProvider.streamsFrom([
+        {
+          'server': 'YTS',
+          'link': 'magnet:?xt=urn:btih:abc',
+          'type': 'torrent',
+          'quality': '1080',
+          'tags': ['1080p', '👤 42', 'HEVC', '2.1 GB'],
+          'skip': [
+            {'title': 'Intro', 'from': 61.5, 'to': 151},
+            {'title': 'Credits', 'from': '1300', 'to': '1390'},
+            {'title': 'Broken', 'from': 10},
+          ],
+        },
+        {
+          'server': 'b',
+          'link': 'https://x/v.mp4',
+          'type': 'mp4',
+          'quality': '720',
+          'tag': '720p • LIVE',
+        },
+      ]);
+      expect(stream.providerName, '1080p • 👤 42 • HEVC • 2.1 GB',
+          reason: 'the quality is said once');
+      expect(stream.skips!.map((s) => (s.title, s.start, s.end)), [
+        ('Intro', 61.5, 151.0),
+        ('Credits', 1300.0, 1390.0),
+      ]);
+      expect(plain.providerName, '720p • LIVE');
+      expect(plain.skips, isNull);
+      // Saved and read back with the stream.
+      expect(StreamResult.fromJson(stream.toJson()).skips, hasLength(2));
+    });
+
     test('an HLS master without a height is adaptive; a year is no height', () {
       final streams = VegaProvider.streamsFrom([
         {'server': 'a', 'link': 'https://x/master.m3u8', 'type': 'm3u8'},
