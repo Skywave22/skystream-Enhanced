@@ -2909,7 +2909,7 @@ class _TmdbApiKeyDialogState extends ConsumerState<_TmdbApiKeyDialog> {
     // back to the build-time key.
     if (key.isEmpty) {
       await ref.read(generalSettingsProvider.notifier).setTmdbApiKey('');
-      if (mounted) Navigator.pop<void>(context);
+      if (mounted) popIfCurrent(context);
       return;
     }
 
@@ -2974,7 +2974,7 @@ class _TmdbApiKeyDialogState extends ConsumerState<_TmdbApiKeyDialog> {
 
     await ref.read(generalSettingsProvider.notifier).setTmdbApiKey(key);
 
-    if (mounted) Navigator.pop<void>(context);
+    if (mounted) popIfCurrent(context);
   }
 
   static const String _unreachable =

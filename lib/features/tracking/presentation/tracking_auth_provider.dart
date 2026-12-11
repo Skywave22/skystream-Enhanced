@@ -16,11 +16,17 @@ class TrackingAuth extends _$TrackingAuth {
     final mal = ref.watch(malServiceProvider);
     final anilist = ref.watch(aniListServiceProvider);
 
+    // Asked together, and each on its own: one tracker whose stored session
+    // can't be read must not turn every tile to "Unknown".
+    final answers = await Future.wait([
+      for (final service in [simkl, trakt, mal, anilist])
+        service.isLoggedIn.catchError((Object _) => false),
+    ]);
     return {
-      'simkl': await simkl.isLoggedIn,
-      'trakt': await trakt.isLoggedIn,
-      'mal': await mal.isLoggedIn,
-      'anilist': await anilist.isLoggedIn,
+      'simkl': answers[0],
+      'trakt': answers[1],
+      'mal': answers[2],
+      'anilist': answers[3],
     };
   }
 

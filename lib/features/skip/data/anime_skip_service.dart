@@ -59,7 +59,9 @@ class AnimeSkipService implements SkipService {
     required int episode,
     int? duration,
   }) async {
-    if (anilistId == null) return [];
+    // AnimeSkip answers nothing without a client id (a build made without
+    // ANIMESKIP_CLIENT_ID): don't spend three requests an episode on it.
+    if (anilistId == null || _clientId.isEmpty) return [];
 
     final key = _key(anilistId, episode);
     final cached = _lookupCached(key);
