@@ -95,6 +95,11 @@ abstract interface class NuvioClearanceChannel {
 
   /// The clearance for [url]'s site, solved if need be: `Cloudflare.solve`.
   Future<NuvioGrant?> solve(String url);
+
+  /// A step in a hidden browser page of the app's (Seanime's `ChromeDP`):
+  /// `{action, browser, url, script, timeoutMs}`, answered with
+  /// `{value}` or `{error}`.
+  Future<Map<String, dynamic>> browser(Map<String, Object?> step);
 }
 
 /// A run's running time, which stops while the run waits on the main isolate
@@ -175,6 +180,10 @@ class NuvioCallChannel implements NuvioClearanceChannel {
   @override
   Future<NuvioGrant?> solve(String url) async =>
       NuvioAnswer.fromMap(await _send(_call('solve', {'url': url}))).grant;
+
+  @override
+  Future<Map<String, dynamic>> browser(Map<String, Object?> step) =>
+      _send(_call('browser', {'step': step}));
 }
 
 /// A worker's end of its calls to the main isolate, over the port its job

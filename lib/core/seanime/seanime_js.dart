@@ -279,6 +279,125 @@ const String _shim = r'''
     });
   };
 
+  // --------------------------------------------------------------- ChromeDP
+  // Seanime's headless Chrome, on hidden pages of the app's own browser:
+  // each step goes to the app, which drives the page.
+  function browserStep(action, rest) {
+    var id = 'd' + (++G.__nuvio_seq);
+    return new Promise(function (resolve, reject) {
+      G.__nuvio_pending[id] = {
+        resolve: resolve,
+        reject: function (e) { reject(new Error(String(e))); }
+      };
+      var message = { id: id, action: action };
+      Object.keys(rest || {}).forEach(function (k) { message[k] = rest[k]; });
+      sendMessage('nuvio_browser', JSON.stringify(message));
+    });
+  }
+  // Seanime's timeout is in seconds; a payload that gave milliseconds meant
+  // those.
+  function cdpTimeout(options) {
+    var t = Number(options && options.timeout);
+    if (!(t > 0)) return 30000;
+    return t > 1000 ? t : t * 1000;
+  }
+  // As Seanime runs it: an expression's value, a script with a return in
+  // it as it is.
+  function cdpScript(js) {
+    js = String(js);
+    return js.indexOf('return') >= 0 ? js : '(function () { return (' + js + '); })()';
+  }
+  function onElement(selector, body) {
+    return '(function () { var e = document.querySelector(' + JSON.stringify(String(selector)) +
+      '); if (!e) return { missing: true }; ' + body + ' })()';
+  }
+  function elementValue(selector) {
+    return function (answer) {
+      if (answer && answer.missing === true) throw new Error('No element matches ' + selector);
+      return answer;
+    };
+  }
+  function unsupported(what) {
+    return function () { return Promise.reject(new Error('ChromeDP ' + what + ' is not available here')); };
+  }
+  function CdpBrowser(id, timeout) {
+    function step(action, rest) {
+      rest = rest || {};
+      rest.browser = id;
+      rest.timeoutMs = timeout;
+      return browserStep(action, rest);
+    }
+    function wait(selector) {
+      return step('waitFor', { script: '!!document.querySelector(' + JSON.stringify(String(selector)) + ')' })
+        .then(function () { return undefined; });
+    }
+    function read(selector, body) {
+      return step('evaluate', { script: onElement(selector, body) }).then(elementValue(selector));
+    }
+    this.navigate = function (url) {
+      return step('navigate', { url: String(url) }).then(function () { return undefined; });
+    };
+    this.waitVisible = wait;
+    this.waitReady = wait;
+    this.click = function (selector) {
+      return read(selector, 'e.click(); return true;').then(function () { return undefined; });
+    };
+    this.sendKeys = function (selector, text) {
+      return read(selector, 'e.focus(); e.value = (e.value || "") + ' + JSON.stringify(String(text)) +
+        '; e.dispatchEvent(new Event("input", { bubbles: true }));' +
+        ' e.dispatchEvent(new Event("change", { bubbles: true })); return true;')
+        .then(function () { return undefined; });
+    };
+    this.evaluate = function (js) { return step('evaluate', { script: cdpScript(js) }); };
+    this.innerHTML = function (selector) { return read(selector, 'return e.innerHTML;'); };
+    this.outerHTML = function (selector) { return read(selector, 'return e.outerHTML;'); };
+    this.text = function (selector) { return read(selector, 'return e.innerText || e.textContent || "";'); };
+    this.attribute = function (selector, name) {
+      return read(selector, 'return e.getAttribute(' + JSON.stringify(String(name)) + ');');
+    };
+    this.sleep = function (ms) {
+      return new Promise(function (resolve) { G.setTimeout(resolve, Number(ms) || 0); });
+    };
+    this.close = function () { return step('close').then(function () { return undefined; }); };
+    this.screenshot = unsupported('screenshots');
+    this.fullScreenshot = unsupported('screenshots');
+    this.listenBrowser = unsupported('events');
+    this.listenTarget = unsupported('events');
+    this.executeCDP = unsupported('protocol commands');
+  }
+  function newBrowser(options) {
+    var timeout = cdpTimeout(options);
+    return browserStep('open', { timeoutMs: timeout }).then(function (id) {
+      return new CdpBrowser(id, timeout);
+    });
+  }
+  // A one-shot page: opened, sent to [url], waited on, read, closed.
+  function oneShot(url, options, read) {
+    return newBrowser(options).then(function (browser) {
+      var done = browser.navigate(url).then(function () {
+        if (options && options.waitSelector) return browser.waitVisible(options.waitSelector);
+      }).then(function () {
+        var ms = Number(options && options.waitDuration);
+        if (ms > 0) return browser.sleep(ms);
+      }).then(function () { return read(browser); });
+      return done.then(function (value) {
+        return browser.close().then(function () { return value; }, function () { return value; });
+      }, function (e) {
+        return browser.close().then(function () { throw e; }, function () { throw e; });
+      });
+    });
+  }
+  G.ChromeDP = {
+    newBrowser: newBrowser,
+    scrape: function (url, options) {
+      return oneShot(url, options, function (b) { return b.outerHTML('html'); });
+    },
+    evaluate: function (url, js, options) {
+      return oneShot(url, options, function (b) { return b.evaluate(js); });
+    },
+    screenshot: unsupported('screenshots')
+  };
+
   // --------------------------------------------------------------- LoadDoc
   // goquery's selection API on the engine's cheerio.
   function Sel(api, s) {

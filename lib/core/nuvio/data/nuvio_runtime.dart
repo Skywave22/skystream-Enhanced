@@ -8,6 +8,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../network/clearance/challenge_triage.dart';
 import '../../network/clearance/clearance.dart';
 import '../../network/clearance/clearance_broker.dart';
+import '../../network/clearance/hidden_browsers.dart';
 import '../models/nuvio_models.dart';
 import 'nuvio_clearance.dart';
 import 'nuvio_engine.dart';
@@ -56,10 +57,24 @@ class NuvioRuntime {
 
   static Future<Map<String, Object?>> answerWithApp(
     Map<dynamic, dynamic> call,
-  ) => answerCheck(
-    Clearance.instance.isReady ? ClearanceBroker(Clearance.instance) : null,
-    call,
-  );
+  ) {
+    if (call['op'] == 'browser') {
+      final step = call['step'];
+      if (!Clearance.instance.isReady || step is! Map) {
+        return Future.value(const {'error': 'There is no browser here'});
+      }
+      return (_browsers ??= HiddenBrowsers(
+        () => Clearance.instance.solver.borrowPage(),
+      )).answer(step);
+    }
+    return answerCheck(
+      Clearance.instance.isReady ? ClearanceBroker(Clearance.instance) : null,
+      call,
+    );
+  }
+
+  /// The hidden pages runs drive (Seanime's `ChromeDP`), one set for the app.
+  static HiddenBrowsers? _browsers;
 
   /// The clearances a run starts with, with their check cookies only: a
   /// scraper is third-party code, and a site's other cookies in the app's

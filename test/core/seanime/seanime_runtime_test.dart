@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skystream/core/nuvio/data/nuvio_isolate_pool.dart';
 import 'package:skystream/core/seanime/seanime_runtime.dart';
 
 void main() {
@@ -236,6 +237,55 @@ class Provider {
         final own = await call('''
 class Provider { async run() { await fetch("$site/blocked"); throw new Error("Nothing here"); } }''', 'run');
         expect(own.error, 'Nothing here');
+      });
+
+      test("ChromeDP drives the app's hidden pages, step by step", () async {
+        final steps = <Map<dynamic, dynamic>>[];
+        final driven = SeanimeRuntime(
+          pool: NuvioIsolatePool(
+            size: 1,
+            broker: (call) async {
+              if (call['op'] != 'browser') return const {};
+              final step = call['step'] as Map;
+              steps.add(step);
+              return switch (step['action']) {
+                'open' => {'value': 'b0'},
+                'evaluate' => {'value': {'status': 'ok', 'url': 'https://cdn.example/a.m3u8'}},
+                'waitFor' => {'value': true},
+                _ => {'value': null},
+              };
+            },
+          ),
+        );
+        addTearDown(driven.dispose);
+        final result = await driven.run(
+          code: """
+class Provider {
+  async run() {
+    if (typeof ChromeDP === 'undefined') return 'none';
+    const browser = await ChromeDP.newBrowser({ headless: true, timeout: 55 });
+    try {
+      await browser.navigate('https://anime.example/watch/1');
+      await browser.waitVisible('#player');
+      const state = await browser.evaluate('window.__state');
+      return state.status + ' ' + state.url;
+    } finally {
+      await browser.close();
+    }
+  }
+}""",
+          extensionId: 'test',
+          op: 'call',
+          args: {'method': 'run'},
+          timeout: const Duration(seconds: 20),
+        );
+        expect(result.error, isNull);
+        expect(result.value, 'ok https://cdn.example/a.m3u8');
+        expect(steps.map((s) => s['action']), ['open', 'navigate', 'waitFor', 'evaluate', 'close']);
+        expect(steps.first['timeoutMs'], 55000);
+        expect(steps[1], containsPair('url', 'https://anime.example/watch/1'));
+        expect(steps[1], containsPair('browser', 'b0'));
+        expect(steps[3]['script'], '(function () { return (window.__state); })()');
       });
 
       test("the Seanime server's proxy is skipped, its headers kept", () async {

@@ -39,6 +39,10 @@ class _Channel implements NuvioClearanceChannel {
   }
 
   @override
+  Future<Map<String, dynamic>> browser(Map<String, Object?> step) async =>
+      const {};
+
+  @override
   Future<NuvioGrant?> solve(String url) async {
     solves.add(url);
     return answer.grant;

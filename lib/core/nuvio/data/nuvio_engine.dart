@@ -362,6 +362,25 @@ class NuvioEngine {
         return null;
       });
 
+      // Seanime's ChromeDP: each step in a hidden page of the app's.
+      runtime.onMessage('nuvio_browser', (dynamic args) {
+        final data = asMap(args);
+        final id = data['id'];
+        if (id == null) return null;
+        unawaited(
+          http.browser(data).then((answer) {
+            if (disposed) return;
+            final error = answer['error'];
+            evalSafe(
+              'globalThis.__nuvio_settle(${jsonEncode(id.toString())}, '
+              '${jsonEncode(error == null ? answer['value'] : null)}, '
+              '${error == null ? 'null' : jsonEncode(error.toString())})',
+            );
+          }),
+        );
+        return null;
+      });
+
       runtime.onMessage('nuvio_cf_solve', (dynamic args) {
         final data = asMap(args);
         final id = data['id'];
@@ -695,6 +714,34 @@ class NuvioEngineHttp {
     } finally {
       _asking.remove(host)?.ignore();
     }
+  }
+
+  /// A step in a hidden browser page (Seanime's `ChromeDP`), by the app:
+  /// `{value}` or `{error}`. None in a settings run, or with no app.
+  Future<Map<String, dynamic>> browser(Map<String, dynamic> step) async {
+    final channel = _channel;
+    if (channel == null || !_mayStart || _closed) {
+      return const {'error': 'There is no browser here'};
+    }
+    // The run's clock stops meanwhile, as for a bot check: a page takes its
+    // time to load, and the run's budget is for its own work.
+    final answer = await _ask(
+      () => channel.browser({
+        for (final key in const [
+          'action',
+          'browser',
+          'url',
+          'script',
+          'timeoutMs',
+        ])
+          if (step[key] != null) key: step[key],
+      }),
+      const <String, dynamic>{'error': 'The browser took too long'},
+    );
+    if (answer.containsKey('value') || answer.containsKey('error')) {
+      return answer;
+    }
+    return const {'error': 'There is no browser here'};
   }
 
   /// `Cloudflare.solve(url)`: [url]'s clearance, asked for if need be. Null
