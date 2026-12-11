@@ -485,6 +485,45 @@ class Provider {
           'https://cdn.example/frieren-s1-movie.m3u8',
         );
       });
+
+      test("a site that doesn't have the title is not answered with another", () async {
+        Future<SeanimeRunResult> episodes(List<Map<String, String>> found) => runtime.run(
+          code: """
+class Provider {
+  getSettings() { return { episodeServers: [], supportsDub: false } }
+  async search(opts) { return ${jsonEncode(found)}; }
+  async findEpisodes(id) { return [{ id: id, number: 1, url: "u" }]; }
+}""",
+          extensionId: 'test',
+          op: 'episodes',
+          args: {
+            'media': {
+              'id': 21,
+              'romajiTitle': 'ONE PIECE',
+              'englishTitle': 'ONE PIECE',
+              'synonyms': <String>['ワンピース', 'OP'],
+              'episodeCount': -1,
+            },
+            'dub': false,
+          },
+          timeout: const Duration(seconds: 20),
+        );
+        final junk = await episodes([
+          {'id': 'defense-fully-open', 'title': 'Defense fully open'},
+          {'id': 'qi', 'title': 'Stop at the level of Refining Qi'},
+        ]);
+        expect(junk.error, 'No match for ONE PIECE');
+        final real = await episodes([
+          {'id': 'defense-fully-open', 'title': 'Defense fully open'},
+          {'id': 'op', 'title': 'One Piece (TV)'},
+        ]);
+        expect((real.value! as Map)['matches'], {'21|sub': 'op'});
+        // A site in another script can't be judged, and is taken at its word.
+        final cyrillic = await episodes([
+          {'id': 'van-pis', 'title': 'Ван-Пис'},
+        ]);
+        expect((cyrillic.value! as Map)['matches'], {'21|sub': 'van-pis'});
+      });
     },
     skip: engine == null || engine.isEmpty
         ? 'needs the QuickJS engine (LIBQUICKJSC_TEST_PATH)'

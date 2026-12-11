@@ -611,13 +611,35 @@ const String _shim = r'''
     }
     return prev[b.length];
   }
+  function words(t) { return significant(normalizeString(t || '').split(' ')); }
+  function within(small, big) {
+    if (!small.length) return false;
+    for (var i = 0; i < small.length; i++) if (big.indexOf(small[i]) < 0) return false;
+    return true;
+  }
+  // Whether [result] can be the title [t] names: close in spelling, or one's
+  // words all in the other's ("Frieren" and "Frieren: Saison 1"). A title
+  // in another script, or none at all, can't be judged and passes.
+  function plausible(result, t) {
+    var name = String(result.title || '');
+    var mine = words(name);
+    if (!mine.length) return true;
+    // A name of the media's in another script says nothing either way.
+    var theirs = words(t);
+    if (!theirs.length) return false;
+    var longest = Math.max(name.length, String(t).length) || 1;
+    if (1 - lev(name, t) / longest >= 0.6) return true;
+    return within(theirs, mine) || within(mine, theirs);
+  }
   // Seanime's choice: the result whose title is closest to one of the
-  // media's titles.
+  // media's titles - among those that can be it at all, so a site that
+  // doesn't have the title isn't answered with whatever it found instead.
   function bestResult(results, titles) {
     var best = null, distance = Infinity;
     results.forEach(function (r) {
       if (!r || r.id === undefined || r.id === null) return;
       titles.forEach(function (t) {
+        if (!plausible(r, t)) return;
         var d = lev(r.title, t);
         if (d < distance) { distance = d; best = r; }
       });
@@ -651,7 +673,9 @@ const String _shim = r'''
       });
     });
     list(media.synonyms).forEach(function (t) {
-      if (/^[\x20-\x7e\u00c0-\u024f]+$/.test(String(t || ''))) add(then, t);
+      // Not initials ("OP"): a site answers those with anything.
+      t = String(t || '');
+      if (t.length > 3 && /^[\x20-\x7e\u00c0-\u024f]+$/.test(t)) add(then, t);
     });
     return { first: first, then: then.slice(0, 4) };
   }
