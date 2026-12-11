@@ -954,50 +954,65 @@ void showPlayerEngineDialog(
   PlayerEngine current,
 ) {
   final l10n = AppLocalizations.of(context)!;
-
-  Future<void> pick(PlayerEngine engine) async {
-    // Closed once the choice is on disk, as the default-player dialog does.
-    await ref.read(playerSettingsProvider.notifier).setEngine(engine);
-    if (context.mounted) Navigator.pop<void>(context);
-  }
+  final settings = ref.read(playerSettingsProvider.notifier);
 
   showDialog<void>(
     context: context,
-    builder: (context) => AlertDialog(
-      surfaceTintColor: Colors.transparent,
-      title: Text(l10n.playerEngine),
-      content: SingleChildScrollView(
-        child: RadioGroup<PlayerEngine>(
-          groupValue: current,
-          onChanged: (engine) {
-            if (engine != null) unawaited(pick(engine));
-          },
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final engine in PlayerEngine.values)
-                currentOption(
-                  isCurrent: engine == current,
-                  child: ListTile(
-                    autofocus: engine == current,
-                    title: Text(playerEngineName(engine)),
-                    subtitle: Text(playerEngineHint(engine, l10n)),
-                    leading: Radio<PlayerEngine>(value: engine),
-                    onTap: () => pick(engine),
+    builder: (context) {
+      // Closed once the choice is on disk, as the default-player dialog does.
+      Future<void> pick(PlayerEngine engine) async {
+        if (!isCurrentRoute(context)) return;
+        if (engine != current) await settings.setEngine(engine);
+        if (context.mounted) popIfCurrent(context);
+      }
+
+      return AlertDialog(
+        surfaceTintColor: Colors.transparent,
+        title: Text(l10n.playerEngine),
+        content: SingleChildScrollView(
+          child: RadioGroup<PlayerEngine>(
+            groupValue: current,
+            onChanged: (engine) {
+              if (engine != null) unawaited(pick(engine));
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final engine in PlayerEngine.values)
+                  currentOption(
+                    isCurrent: engine == current,
+                    child: ListTile(
+                      autofocus: engine == current,
+                      title: Text(playerEngineName(engine)),
+                      subtitle: Text(playerEngineHint(engine, l10n)),
+                      leading: Radio<PlayerEngine>(value: engine),
+                      onTap: () => pick(engine),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.cancel),
-        ),
-      ],
-    ),
+        actions: [
+          TextButton(
+            onPressed: () => popIfCurrent(context),
+            child: Text(l10n.cancel),
+          ),
+        ],
+      );
+    },
   );
+}
+
+/// Whether [context]'s route is the one on top: not already closing.
+bool isCurrentRoute(BuildContext context) =>
+    context.mounted && (ModalRoute.of(context)?.isCurrent ?? false);
+
+/// Closes [context]'s dialog unless it is already closing. A choice saved
+/// after an await - or picked twice in a row - would otherwise pop the
+/// screen under the dialog as well.
+void popIfCurrent(BuildContext context) {
+  if (isCurrentRoute(context)) Navigator.pop<void>(context);
 }
 
 /// Shows a dialog to pick the default player (internal or external).
@@ -1035,7 +1050,7 @@ void showDefaultPlayerDialog(
             await ref
                 .read(playerSettingsProvider.notifier)
                 .setPreferredPlayer(val);
-            if (context.mounted) Navigator.pop<void>(context);
+            if (context.mounted) popIfCurrent(context);
           },
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1049,7 +1064,11 @@ void showDefaultPlayerDialog(
                       null,
                       l10n,
                       engine:
-                          ref.read(playerSettingsProvider).asData?.value.engine ??
+                          ref
+                              .read(playerSettingsProvider)
+                              .asData
+                              ?.value
+                              .engine ??
                           PlayerEngine.vlc,
                     ),
                   ),
@@ -1060,7 +1079,7 @@ void showDefaultPlayerDialog(
                     await ref
                         .read(playerSettingsProvider.notifier)
                         .setPreferredPlayer(null);
-                    if (context.mounted) Navigator.pop<void>(context);
+                    if (context.mounted) popIfCurrent(context);
                   },
                 ),
               ),
@@ -1078,7 +1097,7 @@ void showDefaultPlayerDialog(
                       await ref
                           .read(playerSettingsProvider.notifier)
                           .setPreferredPlayer(player.id);
-                      if (context.mounted) Navigator.pop<void>(context);
+                      if (context.mounted) popIfCurrent(context);
                     },
                   ),
                 );

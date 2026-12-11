@@ -54,8 +54,7 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
     VlcBackgroundPolicy? backgroundPolicy,
   }) : _hardwareDecoding = hardwareDecoding,
        backgroundPolicy =
-           backgroundPolicy ??
-           VlcPlayerConfig.platformDefaultBackgroundPolicy,
+           backgroundPolicy ?? VlcPlayerConfig.platformDefaultBackgroundPolicy,
        super(const VlcPlayerValue()) {
     MediaKit.ensureInitialized();
     _player = Player(
@@ -149,6 +148,10 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
   Duration _audioDelay = Duration.zero;
   Duration _subtitleDelay = Duration.zero;
   bool _seekable = false;
+
+  /// Set while a new file is being opened, so the outgoing file's last
+  /// reports aren't taken for the new one's.
+  bool _opening = false;
   Size? _videoSize;
   Tracks _tracks = const Tracks();
   Track _track = const Track();
@@ -232,6 +235,7 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
       )
       ..add(
         stream.completed.listen((completed) {
+          if (_opening) return;
           // keep-open holds the last picture at the end, so the end is the
           // flag rather than the engine going idle.
           _ended = completed && _source != null;
@@ -241,6 +245,7 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
       ..add(stream.position.listen(_onPosition))
       ..add(
         stream.duration.listen((duration) {
+          if (_opening) return;
           _rawDuration = duration;
           if (duration > Duration.zero) _noteLoaded();
           _publish();
@@ -274,6 +279,7 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
       )
       ..add(
         stream.videoParams.listen((params) {
+          if (_opening) return;
           final width = params.dw ?? params.w;
           final height = params.dh ?? params.h;
           _videoSize = width != null && height != null && width > 0
@@ -328,7 +334,7 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
   }
 
   void _noteLoaded() {
-    if (_loaded || _source == null) return;
+    if (_loaded || _source == null || _opening) return;
     _loaded = true;
     final pending = _seekAfterLoad;
     _seekAfterLoad = null;
@@ -336,6 +342,8 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
   }
 
   void _onPosition(Duration position) {
+    // The outgoing file's, while a new one is being opened.
+    if (_opening) return;
     _rawPosition = position;
     if (position != _lastMovedPosition) {
       _lastMovedPosition = position;
@@ -355,8 +363,7 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
   void _checkStall() {
     if (_disposed) return;
     final running = _playing && _loaded && !_ended && _failure == null;
-    final stalled =
-        running && _clock.now() - _movedAt >= stallIndicatorDelay;
+    final stalled = running && _clock.now() - _movedAt >= stallIndicatorDelay;
     if (stalled != _stalled) {
       _stalled = stalled;
       _publish();
@@ -457,7 +464,9 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
   }
 
   Future<void> _open(VlcMediaSource source, {required bool autoPlay}) async {
+    final outgoing = _source;
     _source = source;
+    _opening = true;
     _durationCap = null;
     _started = false;
     _loaded = false;
@@ -479,6 +488,25 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
     _clock.reset(source.startPosition);
     _publish();
 
+    if (outgoing != null) {
+      // The outgoing file plays on - reporting its position, length and
+      // playing flag - until the new one loads, and every such report would
+      // read as the new file's: loaded at once, at the old position, with a
+      // resume seek spent on the old file. Stop it first.
+      try {
+        await _player.stop();
+      } on Object {
+        // Already stopped, or the player is going away.
+      }
+      if (_disposed || !identical(_source, source)) return;
+      _playing = false;
+      _buffering = false;
+      _ended = false;
+      _rawPosition = source.startPosition;
+      _rawDuration = Duration.zero;
+      _videoSize = null;
+    }
+
     final setup = mpvSetupFor(
       mediaOptions: source.mediaOptions,
       headers: source.httpHeaders,
@@ -498,6 +526,8 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
       await _setProperty(entry.key, entry.value);
     }
     if (_disposed || !identical(_source, source)) return;
+    // Reports from here on are the new file's.
+    _opening = false;
     try {
       await _player.open(
         Media(
