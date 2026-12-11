@@ -611,40 +611,155 @@ const String _shim = r'''
     }
     return prev[b.length];
   }
-  function words(t) { return significant(normalizeString(t || '').split(' ')); }
+  // Accents folded away first, so "Épisode" and "Español" stay words.
+  function fold(t) {
+    t = String(t || '').replace(/ō/g, 'ou').replace(/ū/g, 'uu').replace(/Ō/g, 'Ou').replace(/Ū/g, 'Uu');
+    try { t = t.normalize('NFD'); } catch (e) { /* kept as it is */ }
+    return t.replace(/[\u0300-\u036f]/g, '');
+  }
+  function words(t) { return significant(normalizeString(fold(t)).split(' ')); }
+  // Whether [w] is in [ws], allowing a long word a slip of spelling.
+  function hasWord(ws, w) {
+    for (var i = 0; i < ws.length; i++) {
+      var s = ws[i];
+      if (s === w) return true;
+      if (s.length > 4 && w.length > 4 && lev(s, w) <= Math.floor(Math.max(s.length, w.length) / 5)) return true;
+    }
+    return false;
+  }
   function within(small, big) {
     if (!small.length) return false;
-    for (var i = 0; i < small.length; i++) if (big.indexOf(small[i]) < 0) return false;
+    for (var i = 0; i < small.length; i++) if (!hasWord(big, small[i])) return false;
     return true;
   }
-  // Whether [result] can be the title [t] names: close in spelling, or one's
-  // words all in the other's ("Frieren" and "Frieren: Saison 1"). A title
-  // in another script, or none at all, can't be judged and passes.
-  function plausible(result, t) {
-    var name = String(result.title || '');
+  // Words a site puts beside a title without naming another one: the
+  // audio, the subtitles' language, the season and the like.
+  var GENERIC = Object.create(null);
+  ('sub subs subbed dub dubs dubbed dual audio vostfr vf vo ita eng english jp jap japanese raw ' +
+    'legendado legendada dublado dublada dublagem latino castellano espanol subtitulado indo ' +
+    'indonesia sezon saison temporada staffel stagione musim season seasons part parte partie cour ' +
+    'tv series serie anime hd fhd uhd uncensored uncut complete completo bd bluray web multi final')
+    .split(' ').forEach(function (w) { GENERIC[w] = true; });
+  var FILM_WORDS = ['movie', 'movies', 'film', 'films', 'gekijouban', 'pelicula'];
+  // Whether [result] can be the title [t] names: no words of its own beyond
+  // the media's names and the generic ones (so not "One Piece: Heroines"
+  // for One Piece), and close in spelling or one's words all in the
+  // other's ("Frieren" and "Frieren: Saison 1"). A title in another
+  // script, or none at all, can't be judged and passes.
+  function plausible(result, t, allowed) {
+    var name = fold(result.title);
     var mine = words(name);
     if (!mine.length) return true;
     // A name of the media's in another script says nothing either way.
     var theirs = words(t);
     if (!theirs.length) return false;
+    allowed = allowed || theirs;
+    for (var i = 0; i < mine.length; i++) {
+      var w = mine[i];
+      if (!GENERIC[w] && !/^\d+$/.test(w) && !hasWord(allowed, w)) return false;
+    }
+    if (within(theirs, mine) || within(mine, theirs)) return true;
     var longest = Math.max(name.length, String(t).length) || 1;
-    if (1 - lev(name, t) / longest >= 0.6) return true;
-    return within(theirs, mine) || within(mine, theirs);
+    return 1 - lev(name, fold(t)) / longest >= 0.6;
+  }
+  // The scripts other than Latin that [t] is written in.
+  function scriptsOf(t) {
+    var found = {};
+    t = String(t || '');
+    for (var i = 0; i < t.length; i++) {
+      var c = t.charCodeAt(i);
+      if (c < 0x370) continue;
+      var tag = c >= 0x3040 && c <= 0x30ff ? 'kana'
+        : (c >= 0x3400 && c <= 0x9fff) || (c >= 0xf900 && c <= 0xfaff) ? 'han'
+        : (c >= 0xac00 && c <= 0xd7af) || (c >= 0x1100 && c <= 0x11ff) ? 'hangul'
+        : c >= 0x400 && c <= 0x52f ? 'cyrillic'
+        : c >= 0x370 && c <= 0x3ff ? 'greek'
+        : c >= 0x590 && c <= 0x5ff ? 'hebrew'
+        : c >= 0x600 && c <= 0x6ff ? 'arabic'
+        : c >= 0xe00 && c <= 0xe7f ? 'thai'
+        : null;
+      if (tag) found[tag] = true;
+    }
+    return found;
+  }
+  function bare(t) {
+    return String(t || '').toLowerCase()
+      .replace(/[\s!-\/:-@\[-`{-~\u3000-\u303f\u30fb\uff01-\uff0f\uff1a-\uff20]/g, '');
+  }
+  // Whether [name], with no word in Latin script, can be the title: one of
+  // the media's names in its script in it, or it in one, or close. Where
+  // the media has no name in that script it can't be judged, and passes.
+  function foreignFits(name, titles) {
+    var mine = scriptsOf(name), judged = false;
+    for (var i = 0; i < titles.length; i++) {
+      var theirs = scriptsOf(titles[i]), shared = false;
+      for (var k in mine) if (theirs[k]) shared = true;
+      if (!shared) continue;
+      judged = true;
+      var a = bare(name), b = bare(titles[i]);
+      if (!a || !b) continue;
+      if (a.indexOf(b) >= 0 || b.indexOf(a) >= 0) return true;
+      if (1 - lev(a, b) / Math.max(a.length, b.length) >= 0.5) return true;
+    }
+    return !judged;
+  }
+  // Every word of the media's names: a result may carry any of them.
+  function allowedWords(titles, media) {
+    var all = [];
+    titles.forEach(function (t) { words(t).forEach(function (w) { if (all.indexOf(w) < 0) all.push(w); }); });
+    if (media && media.format === 'MOVIE') all = all.concat(FILM_WORDS);
+    return all;
   }
   // Seanime's choice: the result whose title is closest to one of the
   // media's titles - among those that can be it at all, so a site that
   // doesn't have the title isn't answered with whatever it found instead.
-  function bestResult(results, titles) {
+  function bestResult(results, titles, allowed) {
     var best = null, distance = Infinity;
+    allowed = allowed || allowedWords(titles);
     results.forEach(function (r) {
       if (!r || r.id === undefined || r.id === null) return;
+      // A title in another script, by the media's names in that script.
+      if (!words(r.title).length && !foreignFits(String(r.title || ''), titles)) return;
       titles.forEach(function (t) {
-        if (!plausible(r, t)) return;
+        if (!plausible(r, t, allowed)) return;
         var d = lev(r.title, t);
         if (d < distance) { distance = d; best = r; }
       });
     });
     return best;
+  }
+  // The episodes a result names as its share of a long series: "One
+  // Piece: Saga 2 Alabasta [Episode 62 à 143]", "[Episode 1156 à ...]".
+  function rangeOf(title) {
+    var t = fold(title);
+    var m = t.match(/\b(?:episodes?|episodios?|eps?|folgen?)\.?\s*(\d+)\s*(?:a|to|-|–|~|bis|al|ate|au)\s*(\d+|\.{2,}|…|\?+)/i) ||
+      t.match(/[\[(]\s*(\d+)\s*[-–~]\s*(\d+|\.{2,}|…)\s*[\])]/);
+    if (!m) return null;
+    var from = +m[1], to = /^\d+$/.test(m[2]) ? +m[2] : Infinity;
+    return from > 0 && to >= from ? { from: from, to: to } : null;
+  }
+  // The ranged results that are shares of this title, by their name
+  // before the share's own: [from, to, id] in order.
+  function partsOf(results, titles, allowed) {
+    var parts = [];
+    results.forEach(function (r) {
+      if (!r || r.id === undefined || r.id === null) return;
+      var range = rangeOf(r.title);
+      if (!range) return;
+      var head = String(r.title || '').split(/:| - |\[|\(/)[0];
+      var fits = titles.some(function (t) { return plausible({ title: head }, t, allowed); });
+      if (fits) parts.push([range.from, range.to === Infinity ? 0 : range.to, String(r.id)]);
+    });
+    parts.sort(function (x, y) { return x[0] - y[0]; });
+    return parts;
+  }
+  var PARTS = 'seanime-parts:';
+  // The share of [parts] holding [number]: the last, past them all.
+  function partFor(parts, number) {
+    for (var i = 0; i < parts.length; i++) {
+      if (number >= parts[i][0] && (!parts[i][1] || number <= parts[i][1])) return parts[i];
+    }
+    return parts[parts.length - 1];
   }
   function list(value) { return Array.isArray(value) ? value : []; }
   function message(e) { return (e && e.message) ? String(e.message) : String(e); }
@@ -683,7 +798,12 @@ const String _shim = r'''
   async function match(p, a, dub) {
     var key = a.media.id + '|' + (dub ? 'dub' : 'sub');
     var cached = a.matches && a.matches[key];
-    if (cached) return { id: String(cached), key: key, cached: true };
+    if (cached) return chosen(String(cached), true);
+    function chosen(saved, wasCached) {
+      if (saved.indexOf(PARTS) !== 0) return { id: saved, key: key, saved: saved, cached: wasCached };
+      var part = partFor(JSON.parse(saved.slice(PARTS.length)), a.episode || Infinity);
+      return { id: part[2], from: part[0], key: key, saved: saved, cached: wasCached };
+    }
     var asked = searchTitles(a.media);
     var results = [], seen = {}, failure = null;
     async function ask(queries) {
@@ -704,14 +824,26 @@ const String _shim = r'''
     await ask(asked.first);
     if (!results.length && asked.then.length) await ask(asked.then);
     var titles = asked.first.concat(asked.then, list(a.media.synonyms));
-    var best = bestResult(results, titles);
+    var allowed = allowedWords(titles, a.media);
+    var best = bestResult(results, titles, allowed);
+    // A long series a site splits into shares of its episodes: the share
+    // holding the episode, unless the site has the whole of it too.
+    var parts = partsOf(results, titles, allowed);
+    function named(t) { return words(t).filter(function (w) { return !GENERIC[w]; }).join(' '); }
+    var whole = best && titles.some(function (t) { return named(best.title) === named(t); });
+    if (parts.length && !whole) return chosen(PARTS + JSON.stringify(parts), false);
     if (!best) throw new Error(failure ? message(failure) : 'No match for ' + (asked.first[0] || 'this title'));
-    return { id: String(best.id), key: key, cached: false };
+    return chosen(String(best.id), false);
   }
 
-  function pick(episodes, number, media) {
+  function pick(episodes, number, media, from) {
     var exact = episodes.filter(function (e) { return Number(e.number) === number; })[0];
     if (exact) return exact;
+    // A share of a long series that counts from its own first episode.
+    if (from > 1) {
+      exact = episodes.filter(function (e) { return Number(e.number) === number - from + 1; })[0];
+      if (exact) return exact;
+    }
     // Providers that count from the first season on: AniList's numbering
     // plus the seasons before.
     var offset = Number(media.absoluteSeasonOffset) || 0;
@@ -769,7 +901,7 @@ const String _shim = r'''
       var p = provider();
       var found = await episodesFor(p, a, !!a.dub);
       var matches = {};
-      matches[found.match.key] = found.match.id;
+      matches[found.match.key] = found.match.saved;
       return {
         matches: matches,
         episodes: found.episodes.map(function (e) {
@@ -789,8 +921,8 @@ const String _shim = r'''
       await Promise.all(variants.map(async function (dub) {
         try {
           var found = await episodesFor(p, a, dub);
-          matches[found.match.key] = found.match.id;
-          var episode = pick(found.episodes, a.episode, a.media);
+          matches[found.match.key] = found.match.saved;
+          var episode = pick(found.episodes, a.episode, a.media, found.match.from);
           if (!episode) throw new Error('Episode ' + a.episode + ' is not listed');
           var settled = await Promise.all(servers.map(function (server) {
             return Promise.resolve().then(function () {

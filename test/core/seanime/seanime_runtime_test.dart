@@ -523,6 +523,77 @@ class Provider {
           {'id': 'van-pis', 'title': 'Ван-Пис'},
         ]);
         expect((cyrillic.value! as Map)['matches'], {'21|sub': 'van-pis'});
+        // One in a script the media has names in is judged by those.
+        final japanese = await episodes([
+          {'id': 'other', 'title': '【人妻に電マし続けて】'},
+          {'id': 'wanpisu', 'title': 'ワンピース 第1話'},
+        ]);
+        expect((japanese.value! as Map)['matches'], {'21|sub': 'wanpisu'});
+        final unrelated = await episodes([
+          {'id': 'other', 'title': '【人妻に電マし続けて】'},
+        ]);
+        expect(unrelated.error, 'No match for ONE PIECE');
+      });
+
+      test("a spin-off is not the series, and a long series' share holds its episode", () async {
+        Future<SeanimeRunResult> streams(List<Map<String, String>> found, int episode, {Map<String, String>? matches}) => runtime.run(
+          code: """
+class Provider {
+  getSettings() { return { episodeServers: ["A"], supportsDub: false } }
+  async search(opts) { return ${jsonEncode(found)}; }
+  async findEpisodes(id) {
+    var from = id.indexOf("#") > 0 ? +id.split("#")[1] : 1;
+    var out = [];
+    for (var n = from; n < from + 3; n++) out.push({ id: id + "@" + n, number: n, url: "u" });
+    return out;
+  }
+  async findEpisodeServer(ep, server) {
+    return { server: server, headers: {}, videoSources: [{ url: "https://cdn.example/" + ep.id, type: "mp4", quality: "720p", subtitles: [] }] };
+  }
+}""",
+          extensionId: 'test',
+          op: 'streams',
+          args: {
+            'media': {
+              'id': 21,
+              'romajiTitle': 'ONE PIECE',
+              'englishTitle': 'ONE PIECE',
+              'synonyms': <String>['ワンピース', 'OP'],
+              'episodeCount': -1,
+            },
+            'episode': episode,
+            'dub': false,
+          },
+          state: SeanimeExtensionState(matches: matches ?? const {}),
+          timeout: const Duration(seconds: 20),
+        );
+        String played(SeanimeRunResult r) =>
+            ((((r.value! as Map)['sources'] as List).single as Map)['videoSources'] as List).single['url'] as String;
+
+        final spinOffs = await streams([
+          {'id': 'heroines', 'title': 'One Piece: Heroines'},
+          {'id': 'live', 'title': 'One Piece Live Action 2nd Season'},
+          {'id': 'films', 'title': 'One Piece: Films'},
+        ], 1);
+        expect(((spinOffs.value! as Map)['errors'] as List).single, 'No match for ONE PIECE');
+
+        final sagas = [
+          {'id': 'saga1', 'title': 'One Piece: Saga 1 East Blue [Episode 1 à 61]'},
+          {'id': 'saga2#62', 'title': 'One Piece: Saga 2 Alabasta [Episode 62 à 143]'},
+          {'id': 'films', 'title': 'One Piece: Films'},
+          {'id': 'saga12', 'title': 'One Piece: Saga 12 Elbaf [Episode 1156 à ...]'},
+          {'id': 'kai', 'title': 'One Piece: Kai - Saga 1 (East Blue)'},
+        ];
+        final second = await streams(sagas, 63);
+        expect(second.error, isNull);
+        expect(played(second), 'https://cdn.example/saga2#62@63');
+        final saved = ((second.value! as Map)['matches'] as Map)['21|sub'] as String;
+        // The newest share counts from its own first episode.
+        final latest = await streams(sagas, 1157, matches: {'21|sub': saved});
+        expect(played(latest), 'https://cdn.example/saga12@2');
+        // A site with the whole series too: that, not a share.
+        final whole = await streams([...sagas, {'id': 'all', 'title': 'One Piece (VOSTFR)'}], 2);
+        expect(played(whole), 'https://cdn.example/all@2');
       });
     },
     skip: engine == null || engine.isEmpty
