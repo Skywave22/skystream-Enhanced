@@ -114,7 +114,7 @@ void main() {
     test('tells listeners when it changes', () async {
       final keys = TrackerKeys(_FakeTokenStorage());
       var told = 0;
-      keys.addListener(() => told++);
+      keys.changes.addListener(() => told++);
       await keys.save(Tracker.simkl, {TrackerKey.simklClientId: 'x'});
       expect(told, 1);
     });

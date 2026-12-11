@@ -91,7 +91,7 @@ class _TrackerAccountTilesState extends ConsumerState<TrackerAccountTiles> {
     return FutureBuilder<void>(
       future: keys.ready,
       builder: (context, loaded) => ListenableBuilder(
-        listenable: keys,
+        listenable: keys.changes,
         builder: (context, _) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [

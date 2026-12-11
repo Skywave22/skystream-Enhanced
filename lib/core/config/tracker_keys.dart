@@ -81,7 +81,10 @@ enum TrackerKey {
 /// its owner adds the repository secrets) has no client ids, and every
 /// sign-in fails; with these the person signs in with an app of their own.
 /// Read once from secure storage ([ready]), then synchronously.
-class TrackerKeys extends ChangeNotifier {
+///
+/// Not a ChangeNotifier itself (Riverpod doesn't hold those): [changes]
+/// tells a screen when something was saved.
+class TrackerKeys {
   TrackerKeys(SecureTokenStorage storage) : _storage = storage;
 
   /// The build's own keys and nothing saved: for tests and previews.
@@ -93,6 +96,9 @@ class TrackerKeys extends ChangeNotifier {
 
   final SecureTokenStorage? _storage;
   final Map<TrackerKey, String> _saved = {};
+
+  /// Counts the saves.
+  final ValueNotifier<int> changes = ValueNotifier<int>(0);
   Future<void>? _ready;
 
   /// Completes once what was saved has been read.
@@ -139,8 +145,10 @@ class TrackerKeys extends ChangeNotifier {
         await _storage?.write(key.storageKey, value);
       }
     }
-    notifyListeners();
+    changes.value++;
   }
+
+  void dispose() => changes.dispose();
 }
 
 @Riverpod(keepAlive: true)
