@@ -26,15 +26,23 @@ class MpvVideoView extends StatelessWidget {
   final Color backgroundColor;
 
   @override
-  Widget build(BuildContext context) => Video(
-    controller: controller.videoController,
-    fit: boxFitFor(fit),
-    fill: backgroundColor,
-    // No controls of media_kit's: the screen draws its own.
-    controls: null,
-    wakelock: false,
-    pauseUponEnteringBackgroundMode: false,
-    subtitleViewConfiguration: const SubtitleViewConfiguration(visible: false),
+  Widget build(BuildContext context) => ValueListenableBuilder<VideoController>(
+    valueListenable: controller.videoController,
+    // Keyed by the video controller: a rebuilt engine (another video
+    // output) gets a fresh view rather than the old one's surface.
+    builder: (context, video, _) => Video(
+      key: ObjectKey(video),
+      controller: video,
+      fit: boxFitFor(fit),
+      fill: backgroundColor,
+      // No controls of media_kit's: the screen draws its own.
+      controls: null,
+      wakelock: false,
+      pauseUponEnteringBackgroundMode: false,
+      subtitleViewConfiguration: const SubtitleViewConfiguration(
+        visible: false,
+      ),
+    ),
   );
 
   /// The screen's fit as Flutter's.

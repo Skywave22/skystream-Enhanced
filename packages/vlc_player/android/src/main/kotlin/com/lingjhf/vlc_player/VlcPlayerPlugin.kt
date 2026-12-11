@@ -20,6 +20,11 @@ class VlcPlayerPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
     private var systemVolumeEvents: EventChannel? = null
     private val screenBrightness = VlcScreenBrightness()
 
+    // A refresh-rate request for a player this plugin doesn't draw (the app's
+    // libmpv engine): the window's, so it waits for an activity too.
+    private var activity: Activity? = null
+    private var displayFrameRate: VlcFrameRateMatch? = null
+
     // Texture players count down from -1 so their ids can never collide with
     // the platform-view ids the engine mints, which count up from 0. Both
     // kinds share the one `players` map and the one method channel.
@@ -249,6 +254,11 @@ class VlcPlayerPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
     override fun onDetachedFromActivity() = attach(null)
 
     private fun attach(activity: Activity?) {
+        if (activity == null) {
+            displayFrameRate?.release()
+            displayFrameRate = null
+        }
+        this.activity = activity
         screenBrightness.activity = activity
         systemVolume?.attach(activity)
     }
@@ -286,6 +296,29 @@ class VlcPlayerPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
             }
             "resetScreenBrightness" -> {
                 screenBrightness.reset()
+                result.success(null)
+            }
+            "matchDisplayFrameRate" -> {
+                val rate = call.argument<Number>("frameRate")?.toDouble()
+                val policy = VlcFrameRateMatch.Policy.from(call.argument<String>("policy"))
+                if (rate == null || rate.isNaN()) {
+                    result.error("invalid_args", "A frame rate is required.", null)
+                } else {
+                    // One request per policy, kept across media: a new one for
+                    // a rate the panel is already on would forget it asked.
+                    val match = displayFrameRate?.takeIf { it.policy == policy } ?: run {
+                        displayFrameRate?.release()
+                        if (policy == VlcFrameRateMatch.Policy.OFF) null else VlcFrameRateMatch(policy)
+                    }
+                    displayFrameRate = match
+                    match?.mediaChanged()
+                    match?.offer(activity, rate)
+                    result.success(null)
+                }
+            }
+            "releaseDisplayFrameRate" -> {
+                displayFrameRate?.release()
+                displayFrameRate = null
                 result.success(null)
             }
             else -> return false

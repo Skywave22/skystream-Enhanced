@@ -929,3 +929,10 @@ untouched.
 
 Covered by `android/src/test/.../VlcDisplayModesTest.kt`, `test/vlc_player_config_test.dart` and
 `test/vlc_player_widget_test.dart`.
+
+### 39. Display frame rate for another engine
+
+`VlcDisplayFrameRate.match(frameRate, policy)` / `release()` (Android) make the same `preferredDisplayModeId` request
+as section 38 for a video this plugin doesn't draw: SkyStream's libmpv engine reads `container-fps` once a media shows
+its first picture and asks through here. One request per policy is kept on the plugin and handed back when the activity
+detaches. Elsewhere the calls fail with `MissingPluginException`. Covered by `test/vlc_display_frame_rate_test.dart`.

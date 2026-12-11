@@ -18,6 +18,7 @@ void main() {
     bool hardwareDecoding = true,
     TargetPlatform platform = TargetPlatform.android,
     String url = 'https://cdn.example/video.mp4',
+    bool directVideo = false,
   }) => mpvSetupFor(
     mediaOptions: options,
     headers: headers,
@@ -25,6 +26,7 @@ void main() {
     hardwareDecoding: hardwareDecoding,
     platform: platform,
     url: url,
+    directVideo: directVideo,
   );
 
   group('parseVlcMediaOptions', () {
@@ -244,6 +246,37 @@ void main() {
     test('has nothing to pick without a cap or a choice', () {
       expect(mpvTrackForCap({'1': 1080, '2': 720}, null), isNull);
       expect(mpvTrackForCap({'1': 1080}, 720), isNull);
+    });
+  });
+
+  group('direct video (Android mediacodec_embed)', () {
+    test('names MediaCodec, which that output shows', () {
+      final direct = setup(directVideo: true);
+      expect(direct.properties['hwdec'], 'mediacodec');
+      expect(direct.software, isFalse);
+    });
+
+    test('software decoding stays software, and says so', () {
+      expect(
+        setup(directVideo: true, hardwareDecoding: false).properties['hwdec'],
+        'no',
+      );
+      expect(setup(hardwareDecoding: false).software, isTrue);
+      final retry = setup(directVideo: true, options: [':codec=all']);
+      expect(retry.properties['hwdec'], 'no');
+      expect(retry.software, isTrue);
+    });
+
+    test('the outputs: direct, or a GPU path made cheap', () {
+      final direct = mpvAndroidVideoOutput(direct: true);
+      expect(direct.vo, 'mediacodec_embed');
+      expect(direct.hwdec, 'mediacodec');
+      expect(direct.extra, isEmpty);
+      final gpu = mpvAndroidVideoOutput(direct: false);
+      expect(gpu.vo, 'gpu');
+      expect(gpu.hwdec, 'auto');
+      expect(gpu.extra['hdr-compute-peak'], 'no');
+      expect(gpu.extra['deband'], 'no');
     });
   });
 }

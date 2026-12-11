@@ -47,29 +47,26 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
     implements VlcPlayerController {
   /// Creates the engine. [hardwareDecoding] is read at each open, so a change
   /// to the setting reaches the next media.
+  ///
+  /// [directVideo] (Android) asks for MediaCodec's direct output, read at
+  /// each open as well; see [mpvAndroidVideoOutput]. [frameRateMatch] is the
+  /// television's display-mode policy, applied once each media says its
+  /// frame rate (see [VlcDisplayFrameRate]).
   MpvPlayerController({
     required ValueGetter<bool> hardwareDecoding,
+    ValueGetter<bool>? directVideo,
+    ValueGetter<VlcFrameRateMatch>? frameRateMatch,
     this.eventThrottleInterval = const Duration(milliseconds: 250),
     this.stallIndicatorDelay = const Duration(milliseconds: 1000),
     VlcBackgroundPolicy? backgroundPolicy,
   }) : _hardwareDecoding = hardwareDecoding,
+       _directVideo = directVideo,
+       _frameRateMatch = frameRateMatch,
        backgroundPolicy =
            backgroundPolicy ?? VlcPlayerConfig.platformDefaultBackgroundPolicy,
        super(const VlcPlayerValue()) {
     MediaKit.ensureInitialized();
-    _player = Player(
-      configuration: const PlayerConfiguration(
-        title: 'SkyStream',
-        // Subtitles are read out as text and drawn by the screen.
-        libass: false,
-        logLevel: MPVLogLevel.warn,
-      ),
-    );
-    videoController = VideoController(_player);
-    _native = _player.platform is NativePlayer
-        ? _player.platform as NativePlayer
-        : null;
-    _listen();
+    _buildEngine(_outputFor(software: !_hardwareDecoding()));
     _lifecycle = AppLifecycleListener(
       onHide: _pauseForBackground,
       onPause: _pauseForBackground,
@@ -79,15 +76,95 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
       const Duration(milliseconds: 250),
       (_) => _checkStall(),
     );
-    unawaited(_setProperty('volume-max', '$_kMaxVolume'));
   }
 
   final ValueGetter<bool> _hardwareDecoding;
-  late final Player _player;
+  final ValueGetter<bool>? _directVideo;
+  final ValueGetter<VlcFrameRateMatch>? _frameRateMatch;
+  late Player _player;
   NativePlayer? _native;
 
-  /// What the video view draws from.
-  late final VideoController videoController;
+  /// The Android output the engine was built with; null elsewhere.
+  MpvVideoOutput? _output;
+
+  ValueNotifier<VideoController>? _videoController;
+
+  /// What the video view draws from. A new one when the engine is rebuilt
+  /// for another video output (see [_open]).
+  ValueListenable<VideoController> get videoController => _videoController!;
+
+  /// The video output for a media, on Android; null elsewhere.
+  MpvVideoOutput? _outputFor({required bool software}) {
+    if (defaultTargetPlatform != TargetPlatform.android) return null;
+    final direct = !software && (_directVideo?.call() ?? false);
+    return mpvAndroidVideoOutput(direct: direct);
+  }
+
+  /// Builds libmpv and its video controller for [output].
+  ///
+  /// An Android video controller's output is fixed when it is made, so a
+  /// media that needs the other one (software decoding can't be shown
+  /// through `mediacodec_embed`) gets a new engine.
+  void _buildEngine(MpvVideoOutput? output) {
+    _output = output;
+    _player = Player(
+      configuration: const PlayerConfiguration(
+        title: 'SkyStream',
+        // Subtitles are read out as text and drawn by the screen.
+        libass: false,
+        logLevel: MPVLogLevel.warn,
+      ),
+    );
+    final controller = VideoController(
+      _player,
+      configuration: output == null
+          ? const VideoControllerConfiguration()
+          : VideoControllerConfiguration(vo: output.vo, hwdec: output.hwdec),
+    );
+    _native = _player.platform is NativePlayer
+        ? _player.platform as NativePlayer
+        : null;
+    _listen();
+    unawaited(_setProperty('volume-max', '$_kMaxVolume'));
+    for (final entry in (output?.extra ?? const <String, String>{}).entries) {
+      unawaited(_setProperty(entry.key, entry.value));
+    }
+    final view = _videoController;
+    if (view == null) {
+      _videoController = ValueNotifier<VideoController>(controller);
+    } else {
+      view.value = controller;
+    }
+  }
+
+  /// Replaces the engine with one for [output], keeping the viewer's volume,
+  /// speed and delays. The old one is released once the view has let go of
+  /// it.
+  Future<void> _rebuildEngine(MpvVideoOutput? output) async {
+    final old = _player;
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    _subscriptions.clear();
+    _native = null;
+    _originals.clear();
+    _mediaProperties = const {};
+    _buildEngine(output);
+    unawaited(
+      Future<void>.delayed(
+        const Duration(milliseconds: 500),
+        () => old.dispose(),
+      ).catchError((Object _) {}),
+    );
+    if (_volume != 100) await _player.setVolume(_volume);
+    if (_speed != 1) await _player.setRate(_speed);
+    if (_audioDelay != Duration.zero) {
+      await _setProperty('audio-delay', _seconds(_audioDelay));
+    }
+    if (_subtitleDelay != Duration.zero) {
+      await _setProperty('sub-delay', _seconds(_subtitleDelay));
+    }
+  }
 
   final List<StreamSubscription<Object?>> _subscriptions = [];
   AppLifecycleListener? _lifecycle;
@@ -285,7 +362,10 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
           _videoSize = width != null && height != null && width > 0
               ? Size(width.toDouble(), height.toDouble())
               : null;
-          if (_videoSize != null) _noteLoaded();
+          if (_videoSize != null) {
+            _noteLoaded();
+            _offerFrameRate();
+          }
           _publish();
         }),
       )
@@ -331,6 +411,37 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
         _publish();
       }),
     );
+  }
+
+  /// Whether the current media's frame rate has gone to the display.
+  bool _frameRateOffered = false;
+
+  /// Whether a display mode was asked for, to hand back on dispose.
+  bool _frameRateAsked = false;
+
+  /// Asks the television for a refresh rate the media's frame rate divides,
+  /// once per media, as libVLC's view does (see [VlcFrameRateMatch]).
+  void _offerFrameRate() {
+    if (_frameRateOffered) return;
+    final policy = _frameRateMatch?.call() ?? VlcFrameRateMatch.off;
+    final native = _native;
+    if (policy == VlcFrameRateMatch.off || native == null) return;
+    _frameRateOffered = true;
+    final source = _source;
+    unawaited(() async {
+      try {
+        var fps = double.tryParse(await native.getProperty('container-fps'));
+        if (fps == null || !(fps > 0)) {
+          fps = double.tryParse(await native.getProperty('estimated-vf-fps'));
+        }
+        if (_disposed || !identical(_source, source)) return;
+        if (fps == null || !(fps > 0)) return;
+        _frameRateAsked = true;
+        await VlcDisplayFrameRate.match(fps, policy);
+      } on Object {
+        // No plugin here, or no rate to say: the display stays as it is.
+      }
+    }());
   }
 
   void _noteLoaded() {
@@ -507,6 +618,9 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
       _videoSize = null;
     }
 
+    final direct =
+        defaultTargetPlatform == TargetPlatform.android &&
+        (_directVideo?.call() ?? false);
     final setup = mpvSetupFor(
       mediaOptions: source.mediaOptions,
       headers: source.httpHeaders,
@@ -514,7 +628,14 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
       hardwareDecoding: _hardwareDecoding(),
       platform: defaultTargetPlatform,
       url: source.uri.toString(),
+      directVideo: direct,
     );
+    final output = _outputFor(software: setup.software);
+    if (output?.vo != _output?.vo) {
+      await _rebuildEngine(output);
+      if (_disposed || !identical(_source, source)) return;
+    }
+    _frameRateOffered = false;
     _maxHeight = setup.maxHeight;
     final restore = mpvRestoreFor(_mediaProperties, setup, _originals);
     _mediaProperties = setup.properties.keys.toSet();
@@ -1059,6 +1180,10 @@ class MpvPlayerController extends ValueNotifier<VlcPlayerValue>
     _subscriptions.clear();
     _native = null;
     unawaited(_player.dispose());
+    if (_frameRateAsked) {
+      unawaited(VlcDisplayFrameRate.release().catchError((Object _) {}));
+    }
+    _videoController?.dispose();
     _pendingSeek.dispose();
     _subtitleLines.dispose();
     _clock.dispose();

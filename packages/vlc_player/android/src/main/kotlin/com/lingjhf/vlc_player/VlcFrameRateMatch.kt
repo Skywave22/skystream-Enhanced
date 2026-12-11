@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
  *
  * Main thread only, as the window is.
  */
-internal class VlcFrameRateMatch(private val policy: Policy) {
+internal class VlcFrameRateMatch(val policy: Policy) {
     enum class Policy {
         OFF,
         SEAMLESS,

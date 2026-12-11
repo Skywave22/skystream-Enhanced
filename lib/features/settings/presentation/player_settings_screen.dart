@@ -239,11 +239,10 @@ class PlayerSettingsScreen extends ConsumerWidget {
                             !playerSettings.hardwareDecoding,
                           ),
                     ),
-                  // A television's display mode: libVLC's platform view on
-                  // Android TV is the only player that asks for one.
+                  // A television's display mode: both engines ask for one on
+                  // Android TV (libVLC's view, and the window for libmpv).
                   if (profile?.isTv == true &&
-                      platform == TargetPlatform.android &&
-                      playerSettings.engine == PlayerEngine.vlc)
+                      platform == TargetPlatform.android)
                     SettingsTile(
                       icon: Icons.slow_motion_video_rounded,
                       title: l10n.frameRateMatch,

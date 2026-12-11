@@ -16,7 +16,11 @@ import 'package:flutter/foundation.dart';
 /// What [mpvSetupFor] works out for one media.
 @immutable
 class MpvSetup {
-  const MpvSetup({required this.properties, this.maxHeight});
+  const MpvSetup({
+    required this.properties,
+    this.maxHeight,
+    this.software = false,
+  });
 
   /// Properties to set before the media is opened, in order.
   final Map<String, String> properties;
@@ -25,7 +29,57 @@ class MpvSetup {
   /// property for it: the engine picks the track once the renditions are
   /// listed.
   final int? maxHeight;
+
+  /// Whether this media decodes in software: the viewer's switch is off, or
+  /// the screen retries in software (`:codec=all`). Software frames can't be
+  /// shown through `mediacodec_embed` (see [mpvAndroidVideoOutput]).
+  final bool software;
 }
+
+/// How libmpv draws on Android.
+///
+/// [direct] is `vo=mediacodec_embed` with `hwdec=mediacodec`: MediaCodec
+/// decodes straight into the surface Flutter composites, as ExoPlayer does,
+/// and mpv's own renderer never runs. Without it (`vo=gpu`), mpv draws every
+/// frame again with OpenGL at the video's full size - a 4K film is rendered
+/// at 4K, then scaled down by Flutter - and a television's GPU, built to show
+/// the decoder's output rather than redraw it, drops frames: the lag viewers
+/// report on mpv and not on VLC. Software decoding needs `vo=gpu`, so the
+/// engine falls back to it for a media that decodes in software.
+@immutable
+class MpvVideoOutput {
+  const MpvVideoOutput({
+    required this.vo,
+    required this.hwdec,
+    this.extra = const {},
+  });
+
+  final String vo;
+  final String hwdec;
+
+  /// Engine-wide properties set once the output is chosen.
+  final Map<String, String> extra;
+}
+
+/// The video output for an Android engine; see [MpvVideoOutput].
+///
+/// The GPU path is made cheap where it costs a weak GPU most for nothing the
+/// viewer sees: per-frame HDR peak detection and the high-order scalers
+/// (the surface is the video's own size, so they only resample chroma).
+MpvVideoOutput mpvAndroidVideoOutput({required bool direct}) => direct
+    ? const MpvVideoOutput(vo: 'mediacodec_embed', hwdec: 'mediacodec')
+    : const MpvVideoOutput(
+        vo: 'gpu',
+        hwdec: 'auto',
+        extra: {
+          'hdr-compute-peak': 'no',
+          'scale': 'bilinear',
+          'cscale': 'bilinear',
+          'dscale': 'bilinear',
+          'deband': 'no',
+          'dither-depth': 'no',
+        },
+      );
 
 /// Read-ahead when the screen's plan names none, as in SkyStream 2.7.6.
 const int kMpvVodReadaheadSeconds = 180;
@@ -64,6 +118,7 @@ MpvSetup mpvSetupFor({
   required bool hardwareDecoding,
   required TargetPlatform platform,
   required String url,
+  bool directVideo = false,
 }) {
   final options = parseVlcMediaOptions(mediaOptions);
   final lower = <String, String>{
@@ -73,9 +128,14 @@ MpvSetup mpvSetupFor({
 
   // Decoder. Windows takes the safe list: plain `auto` reaches D3D11VA, which
   // has crashed in DASH negotiation before the codec parameters are known.
+  // [directVideo] (Android's mediacodec_embed) takes MediaCodec by name: an
+  // `auto` there could settle on mediacodec-copy, which that output can't
+  // show.
   final software = options.containsKey('codec') || !hardwareDecoding;
   properties['hwdec'] = software
       ? 'no'
+      : directVideo
+      ? 'mediacodec'
       : (platform == TargetPlatform.windows ? 'auto-safe' : 'auto');
 
   if (lower['user-agent'] case final agent? when agent.isNotEmpty) {
@@ -162,6 +222,7 @@ MpvSetup mpvSetupFor({
   return MpvSetup(
     properties: properties,
     maxHeight: maxHeight != null && maxHeight > 0 ? maxHeight : null,
+    software: software,
   );
 }
 

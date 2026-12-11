@@ -1149,10 +1149,27 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
 
   /// The libmpv engine (Settings > Player > Built-in player engine). It reads
   /// the hardware-decoding switch at each open, as libVLC reads it per media.
+  ///
+  /// A television or a low-tier device takes MediaCodec's direct output: mpv's
+  /// GPU renderer redraws every frame at the video's size, which their GPUs
+  /// can't keep up with (see `mpvAndroidVideoOutput`). A television's display
+  /// also follows the film's frame rate, as with libVLC.
   VlcPlayerController _mpvController() => MpvPlayerController(
     hardwareDecoding: () =>
         (_read(playerSettingsProvider).asData?.value ?? const PlayerSettings())
             .hardwareDecoding,
+    directVideo: () {
+      final profile = _read(deviceProfileProvider).asData?.value;
+      return profile != null &&
+          (profile.isTv || profile.tier == DeviceTier.low);
+    },
+    frameRateMatch: () {
+      final profile = _read(deviceProfileProvider).asData?.value;
+      if (profile?.isTv != true) return VlcFrameRateMatch.off;
+      return VlcFrameRateMatch.values.byName(
+        _playerSettings.value.frameRateMatch.name,
+      );
+    },
   );
 
   /// A player setting changed. The panel's copy follows, libVLC's lines do
