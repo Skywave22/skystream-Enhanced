@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skystream/core/aniyomi/aniyomi_models.dart';
+import 'package:skystream/core/aniyomi/aniyomi_repository.dart';
 import 'package:skystream/core/domain/entity/multimedia_item.dart';
 import 'package:skystream/core/extensions/base_provider.dart';
 import 'package:skystream/core/extensions/extension_manager.dart';
@@ -48,6 +50,25 @@ class _FakeProvider extends SkyStreamProvider {
       throw UnimplementedError();
 }
 
+/// A provider with the id and name of another ecosystem's.
+class _NamedProvider extends _FakeProvider {
+  _NamedProvider(this.packageName, this.name) : super(0);
+
+  @override
+  final String packageName;
+  @override
+  final String name;
+}
+
+/// Nothing installed: the picker falls back to the id's extension name.
+class _NoAniyomi implements AniyomiRepository {
+  @override
+  Map<String, AnInstalledPlugin> get installed => const {};
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// The real notifiers reach for Hive-backed storage on every write; these
 /// keep the state transitions and drop the persistence.
 class _FakeHomeFilter extends HomeFilter {
@@ -90,7 +111,8 @@ class _FakeExtensionsController extends ExtensionsController {
 
 class _Host extends StatelessWidget {
   final VoidCallback onClosed;
-  const _Host({required this.onClosed});
+  final List<SkyStreamProvider>? providers;
+  const _Host({required this.onClosed, this.providers});
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -99,7 +121,8 @@ class _Host extends StatelessWidget {
         onPressed: () async {
           await showProviderSelectorDialog(
             context,
-            providers: List.generate(_providerCount, _FakeProvider.new),
+            providers:
+                providers ?? List.generate(_providerCount, _FakeProvider.new),
             activeProvider: null,
           );
           onClosed();
@@ -113,6 +136,7 @@ class _Host extends StatelessWidget {
 Future<ProviderContainer> _pumpHost(
   WidgetTester tester, {
   required VoidCallback onClosed,
+  List<SkyStreamProvider>? providers,
 }) async {
   final container = ProviderContainer(
     overrides: [
@@ -123,6 +147,7 @@ Future<ProviderContainer> _pumpHost(
       deviceProfileProvider.overrideWithValue(
         const AsyncValue.data(DeviceProfile()),
       ),
+      aniyomiRepositoryProvider.overrideWithValue(_NoAniyomi()),
     ],
   );
   addTearDown(container.dispose);
@@ -133,7 +158,7 @@ Future<ProviderContainer> _pumpHost(
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: _Host(onClosed: onClosed),
+        home: _Host(onClosed: onClosed, providers: providers),
       ),
     ),
   );
@@ -205,5 +230,40 @@ void main() {
       container.read(activeProviderProvider)?.packageName,
       'fake.provider.2',
     );
+  });
+
+  group('rows say which ecosystem they come from', () {
+    final providers = <SkyStreamProvider>[
+      _NamedProvider('aniyomi:eu.kanade.pahe/AnimePahe', 'AnimePahe'),
+      _NamedProvider('aniyomi:eu.kanade.multi/Hindi Dub (hi)', 'Hindi Dub'),
+      _NamedProvider('vega:hdhub', 'HDHub'),
+      _NamedProvider('seanime:kaa', 'KickAssAnime'),
+      _NamedProvider('plain.provider', 'Plain'),
+    ];
+
+    testWidgets('Aniyomi, Vega and Seanime rows carry their label', (
+      tester,
+    ) async {
+      await _pumpHost(tester, onClosed: () {}, providers: providers);
+
+      expect(find.text('Aniyomi'), findsNWidgets(2));
+      expect(find.text('Vega'), findsOneWidget);
+      expect(find.text('Seanime'), findsOneWidget);
+      // The extension is named only when it says more than the row.
+      expect(find.text('eu.kanade.multi'), findsOneWidget);
+      expect(find.text('eu.kanade.pahe'), findsOneWidget);
+    });
+
+    testWidgets('searching an ecosystem finds its rows', (tester) async {
+      await _pumpHost(tester, onClosed: () {}, providers: providers);
+
+      await tester.enterText(find.byType(TextField), 'aniyomi');
+      await tester.pumpAndSettle();
+
+      expect(find.text('AnimePahe'), findsOneWidget);
+      expect(find.text('Hindi Dub'), findsOneWidget);
+      expect(find.text('HDHub'), findsNothing);
+      expect(find.text('Plain'), findsNothing);
+    });
   });
 }

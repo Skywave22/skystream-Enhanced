@@ -1216,8 +1216,11 @@ class AniyomiProvider extends SkyStreamProvider {
   String get version => '${plugin.info.version}';
 
   @override
-  List<String> get languages =>
-      provider.lang != null ? [provider.lang!] : plugin.info.languages;
+  List<String> get languages => switch (provider.lang) {
+    // An empty language would read "Name ()" in the picker.
+    final lang? when lang.isNotEmpty => [lang],
+    _ => plugin.info.languages,
+  };
 
   @override
   Set<ProviderType> get supportedTypes {

@@ -942,6 +942,15 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                   );
                   final installedPlugins = extensionsState.installedPlugins;
 
+                  final origins = {
+                    for (final p in providers)
+                      p.packageName: _ProviderOrigin.of(
+                        p,
+                        l10n: l10n,
+                        installedPlugins: installedPlugins,
+                        aniyomi: () => ref.read(aniyomiRepositoryProvider),
+                      ),
+                  };
                   final query = _query.trim().toLowerCase();
                   final filteredProviders = [
                     for (final p in providers)
@@ -949,7 +958,8 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                               p.supportedTypes.contains(filter)) &&
                           (query.isEmpty ||
                               p.name.toLowerCase().contains(query) ||
-                              p.packageName.toLowerCase().contains(query)))
+                              p.packageName.toLowerCase().contains(query) ||
+                              origins[p.packageName]!.matches(query)))
                         p,
                   ];
                   // With a search running the "None" row is noise: the list
@@ -1005,7 +1015,10 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                     onChanged: (val) {
                       final selected = val == null
                           ? null
-                          : providers.firstWhere((p) => p.packageName == val);
+                          : providers
+                                .where((p) => p.packageName == val)
+                                .firstOrNull;
+                      if (val != null && selected == null) return;
                       ref.read(activeProviderProvider.notifier).set(selected);
                       Navigator.pop(context);
                       ref.invalidate(homeDataProvider);
@@ -1043,61 +1056,7 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                           final p =
                               filteredProviders[showNone ? index - 1 : index];
                           final isDebug = p.isDebug;
-                          final cloudStream = p is CloudStreamProvider
-                              ? p
-                              : null;
-                          // A CloudStream extension can register several providers (one
-                          // plugin, "Netflix" and "Prime Video"): then name the extension too.
-                          // Aniyomi jars register one provider per source the same
-                          // way, so their rows carry the extension's name as well.
-                          final isAniyomi = AniyomiProvider.isAniyomiId(
-                            p.packageName,
-                          );
-                          // Vega's rows say they are Vega's, as the other
-                          // ecosystems' rows name where they come from.
-                          final isVega = VegaProvider.isVegaId(p.packageName);
-                          final isSeanime = SeanimeProvider.isSeanimeId(
-                            p.packageName,
-                          );
-                          final isSubprovider =
-                              p.packageName.contains('::') ||
-                              isAniyomi ||
-                              isVega ||
-                              isSeanime ||
-                              (cloudStream != null &&
-                                  cloudStream.plugin.providers.length > 1);
-                          String pluginTag = '';
-                          if (cloudStream != null) {
-                            pluginTag = cloudStream.pluginName;
-                          } else if (isVega) {
-                            pluginTag = 'Vega';
-                          } else if (isSeanime) {
-                            pluginTag = 'Seanime';
-                          } else if (isAniyomi) {
-                            final internalName = p.packageName.substring(
-                              AniyomiProvider.idPrefix.length,
-                              p.packageName.indexOf(
-                                '/',
-                                AniyomiProvider.idPrefix.length,
-                              ),
-                            );
-                            final anPlugin = ref
-                                .read(aniyomiRepositoryProvider)
-                                .installed[internalName];
-                            pluginTag = anPlugin?.info.name ?? internalName;
-                          } else if (isSubprovider) {
-                            final parentPackageName = p.packageName.substring(
-                              0,
-                              p.packageName.indexOf('::'),
-                            );
-                            final plugin = installedPlugins
-                                .cast<ExtensionPlugin?>()
-                                .firstWhere(
-                                  (pl) => pl?.packageName == parentPackageName,
-                                  orElse: () => null,
-                                );
-                            pluginTag = plugin?.name ?? parentPackageName;
-                          }
+                          final origin = origins[p.packageName]!;
 
                           return SizedBox(
                             height: 56.0,
@@ -1115,41 +1074,19 @@ class _ProviderSelectorDialogState extends State<_ProviderSelectorDialog> {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                    if (isSubprovider) ...[
+                                    if (origin.extension != null) ...[
                                       const SizedBox(width: 8),
-                                      Container(
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 120,
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .secondaryContainer,
-                                          borderRadius: BorderRadius.circular(
-                                            4,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          pluginTag,
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSecondaryContainer,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
+                                      _ProviderTag(origin.extension!),
                                     ],
-                                    if (cloudStream != null) ...[
+                                    if (origin.cloudStream) ...[
                                       const SizedBox(width: 8),
                                       const CloudStreamBadge(),
+                                    ] else if (origin.ecosystem != null) ...[
+                                      const SizedBox(width: 8),
+                                      _ProviderTag(
+                                        origin.ecosystem!,
+                                        ecosystem: true,
+                                      ),
                                     ],
                                     if (isDebug) ...[
                                       const SizedBox(width: 8),
@@ -1223,6 +1160,116 @@ class _ContinueWatchingRow extends ConsumerWidget {
     return ContinueWatchingSection(
       title: AppLocalizations.of(context)!.continueWatching,
       items: history,
+    );
+  }
+}
+
+/// Where a row in the provider picker comes from: the extension that
+/// registered it, when that says more than the row's own name, and the
+/// ecosystem it belongs to (CloudStream, Aniyomi, Vega, Seanime).
+class _ProviderOrigin {
+  const _ProviderOrigin({
+    this.extension,
+    this.ecosystem,
+    this.cloudStream = false,
+  });
+
+  /// The extension's name: one extension can register several providers.
+  final String? extension;
+
+  /// The ecosystem's name, shown as its small label.
+  final String? ecosystem;
+
+  /// CloudStream rows have a badge of their own.
+  final bool cloudStream;
+
+  bool matches(String query) =>
+      (extension?.toLowerCase().contains(query) ?? false) ||
+      (ecosystem?.toLowerCase().contains(query) ?? false);
+
+  static _ProviderOrigin of(
+    SkyStreamProvider p, {
+    required AppLocalizations l10n,
+    required List<ExtensionPlugin> installedPlugins,
+    required AniyomiRepository Function() aniyomi,
+  }) {
+    final id = p.packageName;
+    if (p is CloudStreamProvider) {
+      // A CloudStream extension can register several providers (one plugin,
+      // "Netflix" and "Prime Video"): then name the extension too.
+      return _ProviderOrigin(
+        extension: p.plugin.providers.length > 1 ? p.pluginName : null,
+        ecosystem: l10n.cloudStream,
+        cloudStream: true,
+      );
+    }
+    if (AniyomiProvider.isAniyomiId(id)) {
+      // `aniyomi:<extension>/<source>`: one jar registers a source per site
+      // and language, so the extension is named when it isn't the source.
+      final rest = id.substring(AniyomiProvider.idPrefix.length);
+      final slash = rest.indexOf('/');
+      final internalName = slash == -1 ? rest : rest.substring(0, slash);
+      final name = aniyomi().installed[internalName]?.info.name ?? internalName;
+      return _ProviderOrigin(
+        extension: _differs(name, p.name) ? name : null,
+        ecosystem: l10n.aniyomi,
+      );
+    }
+    if (VegaProvider.isVegaId(id)) {
+      return const _ProviderOrigin(ecosystem: 'Vega');
+    }
+    if (SeanimeProvider.isSeanimeId(id)) {
+      return const _ProviderOrigin(ecosystem: 'Seanime');
+    }
+    final split = id.indexOf('::');
+    if (split != -1) {
+      final parent = id.substring(0, split);
+      final plugin = installedPlugins
+          .where((pl) => pl.packageName == parent)
+          .firstOrNull;
+      return _ProviderOrigin(extension: plugin?.name ?? parent);
+    }
+    return const _ProviderOrigin();
+  }
+
+  static bool _differs(String a, String b) =>
+      a.trim().toLowerCase() != b.trim().toLowerCase();
+}
+
+/// A small label after a provider's name in the picker.
+class _ProviderTag extends StatelessWidget {
+  const _ProviderTag(this.text, {this.ecosystem = false});
+
+  final String text;
+
+  /// An ecosystem's label (Aniyomi, Vega, Seanime) rather than an
+  /// extension's name.
+  final bool ecosystem;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final background = ecosystem ? cs.primaryContainer : cs.secondaryContainer;
+    final foreground = ecosystem
+        ? cs.onPrimaryContainer
+        : cs.onSecondaryContainer;
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 120),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          color: foreground,
+          fontWeight: ecosystem ? FontWeight.w600 : FontWeight.w500,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
   }
 }
