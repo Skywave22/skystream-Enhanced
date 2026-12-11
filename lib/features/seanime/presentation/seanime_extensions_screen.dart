@@ -699,11 +699,20 @@ class _SettingsDialogState extends State<_SettingsDialog> {
   late final Map<String, String> _values = {
     ...widget.installed.effectivePrefs,
   };
-  late final Map<String, TextEditingController> _text = {
-    for (final field in widget.installed.manifest.configFields)
-      if (field.type != 'switch' && field.type != 'select')
-        field.name: TextEditingController(text: _values[field.name] ?? ''),
-  };
+
+  /// The text fields' controllers, by setting name.
+  final Map<String, TextEditingController> _text = {};
+
+  @override
+  void initState() {
+    super.initState();
+    for (final field in widget.installed.manifest.configFields) {
+      if (field.type == 'switch' || field.type == 'select') continue;
+      _text[field.name] = TextEditingController(
+        text: _values[field.name] ?? '',
+      );
+    }
+  }
 
   @override
   void dispose() {

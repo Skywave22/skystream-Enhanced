@@ -60,7 +60,10 @@ void main() {
       aniList: SeanimeAniList(dio: Dio(), token: () async => null),
       root: () async => root,
     )..start();
-    addTearDown(repo.dispose);
+    addTearDown(() async {
+      repo.dispose();
+      await repo.idle;
+    });
     return repo;
   }
 
@@ -148,8 +151,7 @@ void main() {
       ..setIncludeDub(true)
       ..setEnabled(true);
     await first.setPreferences('seanime:linked', {'domain': 'c.to'});
-    // Let the queued writes land.
-    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await first.idle;
 
     published.clear();
     final second = make();

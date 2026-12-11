@@ -149,6 +149,9 @@ class SeanimeRepository extends ChangeNotifier implements SeanimeHost {
   /// Completes once what this device saved has been read and published.
   Future<void> get loaded => _loaded;
 
+  /// Completes once every write queued so far is on disk.
+  Future<void> get idle => _writes;
+
   /// Declares the source to the extension manager and reads what is saved,
   /// so a saved active Seanime extension is waited for, not forgotten.
   void start() {
