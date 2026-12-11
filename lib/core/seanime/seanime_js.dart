@@ -58,7 +58,8 @@ String seanimeInvoke(String op, Map<String, dynamic> args) =>
     '    var result = await globalThis.__seanime_ops[${jsonEncode(op)}](${jsonEncode(args)});\n'
     '    finish({ result: result === undefined ? null : result });\n'
     '  } catch (e) {\n'
-    '    finish({ error: (e && e.message) ? String(e.message) : String(e) });\n'
+    '    var say = globalThis.__seanime_message;\n'
+    '    finish({ error: say ? say(e) : (e && e.message) ? String(e.message) : String(e) });\n'
     '  }\n'
     '})();\n';
 
@@ -135,6 +136,14 @@ const String _shim = r'''
     });
     return out;
   }
+  // The last answer an extension couldn't have meant to read: a refusal, an
+  // error, or a web page where data was asked for. An extension that goes on
+  // to read it fails with "cannot read property 'map' of null", which says
+  // nothing to a viewer - see [message].
+  var badAnswer = null;
+  function botCheck(t) {
+    return /Just a moment|__CF\$cv\$params|challenge-platform|cf-chl|DDoS-Guard|captcha/i.test(String(t).slice(0, 20000));
+  }
   function SeanimeResponse(raw) {
     var body = raw._bodyBase64 ? null : raw._body;
     var base64 = raw._bodyBase64;
@@ -169,9 +178,18 @@ const String _shim = r'''
     this.cookies = cookieMap(raw.setCookies);
     this.contentType = raw.headers.get('content-type') || '';
     this.text = text;
+    if (!raw.ok && raw.status >= 400) {
+      badAnswer = 'the site answered HTTP ' + raw.status +
+        (!base64 && botCheck(text()) ? ' with a bot check' : '');
+    }
     this.json = function () {
       var t = text();
-      try { return t === '' ? null : JSON.parse(t); } catch (e) { return null; }
+      try { return t === '' ? null : JSON.parse(t); } catch (e) {
+        if (raw.ok) {
+          badAnswer = botCheck(t) ? 'the site answered with a bot check' : 'the site answered a web page where data was expected';
+        }
+        return null;
+      }
     };
     // Not Seanime's, but extensions check for it before reading bytes.
     this.arrayBuffer = function () {
@@ -762,7 +780,15 @@ const String _shim = r'''
     return parts[parts.length - 1];
   }
   function list(value) { return Array.isArray(value) ? value : []; }
-  function message(e) { return (e && e.message) ? String(e.message) : String(e); }
+  function message(e) {
+    var m = (e && e.message) ? String(e.message) : String(e);
+    // An extension tripping over an answer it couldn't read: the answer.
+    if (badAnswer && e && (e instanceof TypeError || e instanceof SyntaxError) && m.indexOf(badAnswer) < 0) {
+      return badAnswer.charAt(0).toUpperCase() + badAnswer.slice(1) + ' (' + m + ')';
+    }
+    return m;
+  }
+  G.__seanime_message = message;
   function provider() {
     var P = module.exports.Provider;
     if (typeof P !== 'function') throw new Error('The extension has no Provider class');

@@ -121,6 +121,13 @@ void main() {
             case '/moved':
               response.statusCode = HttpStatus.found;
               response.headers.set('location', '/search');
+            case '/blocked':
+              response.statusCode = HttpStatus.forbidden;
+              response.headers.contentType = ContentType.html;
+              response.write('<title>Just a moment...</title>');
+            case '/htmlpage':
+              response.headers.contentType = ContentType.html;
+              response.write('<html><body>Redirecting</body></html>');
             case '/slow':
               await Future<void>.delayed(const Duration(seconds: 4));
               response.write('late');
@@ -214,6 +221,21 @@ class Provider {
   }
 }''', 'run');
         expect(result.value, 'rejected');
+      });
+
+      test('an extension tripping over a refusal is told by the refusal', () async {
+        final code = '''
+class Provider {
+  async run(path) { return (await fetch("$site" + path)).json().data.map(function (x) { return x; }); }
+}''';
+        final blocked = await call(code, 'run', ['/blocked']);
+        expect(blocked.error, startsWith('The site answered HTTP 403 with a bot check ('));
+        final page = await call(code, 'run', ['/htmlpage']);
+        expect(page.error, startsWith('The site answered a web page where data was expected ('));
+        // An extension's own error is its own.
+        final own = await call('''
+class Provider { async run() { await fetch("$site/blocked"); throw new Error("Nothing here"); } }''', 'run');
+        expect(own.error, 'Nothing here');
       });
 
       test("the Seanime server's proxy is skipped, its headers kept", () async {
