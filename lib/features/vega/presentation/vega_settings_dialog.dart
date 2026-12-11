@@ -34,9 +34,12 @@ class _VegaSettingsDialogState extends State<_VegaSettingsDialog> {
   List<VegaSettingField>? _fields;
   final Map<String, Object?> _values = {};
   final Map<String, Object?> _changes = {};
-  final Map<String, TextEditingController> _text = {};
   String? _error;
   String? _running;
+  bool _saving = false;
+
+  /// Bumped on each load, so text fields take the values read back.
+  int _generation = 0;
 
   @override
   void initState() {
@@ -44,29 +47,19 @@ class _VegaSettingsDialogState extends State<_VegaSettingsDialog> {
     unawaited(_load());
   }
 
-  @override
-  void dispose() {
-    for (final controller in _text.values) {
-      controller.dispose();
-    }
-    super.dispose();
-  }
-
   Future<void> _load() async {
+    if (_error != null) setState(() => _error = null);
     try {
       final settings = await widget.provider.settings();
       if (!mounted) return;
       setState(() {
         _error = null;
+        _generation++;
         _fields = [for (final s in settings) s.field];
         for (final s in settings) {
           // What the viewer changed and hasn't saved stays as they left it.
           if (_changes.containsKey(s.field.key)) continue;
           _values[s.field.key] = s.value;
-          if (s.field.type == VegaSettingType.text) {
-            (_text[s.field.key] ??= TextEditingController()).text =
-                '${s.value ?? ''}';
-          }
         }
       });
     } catch (error) {
@@ -84,21 +77,42 @@ class _VegaSettingsDialogState extends State<_VegaSettingsDialog> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       // Save first: an action may read what the viewer just typed.
-      await widget.provider.saveSettings(_changes);
+      if (_changes.isNotEmpty) {
+        await widget.provider.saveSettings(_changes);
+        _saved = true;
+        _changes.clear();
+      }
       await widget.provider.settingsAction(field.key);
     } catch (error) {
       messenger.showSnackBar(SnackBar(content: Text('$error')));
     } finally {
       if (mounted) setState(() => _running = null);
     }
-    _changes.clear();
-    await _load();
+    if (mounted) await _load();
   }
 
+  /// Something was saved through an action already.
+  bool _saved = false;
+
   Future<void> _save() async {
+    if (_saving) return;
     final navigator = Navigator.of(context);
-    await widget.provider.saveSettings(_changes);
-    navigator.pop(_changes.isNotEmpty);
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    if (_changes.isEmpty) {
+      navigator.pop(_saved);
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await widget.provider.saveSettings(_changes);
+      navigator.pop(true);
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.extensionSettingsFailed('$error'))),
+      );
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -107,7 +121,10 @@ class _VegaSettingsDialogState extends State<_VegaSettingsDialog> {
     final fields = _fields;
     final Widget body;
     if (_error != null) {
-      body = Text(l10n.extensionSettingsFailed(_error!));
+      body = Text(
+        l10n.extensionSettingsFailed(_error!),
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      );
     } else if (fields == null) {
       body = const Center(
         child: AppLoadingIndicator(
@@ -126,12 +143,20 @@ class _VegaSettingsDialogState extends State<_VegaSettingsDialog> {
       title: Text(l10n.extensionSettingsTitle(widget.provider.name)),
       content: SizedBox(width: 480, child: body),
       actions: [
+        if (_error != null)
+          TextButton(
+            onPressed: () => unawaited(_load()),
+            child: Text(l10n.retry),
+          ),
         TextButton(
-          onPressed: () => Navigator.pop(context, false),
+          onPressed: () => Navigator.pop(context, _saved),
           child: Text(l10n.cancel),
         ),
         if (fields != null && fields.isNotEmpty)
-          FilledButton(onPressed: _save, child: Text(l10n.save)),
+          FilledButton(
+            onPressed: _saving || _running != null ? null : _save,
+            child: Text(l10n.save),
+          ),
       ],
     );
   }
@@ -199,19 +224,12 @@ class _VegaSettingsDialogState extends State<_VegaSettingsDialog> {
           ),
         );
       case VegaSettingType.text:
-        final controller = _text[field.key] ??= TextEditingController(
-          text: '${value ?? ''}',
-        );
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: TextField(
-            controller: controller,
-            decoration: InputDecoration(
-              labelText: field.label,
-              hintText: field.placeholder.isEmpty ? null : field.placeholder,
-              helperText: field.description.isEmpty ? null : field.description,
-              helperMaxLines: 3,
-            ),
+          child: _VegaTextField(
+            key: ValueKey('${field.key}#$_generation'),
+            field: field,
+            initial: '${value ?? ''}',
             // Empty forgets the value: the provider's own default again.
             onChanged: (text) =>
                 _changes[field.key] = text.trim().isEmpty ? null : text.trim(),
@@ -238,5 +256,50 @@ class _VegaSettingsDialogState extends State<_VegaSettingsDialog> {
                 ),
         );
     }
+  }
+}
+
+/// A text setting, owning its controller; rebuilt with a new key when the
+/// dialog reads the values back.
+class _VegaTextField extends StatefulWidget {
+  const _VegaTextField({
+    super.key,
+    required this.field,
+    required this.initial,
+    required this.onChanged,
+  });
+
+  final VegaSettingField field;
+  final String initial;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_VegaTextField> createState() => _VegaTextFieldState();
+}
+
+class _VegaTextFieldState extends State<_VegaTextField> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final field = widget.field;
+    return TextField(
+      controller: _controller,
+      decoration: InputDecoration(
+        labelText: field.label,
+        hintText: field.placeholder.isEmpty ? null : field.placeholder,
+        helperText: field.description.isEmpty ? null : field.description,
+        helperMaxLines: 3,
+      ),
+      onChanged: widget.onChanged,
+    );
   }
 }

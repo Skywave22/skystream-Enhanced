@@ -4392,10 +4392,10 @@ abstract class AppLocalizations {
   /// **'Add a repository address to browse the extensions it offers and install them here.'**
   String get aniyomiAddRepoDescription;
 
-  /// No description provided for @extensionNeedsSetup.
+  /// Under an installed extension that will not run until its settings are saved
   ///
   /// In en, this message translates to:
-  /// **'Extension Needs Setup'**
+  /// **'Needs setup: open its settings'**
   String get extensionNeedsSetup;
 
   /// No description provided for @extensionSetupHint.

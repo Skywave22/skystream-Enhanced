@@ -3,13 +3,47 @@
 /// update it, switch Vega off, and remove the source with its providers.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skystream/core/extensions/base_provider.dart';
 import 'package:skystream/core/vega/vega_provider.dart';
 import 'package:skystream/core/vega/vega_repository.dart';
+import 'package:skystream/core/vega/vega_runtime.dart';
 import 'package:skystream/core/vega/vega_source.dart';
+
+/// Answers each provider's settings schema from [schemas], by provider id.
+class _SchemaRuntime implements VegaRuntime {
+  _SchemaRuntime(this.schemas);
+  final Map<String, Object?> schemas;
+  final asked = <String>[];
+
+  @override
+  Future<VegaRunResult> run({
+    required String code,
+    required String providerId,
+    required String source,
+    String? exportName,
+    List<String> resolve = const [],
+    Map<String, dynamic> args = const {},
+    VegaProviderState state = const VegaProviderState(),
+    Map<String, dynamic> baseUrls = const {},
+    Duration timeout = VegaRuntime.defaultTimeout,
+    bool personWaiting = false,
+  }) async {
+    asked.add('$providerId:$exportName:$personWaiting');
+    final schema = schemas[providerId];
+    if (schema is Exception) return VegaRunResult(state: state, error: '$schema');
+    return VegaRunResult(value: schema, state: state);
+  }
+
+  @override
+  void dispose() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 const _base =
     'https://raw.githubusercontent.com/Zenda-Cross/vega-providers/refs/heads/main';
@@ -19,8 +53,13 @@ void main() {
   late Map<String, String> site;
   late List<String> fetched;
   late List<List<SkyStreamProvider>> published;
+  late Map<String, int> failOnce;
+  VegaRuntime? runtime;
 
   setUp(() async {
+    VegaRepository.retryDelay = Duration.zero;
+    failOnce = {};
+    runtime = null;
     root = await Directory.systemTemp.createTemp('vega_repo_test');
     fetched = [];
     published = [];
@@ -43,9 +82,16 @@ void main() {
   VegaRepository open() => VegaRepository(
     root: () async => root,
     publish: published.add,
+    runtime: runtime,
     fetch: (url, {fresh = false}) async {
       fetched.add(url);
       final path = url.split('?').first;
+      // A network that drops the next N requests for this file.
+      final drops = failOnce[path] ?? 0;
+      if (drops > 0) {
+        failOnce[path] = drops - 1;
+        throw const SocketException('Connection reset by peer');
+      }
       final body = site[path];
       if (body == null) throw HttpException('404 $path');
       return body;
@@ -221,5 +267,88 @@ void main() {
         .baseUrls(source)
         .timeout(const Duration(seconds: 5));
     expect(urls, isEmpty);
+  });
+
+  group('optional modules', () {
+    test('"not found" is a provider without it; a dropped download is tried again', () async {
+      site['$_base/dist/vega/settings.js'] = 'export const getSettingsSchema = () => []';
+      failOnce['$_base/dist/vega/settings.js'] = 1;
+      final repository = await started();
+      addTearDown(repository.dispose);
+      final source = await repository.addSource('Zenda-Cross');
+      await repository.install(source, repository.manifests[source.key]!.first);
+      final plugin = repository.installed.values.single;
+      expect(plugin.modules, contains('settings'));
+      expect(
+        fetched.where((url) => url.startsWith('$_base/dist/vega/settings.js')),
+        hasLength(2),
+      );
+    });
+
+    test('one that is there but never arrives fails the install, not the series', () async {
+      failOnce['$_base/dist/vega/episodes.js'] = 2;
+      final repository = await started();
+      addTearDown(repository.dispose);
+      final source = await repository.addSource('Zenda-Cross');
+      await expectLater(
+        repository.install(source, repository.manifests[source.key]!.first),
+        throwsA(predicate((e) => '$e'.contains('episodes.js'))),
+      );
+      expect(repository.installed, isEmpty);
+    });
+
+    test('what counts as absent', () {
+      expect(VegaRepository.moduleAbsent(const HttpException('404 x')), isTrue);
+      expect(VegaRepository.moduleAbsent(const FormatException('empty file')), isTrue);
+      expect(VegaRepository.moduleAbsent(const SocketException('reset')), isFalse);
+      expect(VegaRepository.moduleAbsent(TimeoutException('slow')), isFalse);
+    });
+  });
+
+  test('the settings gear stays only where the schema declares fields', () async {
+    site['$_base/manifest.json'] = '''[
+      {"display_name": "A", "value": "a", "version": "1.0"},
+      {"display_name": "B", "value": "b", "version": "1.0"},
+      {"display_name": "C", "value": "c", "version": "1.0"},
+      {"display_name": "D", "value": "d", "version": "1.0"}
+    ]''';
+    for (final p in ['a', 'b', 'c', 'd']) {
+      for (final m in ['catalog', 'posts', 'meta', 'stream']) {
+        site['$_base/dist/$p/$m.js'] = '/* $p $m */';
+      }
+      if (p != 'd') site['$_base/dist/$p/settings.js'] = '/* $p settings */';
+    }
+    final schemas = _SchemaRuntime({
+      'vega:Zenda-Cross/a': [
+        {'key': 'q', 'type': 'toggle', 'label': 'Q'},
+      ],
+      'vega:Zenda-Cross/b': <Object>[],
+      'vega:Zenda-Cross/c': Exception('site down'),
+    });
+    runtime = schemas;
+    final repository = await started();
+    addTearDown(() async {
+      repository.dispose();
+      await repository.closed;
+    });
+    final source = await repository.addSource('Zenda-Cross');
+    for (final entry in repository.manifests[source.key]!) {
+      await repository.install(source, entry);
+    }
+    VegaInstalled plugin(String p) => repository.installed['vega:Zenda-Cross/$p']!;
+
+    // Not asked yet: a settings module is offered.
+    expect(repository.offersSettings(plugin('b')), isTrue);
+    await repository.learnSettings();
+    expect(repository.offersSettings(plugin('a')), isTrue);
+    expect(repository.offersSettings(plugin('b')), isFalse, reason: 'an empty schema');
+    expect(repository.offersSettings(plugin('c')), isTrue, reason: 'unknown keeps the gear');
+    expect(repository.offersSettings(plugin('d')), isFalse, reason: 'no settings module');
+    expect(schemas.asked, hasLength(3));
+    expect(schemas.asked.every((a) => a.endsWith(':getSettingsSchema:false')), isTrue,
+        reason: 'the background check puts no bot check in front of anyone');
+
+    await repository.learnSettings();
+    expect(schemas.asked, hasLength(3), reason: 'once per version');
   });
 }

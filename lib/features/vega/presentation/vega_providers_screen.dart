@@ -43,6 +43,8 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
       if (mounted && _repo.sources.isNotEmpty) {
         unawaited(_refresh(quiet: true));
       }
+      // Which settings modules declare fields, for the gears.
+      if (mounted) unawaited(_repo.learnSettings());
     });
   }
 
@@ -125,6 +127,7 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
     try {
       await _repo.install(source, entry);
       _say(_l10n.vegaProviderInstalled(entry.displayName));
+      unawaited(_repo.learnSettings());
     } catch (error) {
       _say(error.toString());
     }
@@ -154,6 +157,7 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
       nameOf: (entry) => entry.displayName,
       install: (entry) => _repo.install(source, entry),
     );
+    unawaited(_repo.learnSettings());
   }
 
   Future<void> _configure(VegaInstalled plugin) async {
@@ -209,10 +213,14 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
                   onRemove: () => unawaited(_removeSource(source)),
                   onInstallAll: () => unawaited(_installAll(source)),
                   onConfigure: (plugin) => unawaited(_configure(plugin)),
+                  offersSettings: repo.offersSettings,
                   onRetry: () => unawaited(_refresh(quiet: true)),
                   onInstall: (entry) => unawaited(_install(source, entry)),
                   onUpdate: (id) => unawaited(
-                    repo.update(id).catchError((Object e) => _say('$e')),
+                    repo.update(id).then(
+                      (_) => repo.learnSettings(),
+                      onError: (Object e) => _say('$e'),
+                    ),
                   ),
                   onUninstall: (id) => unawaited(repo.uninstall(id)),
                 ),
@@ -374,6 +382,7 @@ class _SourceCard extends StatelessWidget {
     required this.onRemove,
     required this.onInstallAll,
     required this.onConfigure,
+    required this.offersSettings,
     required this.onRetry,
     required this.onInstall,
     required this.onUpdate,
@@ -392,6 +401,7 @@ class _SourceCard extends StatelessWidget {
   final VoidCallback onRemove;
   final VoidCallback onInstallAll;
   final ValueChanged<VegaInstalled> onConfigure;
+  final bool Function(VegaInstalled plugin) offersSettings;
   final VoidCallback onRetry;
   final ValueChanged<VegaManifestEntry> onInstall;
   final ValueChanged<String> onUpdate;
@@ -479,6 +489,7 @@ class _SourceCard extends StatelessWidget {
               busy: working.contains(VegaProvider.idFor(source.key, entry.value)),
               onInstall: () => onInstall(entry),
               onConfigure: onConfigure,
+              offersSettings: offersSettings,
               onUpdate: () => onUpdate(VegaProvider.idFor(source.key, entry.value)),
               onUninstall: () =>
                   onUninstall(VegaProvider.idFor(source.key, entry.value)),
@@ -497,6 +508,7 @@ class _ProviderRow extends StatelessWidget {
     required this.busy,
     required this.onInstall,
     required this.onConfigure,
+    required this.offersSettings,
     required this.onUpdate,
     required this.onUninstall,
   });
@@ -507,6 +519,7 @@ class _ProviderRow extends StatelessWidget {
   final bool busy;
   final VoidCallback onInstall;
   final ValueChanged<VegaInstalled> onConfigure;
+  final bool Function(VegaInstalled plugin) offersSettings;
   final VoidCallback onUpdate;
   final VoidCallback onUninstall;
 
@@ -550,8 +563,9 @@ class _ProviderRow extends StatelessWidget {
               icon: Icon(Icons.system_update_alt_rounded, color: cs.primary),
               onPressed: onUpdate,
             ),
-          // Only providers with a settings module get the gear.
-          if (plugin.modules.contains('settings'))
+          // Only providers whose settings module declares fields get the
+          // gear (see VegaRepository.offersSettings).
+          if (offersSettings(plugin))
             IconButton(
               tooltip: l10n.settings,
               icon: const Icon(Icons.settings_rounded),

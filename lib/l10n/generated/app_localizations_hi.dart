@@ -2518,7 +2518,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'जो एक्सटेंशन उपलब्ध हैं उन्हें ब्राउज़ करने और यहाँ इंस्टॉल करने के लिए रिपॉज़िटरी का पता जोड़ें।';
 
   @override
-  String get extensionNeedsSetup => 'एक्सटेंशन की सेटअप ज़रूरी है';
+  String get extensionNeedsSetup => 'सेटअप ज़रूरी है: इसकी सेटिंग्स खोलें';
 
   @override
   String get extensionSetupHint =>

@@ -526,11 +526,22 @@ class AniyomiRepository {
   /// The extension's own settings screen: what `setupPreferenceScreen`
   /// declares, serialized by the engine from the same prefs file the source
   /// reads at runtime (a Google Drive path, a preferred quality, …).
+  ///
+  /// [source] picks one of a multi-source extension's sources - each keeps
+  /// its own settings, as in Aniyomi; the first configurable one otherwise.
   Future<List<Map<String, dynamic>>> fetchPreferences(
-    AnInstalledPlugin plugin,
-  ) async {
+    AnInstalledPlugin plugin, {
+    AnProviderInfo? source,
+  }) async {
     final channel = await ensureLoaded(plugin);
-    final result = await _host.uiAction(channel, 0, 'preferences');
+    final result = await _host.uiAction(
+      channel,
+      0,
+      'preferences',
+      null,
+      source?.name,
+      source?.lang,
+    );
     return _preferenceList(result);
   }
 
@@ -539,13 +550,18 @@ class AniyomiRepository {
   Future<List<Map<String, dynamic>>> setPluginPreference(
     AnInstalledPlugin plugin,
     String key,
-    Object? value,
-  ) async {
+    Object? value, {
+    AnProviderInfo? source,
+  }) async {
     final channel = await ensureLoaded(plugin);
-    final result = await _host.uiAction(channel, 0, 'setPreference', {
-      'key': key,
-      'value': value,
-    });
+    final result = await _host.uiAction(
+      channel,
+      0,
+      'setPreference',
+      {'key': key, 'value': value},
+      source?.name,
+      source?.lang,
+    );
     return _preferenceList(result);
   }
 

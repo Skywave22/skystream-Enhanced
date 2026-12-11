@@ -797,5 +797,6 @@
   "phoneChangesApply": "लागू करें",
   "phoneChangesReject": "अस्वीकार करें",
   "phoneChangesApplied": "आपके फ़ोन से रिपॉज़िटरी अपडेट हुईं",
-  "phoneChangesFailed": "{count} नहीं जोड़ी जा सकीं"
+  "phoneChangesFailed": "{count} नहीं जोड़ी जा सकीं",
+  "extensionNeedsSetup": "सेटअप ज़रूरी है: इसकी सेटिंग्स खोलें"
 }

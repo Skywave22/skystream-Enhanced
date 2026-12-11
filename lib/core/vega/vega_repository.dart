@@ -127,11 +127,15 @@ class VegaRepository extends ChangeNotifier implements VegaHost {
     _loaded = load();
   }
 
+  /// The last write [dispose] started, for tests that delete the folder.
+  @visibleForTesting
+  Future<void> closed = Future.value();
+
   @override
   void dispose() {
     _disposed = true;
     _stateSave?.cancel();
-    unawaited(_flushStates());
+    unawaited(closed = _flushStates());
     _runtime?.dispose();
     super.dispose();
   }
@@ -248,6 +252,54 @@ class VegaRepository extends ChangeNotifier implements VegaHost {
     return VegaProvider(installed: plugin, host: this);
   }
 
+  /// Whether each installed version's settings module declares any field,
+  /// by `id@version`: SkyStream's own plugins get the gear only when their
+  /// `getSettings()` answers fields, and a Vega provider the same - a
+  /// settings module whose schema is empty (or that a manifest lists for
+  /// every provider) is not a screen to offer.
+  final Map<String, bool> _settingsFields = {};
+  final Set<String> _settingsAsked = {};
+  Future<void>? _learningSettings;
+
+  static String _settingsKey(VegaInstalled plugin) => '${plugin.id}@${plugin.entry.version}';
+
+  /// Whether [plugin] gets a settings gear: it has a settings module and,
+  /// once [learnSettings] asked it, the module declares fields. Unknown
+  /// (not asked yet, or the answer failed) counts as yes - the dialog says
+  /// what went wrong rather than the gear hiding a working screen.
+  bool offersSettings(VegaInstalled plugin) =>
+      plugin.modules.contains('settings') && _settingsFields[_settingsKey(plugin)] != false;
+
+  /// Asks each installed provider with a settings module, one at a time and
+  /// once per version, whether it declares any field. A provider that
+  /// declares none loses its gear.
+  Future<void> learnSettings() => _learningSettings ??= () async {
+    try {
+      await _loaded;
+      // Until none is left unasked: one installed meanwhile is asked too.
+      while (!_disposed) {
+        final plugin = installed.values
+            .where((p) => p.modules.contains('settings') && !_settingsAsked.contains(_settingsKey(p)))
+            .firstOrNull;
+        if (plugin == null) break;
+        final key = _settingsKey(plugin);
+        _settingsAsked.add(key);
+        final provider = providerFor(plugin.id);
+        if (provider == null) continue;
+        try {
+          final fields = await provider.settings(personWaiting: false);
+          _settingsFields[key] = fields.isNotEmpty;
+          if (fields.isEmpty && !_disposed) notifyListeners();
+        } catch (error) {
+          // Not known: the gear stays, and its dialog shows the error.
+          talker.debug('[Vega] settings of ${plugin.id} unreadable: $error');
+        }
+      }
+    } finally {
+      _learningSettings = null;
+    }
+  }();
+
   void setEnabled(bool value) {
     if (enabled == value) return;
     enabled = value;
@@ -312,6 +364,22 @@ class VegaRepository extends ChangeNotifier implements VegaHost {
     }
   }
 
+  /// How long a failed module download waits before its second try.
+  @visibleForTesting
+  static Duration retryDelay = const Duration(milliseconds: 800);
+
+  /// [error] says the file is not there (as opposed to not reachable).
+  @visibleForTesting
+  static bool moduleAbsent(Object error) {
+    if (error is FormatException) return true;
+    if (error is DioException) {
+      final status = error.response?.statusCode;
+      return status == 404 || status == 410 || status == 403;
+    }
+    if (error is HttpException) return error.message.startsWith('404');
+    return false;
+  }
+
   static String _reason(Object error) => error is DioException
       ? (error.response?.statusCode != null
             ? 'HTTP ${error.response!.statusCode}'
@@ -363,17 +431,31 @@ class VegaRepository extends ChangeNotifier implements VegaHost {
       final fresh = entry.version;
       final code = <String, String>{};
       Future<void> download(String module, {required bool required}) async {
-        try {
+        Future<String> once() async {
           final text = await _fetch('$base/$module.js?v=$fresh', fresh: true);
           if (text.trim().isEmpty) throw const FormatException('empty file');
-          code[module] = text;
-        } catch (error) {
-          if (required) {
-            throw VegaSourceException(
-              '${entry.displayName}: $module.js could not be downloaded '
-              '(${_reason(error)})',
-            );
+          return text;
+        }
+
+        try {
+          try {
+            code[module] = await once();
+          } catch (error) {
+            // A provider without the module answers "not found"; anything
+            // else (a timeout, a 5xx) is the network, worth one more try.
+            if (!required && moduleAbsent(error)) return;
+            await Future<void>.delayed(retryDelay);
+            code[module] = await once();
           }
+        } catch (error) {
+          // An optional module that is there but did not arrive fails the
+          // install too: kept quiet, it left a series without episodes or a
+          // provider without its settings until the next update.
+          if (!required && moduleAbsent(error)) return;
+          throw VegaSourceException(
+            '${entry.displayName}: $module.js could not be downloaded '
+            '(${_reason(error)})',
+          );
         }
       }
 

@@ -36,29 +36,55 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
   String? _error;
   bool _saving = false;
 
+  /// The sources with a settings screen of their own. A multi-language
+  /// extension registers one source per language, each with its own
+  /// settings (Aniyomi keeps a prefs file per source), so the dialog asks
+  /// which one - the way a SkyStream plugin lists its sub-providers.
+  late final List<AnProviderInfo> _sources = [
+    for (final p in widget.plugin.providers)
+      if (p.hasSettings) p,
+  ];
+  int _source = 0;
+
+  AnProviderInfo? get _current =>
+      _sources.isEmpty ? null : _sources[_source.clamp(0, _sources.length - 1)];
+
   AniyomiRepository get _repo => ref.read(aniyomiRepositoryProvider);
 
   @override
   void initState() {
     super.initState();
-    _load();
+    unawaited(_load());
   }
 
   Future<void> _load() async {
+    final source = _current;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final prefs = await _repo.fetchPreferences(widget.plugin);
-      if (!mounted) return;
+      final prefs = await _repo.fetchPreferences(widget.plugin, source: source);
+      // The person picked another source meanwhile.
+      if (!mounted || source != _current) return;
       setState(() {
         _prefs = prefs;
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || source != _current) return;
       setState(() {
         _error = '$error';
         _loading = false;
       });
     }
+  }
+
+  static String _sourceLabel(AnProviderInfo source, List<AnProviderInfo> all) {
+    final lang = source.lang;
+    final sameName = all.where((s) => s.name == source.name).length > 1;
+    if (lang == null || lang.isEmpty || lang == 'all') return source.name;
+    return sameName ? lang.toUpperCase() : '${source.name} (${lang.toUpperCase()})';
   }
 
   /// Applies one change and replaces the field list with the engine's
@@ -69,7 +95,12 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
     final l10n = AppLocalizations.of(context)!;
     setState(() => _saving = true);
     try {
-      final prefs = await _repo.setPluginPreference(widget.plugin, key, value);
+      final prefs = await _repo.setPluginPreference(
+        widget.plugin,
+        key,
+        value,
+        source: _current,
+      );
       if (mounted) setState(() => _prefs = prefs);
     } catch (error) {
       messenger.showSnackBar(
@@ -236,11 +267,17 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
           onTap: enabled ? () => unawaited(_pickList(pref)) : null,
         );
       case 'multiSelect':
-        final values = ((pref['value'] as List?) ?? const []).length;
+        final chosen = {for (final v in (pref['value'] as List?) ?? const []) '$v'};
+        final names = [
+          for (final e in (pref['entries'] as List?)?.whereType<Map<dynamic, dynamic>>() ?? const <Map<dynamic, dynamic>>[])
+            if (chosen.contains((e['value'] ?? e['title']).toString())) (e['title'] ?? '').toString(),
+        ];
+        // The extension's own summary when it has one; else what is chosen.
+        final shown = summary.isNotEmpty && !summary.contains('%s') ? summary : names.join(', ');
         return ListTile(
           enabled: enabled,
           title: Text(title),
-          subtitle: Text(summary.isEmpty ? '$values' : summary),
+          subtitle: shown.isEmpty ? null : Text(shown, maxLines: 2, overflow: TextOverflow.ellipsis),
           trailing: const Icon(Icons.arrow_drop_down_rounded),
           onTap: enabled ? () => unawaited(_pickMulti(pref)) : null,
         );
@@ -265,6 +302,34 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
     }
   }
 
+  Widget _body(AppLocalizations l10n) {
+    if (_loading) {
+      return const Padding(
+        padding: EdgeInsets.all(32),
+        child: Center(child: AppLoadingIndicator()),
+      );
+    }
+    if (_error != null) {
+      return SelectableText(
+        l10n.extensionSettingsFailed(_error!),
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      );
+    }
+    if (!_prefs.any((p) => p['type'] != 'category')) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Text(l10n.extensionSettingsEmpty),
+      );
+    }
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [for (final pref in _prefs) _field(pref)],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -272,7 +337,7 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
     return AlertDialog(
       title: Row(
         children: [
-          Expanded(child: Text(l10n.cloudStreamSettings)),
+          Expanded(child: Text(l10n.extensionSettingsTitle(widget.plugin.info.name))),
           if (_saving)
             const SizedBox(
               width: 16,
@@ -285,25 +350,41 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
       ),
       content: SizedBox(
         width: 480,
-        child: _loading
-            ? const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: AppLoadingIndicator()),
-              )
-            : _error != null
-            ? SelectableText(
-                l10n.errorPrefix(_error!),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              )
-            : SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [for (final pref in _prefs) _field(pref)],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_sources.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (var i = 0; i < _sources.length; i++)
+                      ChoiceChip(
+                        label: Text(_sourceLabel(_sources[i], _sources)),
+                        selected: i == _source,
+                        onSelected: _saving || i == _source
+                            ? null
+                            : (_) {
+                                setState(() => _source = i);
+                                unawaited(_load());
+                              },
+                      ),
+                  ],
                 ),
               ),
+            Flexible(child: _body(l10n)),
+          ],
+        ),
       ),
       actions: [
+        if (_error != null)
+          TextButton(
+            onPressed: () => unawaited(_load()),
+            child: Text(l10n.retry),
+          ),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.close),

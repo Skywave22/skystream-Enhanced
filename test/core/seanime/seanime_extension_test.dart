@@ -51,6 +51,33 @@ void main() {
       expect(again.toJson(), manifest.toJson());
     });
 
+    test('one that requires its settings waits for them, as in Seanime', () {
+      Map<String, dynamic> json({required bool requires}) => {
+        'id': 'self-hosted',
+        'name': 'Self hosted',
+        'type': 'onlinestream-provider',
+        'language': 'javascript',
+        'userConfig': {
+          'version': 1,
+          'requiresConfig': requires,
+          'fields': [
+            {'type': 'text', 'name': 'server', 'label': 'Server address'},
+          ],
+        },
+      };
+      final manifest = SeanimeManifest.fromJson(json(requires: true))!;
+      expect(manifest.requiresConfig, isTrue);
+      expect(SeanimeManifest.fromJson(manifest.toJson())!.requiresConfig, isTrue);
+      const source = SeanimeSource(url: 'https://example.com/m.json');
+      final fresh = SeanimeInstalled(source: source, manifest: manifest);
+      expect(fresh.needsSetup, isTrue);
+      expect(fresh.copyWith(prefs: {'server': 'http://nas:8080'}).needsSetup, isFalse);
+      final optional = SeanimeManifest.fromJson(json(requires: false))!;
+      expect(optional.requiresConfig, isFalse);
+      expect(optional.toJson()['userConfig'], isNot(contains('requiresConfig')));
+      expect(SeanimeInstalled(source: source, manifest: optional).needsSetup, isFalse);
+    });
+
     test('of a kind or language the app cannot run is not supported', () {
       SeanimeManifest of(String type, String language) => SeanimeManifest.fromJson(
         {'id': 'x', 'name': 'X', 'type': type, 'language': language},

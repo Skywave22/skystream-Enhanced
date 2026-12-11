@@ -2854,5 +2854,9 @@
         "type": "int"
       }
     }
+  },
+  "extensionNeedsSetup": "Needs setup: open its settings",
+  "@extensionNeedsSetup": {
+    "description": "Under an installed extension that will not run until its settings are saved"
   }
 }

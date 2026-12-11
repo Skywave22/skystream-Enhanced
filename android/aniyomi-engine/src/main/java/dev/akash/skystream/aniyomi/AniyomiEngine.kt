@@ -480,9 +480,15 @@ object AniyomiCore {
     ): Map<String, Any?> {
         val jar = byChannel[channelId]
             ?: throw IllegalStateException("unknown channel $channelId")
-        // Settings address the jar itself: any configurable source in it.
-        if (action == "preferences") return preferencesResponse(jar)
-        if (action == "setPreference") return setPreferenceResponse(jar, value)
+        // Settings address one configurable source of the jar: the one Dart
+        // names (a multi-language jar keeps a prefs file per source), else
+        // the first.
+        if (action == "preferences") {
+            return preferencesResponse(jar, settingsSource(jar, sourceName, sourceLang))
+        }
+        if (action == "setPreference") {
+            return setPreferenceResponse(jar, settingsSource(jar, sourceName, sourceLang), value)
+        }
         val source = resolveSource(jar, action, value, sourceName, sourceLang)
         return when (action) {
             "search" -> {
@@ -504,8 +510,27 @@ object AniyomiCore {
         }
     }
 
-    /** Live preference screens, by channel: reopened on each read, held for writes. */
-    private val preferenceScreens = ConcurrentHashMap<Int, PreferenceScreen>()
+    /**
+     * Live preference screens, by channel and then source id: reopened on
+     * each read, held for writes.
+     */
+    private val preferenceScreens = ConcurrentHashMap<Int, ConcurrentHashMap<Long, PreferenceScreen>>()
+
+    /** The configurable source [sourceName]/[sourceLang] names, else the jar's first. */
+    private fun settingsSource(
+        jar: LoadedJar,
+        sourceName: String?,
+        sourceLang: String?,
+    ): ConfigurableAnimeSource? {
+        val configurable = jar.sources.filterIsInstance<ConfigurableAnimeSource>()
+        if (sourceName != null) {
+            configurable.firstOrNull {
+                it.name == sourceName && (sourceLang.isNullOrEmpty() || it.lang == sourceLang)
+            }?.let { return it }
+            configurable.firstOrNull { it.name == sourceName }?.let { return it }
+        }
+        return configurable.firstOrNull()
+    }
 
     /**
      * The extension's own settings, declared through
@@ -513,10 +538,11 @@ object AniyomiCore {
      * same [SharedPreferences] file the source reads at runtime
      * (`source_<id>`), serialized for the Dart settings dialog.
      */
-    private fun preferencesResponse(jar: LoadedJar): Map<String, Any?> {
-        val source = jar.sources.firstOrNull { it is ConfigurableAnimeSource }
-            as? ConfigurableAnimeSource
-            ?: return mapOf("preferences" to emptyList<Map<String, Any?>>())
+    private fun preferencesResponse(
+        jar: LoadedJar,
+        source: ConfigurableAnimeSource?,
+    ): Map<String, Any?> {
+        if (source == null) return mapOf("preferences" to emptyList<Map<String, Any?>>())
         val context = AniyomiEnv.requireApplication()
         val manager = PreferenceManager(context)
         manager.setSharedPreferencesName("source_${source.id}")
@@ -529,19 +555,24 @@ object AniyomiCore {
                 "Could not open ${source.name} settings: ${describeError(error)}",
             )
         }
-        preferenceScreens[jar.channelId] = screen
+        preferenceScreens.getOrPut(jar.channelId) { ConcurrentHashMap() }[source.id] = screen
         return mapOf("preferences" to preferenceMaps(screen))
     }
 
     /** Applies one written value through the preference's own change pipeline. */
-    private fun setPreferenceResponse(jar: LoadedJar, value: Any?): Map<String, Any?> {
+    private fun setPreferenceResponse(
+        jar: LoadedJar,
+        source: ConfigurableAnimeSource?,
+        value: Any?,
+    ): Map<String, Any?> {
         @Suppress("UNCHECKED_CAST")
         val args = value as? Map<String, Any?>
             ?: throw IllegalArgumentException("setPreference needs a map")
         val key = args["key"] as? String
             ?: throw IllegalArgumentException("setPreference needs a key")
-        if (preferenceScreens[jar.channelId] == null) preferencesResponse(jar)
-        val screen = preferenceScreens[jar.channelId]
+        source ?: throw IllegalStateException("settings are unavailable for this extension")
+        if (preferenceScreens[jar.channelId]?.get(source.id) == null) preferencesResponse(jar, source)
+        val screen = preferenceScreens[jar.channelId]?.get(source.id)
             ?: throw IllegalStateException("settings are unavailable for this extension")
         val pref = findPreference(screen, key)
             ?: throw IllegalArgumentException("unknown setting '$key'")

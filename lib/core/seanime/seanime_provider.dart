@@ -30,6 +30,11 @@ class SeanimeInstalled {
   /// Every setting's value: the person's, or the manifest's default.
   Map<String, String> get effectivePrefs => {...manifest.defaults, ...prefs};
 
+  /// It asks for its settings before it runs and none are saved for this
+  /// form (an update with a new `userConfig.version` asks again).
+  bool get needsSetup =>
+      manifest.requiresConfig && manifest.configFields.isNotEmpty && prefs.isEmpty;
+
   SeanimeInstalled copyWith({
     SeanimeSource? source,
     SeanimeManifest? manifest,
@@ -315,6 +320,11 @@ class SeanimeProvider extends SkyStreamProvider {
     Map<String, dynamic> args, {
     bool personWaiting = false,
   }) async {
+    if (installed.needsSetup) {
+      throw SeanimeSourceException(
+        '$name needs its settings first: open Seanime extensions and tap its gear',
+      );
+    }
     final code = await _host.code(installed);
     if (code == null) throw Exception('$name is not installed');
     final state = await _host.stateOf(installed.id);

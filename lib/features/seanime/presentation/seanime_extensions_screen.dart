@@ -174,6 +174,10 @@ class _SeanimeExtensionsScreenState
     try {
       await _repo.install(source, manifest);
       _say(_l10n.seanimeExtensionInstalled(manifest.name));
+      // One that will not run before its settings are saved asks for them
+      // now, while the person is here (Seanime opens its form the same way).
+      final ext = _repo.installed[SeanimeProvider.idFor(manifest.id)];
+      if (ext != null && ext.needsSetup && mounted) await _configure(ext);
     } catch (error) {
       _say(error.toString());
     }
@@ -677,6 +681,12 @@ class _ExtensionRow extends StatelessWidget {
       if (manifest.lang.isNotEmpty) manifest.lang.toUpperCase(),
       if (manifest.author.isNotEmpty) manifest.author,
     ].join(' · ');
+    final needsSetup = ext?.needsSetup ?? false;
+    final subtitle = [
+      details,
+      if (needsSetup) l10n.extensionNeedsSetup,
+      if (manifest.description.isNotEmpty) manifest.description,
+    ].join('\n');
 
     final Widget trailing;
     if (busy) {
@@ -707,7 +717,10 @@ class _ExtensionRow extends StatelessWidget {
           if (ext.manifest.configFields.isNotEmpty)
             IconButton(
               tooltip: l10n.seanimeExtensionSettings,
-              icon: const Icon(Icons.settings_rounded),
+              icon: Icon(
+                Icons.settings_rounded,
+                color: needsSetup ? cs.error : null,
+              ),
               onPressed: () => onConfigure(ext),
             ),
           IconButton(
@@ -722,14 +735,8 @@ class _ExtensionRow extends StatelessWidget {
     return ListTile(
       leading: _Icon(url: manifest.icon),
       title: Text(manifest.name),
-      subtitle: Text(
-        manifest.description.isEmpty
-            ? details
-            : '$details\n${manifest.description}',
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
-      ),
-      isThreeLine: manifest.description.isNotEmpty,
+      subtitle: Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis),
+      isThreeLine: subtitle.contains('\n'),
       trailing: trailing,
     );
   }

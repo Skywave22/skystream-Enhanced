@@ -164,12 +164,16 @@ class VegaProvider extends SkyStreamProvider {
   bool get hasSettings => installed.modules.contains('settings');
 
   /// The fields its settings module declares, each with the value the
-  /// provider reads now (see [VegaSettingField.valueOf]).
-  Future<List<({VegaSettingField field, Object? value})>> settings() async {
+  /// provider reads now (see [VegaSettingField.valueOf]). [personWaiting]
+  /// is false for the background check of whether there are any, so a bot
+  /// check met on the way is not put in front of anyone.
+  Future<List<({VegaSettingField field, Object? value})>> settings({
+    bool personWaiting = true,
+  }) async {
     final value = await _call(
       'settings',
       exportName: 'getSettingsSchema',
-      personWaiting: true,
+      personWaiting: personWaiting,
     );
     final kv = (await _host.stateOf(packageName)).kv;
     return [

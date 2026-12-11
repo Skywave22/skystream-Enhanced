@@ -2531,7 +2531,8 @@ class AppLocalizationsKn extends AppLocalizations {
       'ಲಭ್ಯವಿರುವ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳನ್ನು ಬ್ರೌಸ್ ಮಾಡಿ ಇಲ್ಲಿ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲು ರಿಪಾಸಿಟರಿ ವಿಳಾಸವನ್ನು ಸೇರಿಸಿ.';
 
   @override
-  String get extensionNeedsSetup => 'ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗೆ ಸೆಟಪ್ ಅಗತ್ಯವಿದೆ';
+  String get extensionNeedsSetup =>
+      'ಸೆಟಪ್ ಅಗತ್ಯವಿದೆ: ಇದರ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ';
 
   @override
   String get extensionSetupHint =>

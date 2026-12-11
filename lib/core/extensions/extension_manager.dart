@@ -98,8 +98,19 @@ class ExtensionManager extends _$ExtensionManager {
     if (_engine == null || _storageService == null) return null;
 
     final path = await _storageService!.getPluginJsPath(plugin);
-    if (!path.startsWith('assets/') && !await File(path).exists()) {
-      return null;
+    if (!path.startsWith('assets/')) {
+      final file = File(path);
+      if (!await file.exists()) return null;
+      // The extensions list asks every installed plugin for its settings.
+      // A script that never names `getSettings` cannot export it (the
+      // runtime looks it up by that name), so it is not evaluated into a
+      // runtime of its own just to answer "none" - on a TV with thirty
+      // plugins that was thirty script loads per visit to the list.
+      try {
+        if (!(await file.readAsString()).contains('getSettings')) return null;
+      } on Object {
+        return null;
+      }
     }
 
     final baseNamespace = plugin.packageName.replaceAll(

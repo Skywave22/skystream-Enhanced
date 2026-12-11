@@ -2517,7 +2517,7 @@ class AppLocalizationsMk extends AppLocalizations {
       'Add a repository address to browse the extensions it offers and install them here.';
 
   @override
-  String get extensionNeedsSetup => 'Extension Needs Setup';
+  String get extensionNeedsSetup => 'Needs setup: open its settings';
 
   @override
   String get extensionSetupHint =>

@@ -98,6 +98,7 @@ class SeanimeManifest {
     this.website = '',
     this.lang = '',
     this.configVersion = 0,
+    this.requiresConfig = false,
     this.configFields = const [],
   });
 
@@ -118,6 +119,11 @@ class SeanimeManifest {
   /// The language of what it finds (`en`, `multi`, ...).
   final String lang;
   final int configVersion;
+
+  /// Seanime's `userConfig.requiresConfig`: it will not run until the person
+  /// saved its settings (a server address, a key) - Seanime itself refuses
+  /// to load it until then.
+  final bool requiresConfig;
   final List<SeanimeConfigField> configFields;
 
   /// Whether the app can run it: a kind it plays, in a language it runs.
@@ -147,6 +153,7 @@ class SeanimeManifest {
     if (configFields.isNotEmpty)
       'userConfig': {
         'version': configVersion,
+        if (requiresConfig) 'requiresConfig': true,
         'fields': [for (final f in configFields) f.toJson()],
       },
   };
@@ -173,6 +180,7 @@ class SeanimeManifest {
       website: text('website'),
       lang: text('lang'),
       configVersion: config is Map ? (config['version'] as num?)?.toInt() ?? 0 : 0,
+      requiresConfig: config is Map && config['requiresConfig'] == true,
       configFields: [
         if (config is Map && config['fields'] is List)
           for (final f in config['fields'] as List)

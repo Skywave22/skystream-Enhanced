@@ -579,6 +579,17 @@ void main() {
     expect(write.action, 'setPreference');
     expect((write.value as Map)['key'], 'drivePath');
     expect((write.value as Map)['value'], '/new');
+    expect(write.sourceName, isNull, reason: 'no source named: the first');
+
+    // A multi-language extension keeps settings per source: the one asked
+    // for is the one read and written.
+    const spanish = AnProviderInfo(name: 'Example', lang: 'es', hasSettings: true);
+    await first.repo.fetchPreferences(installed, source: spanish);
+    expect(host.actions.last.sourceName, 'Example');
+    expect(host.actions.last.sourceLang, 'es');
+    await first.repo.setPluginPreference(installed, 'drivePath', '/es', source: spanish);
+    expect(host.actions.last.action, 'setPreference');
+    expect(host.actions.last.sourceLang, 'es');
   });
 
   test('a provider call loads the jar once and addresses it by its channel', () async {

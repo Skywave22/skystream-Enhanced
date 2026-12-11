@@ -797,5 +797,6 @@
   "phoneChangesApply": "ಅನ್ವಯಿಸಿ",
   "phoneChangesReject": "ತಿರಸ್ಕರಿಸಿ",
   "phoneChangesApplied": "ನಿಮ್ಮ ಫೋನ್‌ನಿಂದ ರೆಪೊಸಿಟರಿಗಳನ್ನು ಅಪ್‌ಡೇಟ್ ಮಾಡಲಾಗಿದೆ",
-  "phoneChangesFailed": "{count} ಸೇರಿಸಲಾಗಲಿಲ್ಲ"
+  "phoneChangesFailed": "{count} ಸೇರಿಸಲಾಗಲಿಲ್ಲ",
+  "extensionNeedsSetup": "ಸೆಟಪ್ ಅಗತ್ಯವಿದೆ: ಇದರ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ"
 }
