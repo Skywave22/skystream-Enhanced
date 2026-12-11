@@ -567,10 +567,18 @@ class SubtitleSearch extends _$SubtitleSearch {
   }
 }
 
+/// The language subtitles are searched in and Auto turns on: the one last
+/// picked, kept in the player's settings across videos and launches.
 @riverpod
 class SubtitleLanguage extends _$SubtitleLanguage {
   @override
-  String build() => 'en';
+  String build() =>
+      ref.watch(playerSettingsProvider).asData?.value.subtitleLanguage ?? 'en';
 
-  void set(String lang) => state = lang;
+  void set(String lang) {
+    state = lang;
+    unawaited(
+      ref.read(playerSettingsProvider.notifier).setSubtitleLanguage(lang),
+    );
+  }
 }

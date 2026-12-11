@@ -158,6 +158,10 @@ class PlayerSettings {
   /// ISO language code prefers a matching track on each newly opened video.
   final String preferredAudioLanguage;
 
+  /// The language subtitles are searched in and Auto turns on, as last
+  /// picked in the subtitle search. English until one is.
+  final String subtitleLanguage;
+
   final bool hardwareDecoding;
 
   /// Which engine the built-in player runs on. Defaults to [PlayerEngine.vlc].
@@ -249,6 +253,7 @@ class PlayerSettings {
     this.subtitleEncoding = '',
     this.subtitleDefault = SubtitleDefault.auto,
     this.preferredAudioLanguage = '',
+    this.subtitleLanguage = 'en',
     this.hardwareDecoding = true,
     this.engine = PlayerEngine.vlc,
     this.preferredPlayer,
@@ -292,6 +297,7 @@ class PlayerSettings {
     String? subtitleEncoding,
     SubtitleDefault? subtitleDefault,
     String? preferredAudioLanguage,
+    String? subtitleLanguage,
     bool? hardwareDecoding,
     PlayerEngine? engine,
     String? preferredPlayer,
@@ -339,6 +345,7 @@ class PlayerSettings {
       subtitleDefault: subtitleDefault ?? this.subtitleDefault,
       preferredAudioLanguage:
           preferredAudioLanguage ?? this.preferredAudioLanguage,
+      subtitleLanguage: subtitleLanguage ?? this.subtitleLanguage,
       hardwareDecoding: hardwareDecoding ?? this.hardwareDecoding,
       engine: engine ?? this.engine,
       preferredPlayer: clearPreferredPlayer
@@ -487,6 +494,11 @@ class PlayerSettingsNotifier extends _$PlayerSettingsNotifier {
       'player_audio_language',
     );
     final preferredAudioLanguage = languageCodeOf(savedAudioLanguage) ?? '';
+    final subtitleLanguage =
+        languageCodeOf(
+          storage.getPlayerSetting<String>('player_subtitle_language'),
+        ) ??
+        'en';
     final prefPlayer = storage.getPlayerSetting<String>('player_preferred');
     final engine = PlayerEngine.fromName(
       storage.getPlayerSetting<String>('player_engine'),
@@ -588,6 +600,7 @@ class PlayerSettingsNotifier extends _$PlayerSettingsNotifier {
       subtitleEncoding: subEncoding,
       subtitleDefault: subtitleDefault,
       preferredAudioLanguage: preferredAudioLanguage,
+      subtitleLanguage: subtitleLanguage,
       hardwareDecoding: hwDec,
       engine: engine,
       preferredPlayer: prefPlayer,
@@ -710,6 +723,15 @@ class PlayerSettingsNotifier extends _$PlayerSettingsNotifier {
     _update(
       (PlayerSettings c) => c.copyWith(preferredAudioLanguage: normalized),
     );
+  }
+
+  /// The subtitle search's language, kept for the next video and the next
+  /// launch. A code the app doesn't know is not kept.
+  Future<void> setSubtitleLanguage(String language) async {
+    final normalized = languageCodeOf(language);
+    if (normalized == null) return;
+    await _repository.setPlayerSetting('player_subtitle_language', normalized);
+    _update((PlayerSettings c) => c.copyWith(subtitleLanguage: normalized));
   }
 
   Future<void> setHardwareDecoding(bool val) async {

@@ -20,6 +20,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:skystream/core/storage/settings_repository.dart';
 import 'package:skystream/features/player/domain/entity/subtitle_model.dart';
 import 'package:skystream/features/player/domain/side_car_subtitles.dart';
 import 'package:skystream/features/player/domain/subtitle_search_target.dart';
@@ -31,6 +32,7 @@ import 'package:skystream/features/settings/presentation/player_settings_provide
 import 'package:skystream/l10n/generated/app_localizations.dart';
 
 import 'fake_vlc_engine.dart';
+import 'vlc_screen_harness.dart' show MemorySettings;
 
 const Size _tv = Size(2560, 1440);
 
@@ -262,6 +264,7 @@ void main() {
       List<(int?, int?)> episodes,
       FakeVlcEngine engine,
       List<bool> closed,
+      MemorySettings store,
     })
   >
   pumpSearch(
@@ -298,9 +301,11 @@ void main() {
     final downloads = <OnlineSubtitle>[];
     final episodes = <(int?, int?)>[];
     final closed = <bool>[];
+    final store = MemorySettings();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          settingsRepositoryProvider.overrideWithValue(store),
           playerSettingsProvider.overrideWithBuild((_, _) => settings),
           subtitleSearchProvider.overrideWith(
             () => _StubDownload(downloads, downloadPath, episodes),
@@ -362,6 +367,7 @@ void main() {
       episodes: episodes,
       engine: engine,
       closed: closed,
+      store: store,
     );
   }
 
@@ -842,6 +848,8 @@ void main() {
       await tester.tap(find.text('Telugu'));
       await tester.pumpAndSettle();
       expect(page.provider.calls.last.language, 'te');
+      // Kept for the next video and the next launch.
+      expect(page.store.stored['player_subtitle_language'], 'te');
     });
 
     testWidgets('down into the languages lands on the one searched in, and '
