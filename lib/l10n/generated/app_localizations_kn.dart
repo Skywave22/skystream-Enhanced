@@ -2926,4 +2926,91 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get frameRateMatchOffDetail =>
       'ಟಿವಿಯ ರಿಫ್ರೆಶ್ ದರವನ್ನು ಹಾಗೆಯೇ ಇಡುತ್ತದೆ. 60 Hz ಟಿವಿಯಲ್ಲಿ 24 fps ಚಲನಚಿತ್ರಗಳು ತಡವರಿಸಬಹುದು.';
+
+  @override
+  String get extensionsInstallAll => 'ಎಲ್ಲವನ್ನೂ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ';
+
+  @override
+  String extensionsInstallAllConfirm(int count, String repository) {
+    return '$repository ನಿಂದ $count ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಬೇಕೆ?';
+  }
+
+  @override
+  String get extensionsInstallAllConfirmBody =>
+      'ಈ ರೆಪೊಸಿಟರಿಯಿಂದ ಈಗಾಗಲೇ ಇನ್‌ಸ್ಟಾಲ್ ಆಗಿರುವ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳು ಹೊಸ ಆವೃತ್ತಿ ಇದ್ದರೆ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತವೆ. ಬೇರೆ ರೆಪೊಸಿಟರಿಯಿಂದ ಇನ್‌ಸ್ಟಾಲ್ ಆದವುಗಳನ್ನು ಬದಲಾಯಿಸುವುದಿಲ್ಲ.';
+
+  @override
+  String extensionsInstallAllNothing(String repository) {
+    return '$repository ನಲ್ಲಿರುವ ಎಲ್ಲವೂ ಇನ್‌ಸ್ಟಾಲ್ ಆಗಿದೆ ಮತ್ತು ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ.';
+  }
+
+  @override
+  String extensionsInstallAllProgress(String name, int done, int total) {
+    return '$name ಇನ್‌ಸ್ಟಾಲ್ ಆಗುತ್ತಿದೆ ($done/$total)';
+  }
+
+  @override
+  String extensionsInstallAllDone(int installed, int updated, int failed) {
+    return '$installed ಇನ್‌ಸ್ಟಾಲ್ · $updated ಅಪ್‌ಡೇಟ್ · $failed ವಿಫಲ';
+  }
+
+  @override
+  String get extensionsInstallAllStop => 'ನಿಲ್ಲಿಸಿ';
+
+  @override
+  String extensionSettingsTitle(String name) {
+    return '$name ಸೆಟ್ಟಿಂಗ್‌ಗಳು';
+  }
+
+  @override
+  String get extensionSettingsEmpty =>
+      'ಈ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗೆ ಈಗ ಯಾವುದೇ ಸೆಟ್ಟಿಂಗ್‌ಗಳಿಲ್ಲ.';
+
+  @override
+  String extensionSettingsFailed(String error) {
+    return 'ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಲಾಗಲಿಲ್ಲ: $error';
+  }
+
+  @override
+  String get extensionSettingsSaved => 'ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ';
+
+  @override
+  String get manageFromPhone => 'ಫೋನ್‌ನಿಂದ ನಿರ್ವಹಿಸಿ';
+
+  @override
+  String get manageFromPhoneHint =>
+      'ಅದೇ ವೈ-ಫೈನಲ್ಲಿರುವ ಫೋನ್‌ನಿಂದ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ರೆಪೊಸಿಟರಿಗಳನ್ನು ಸೇರಿಸಿ ಅಥವಾ ತೆಗೆದುಹಾಕಿ. ಪ್ರತಿ ಬದಲಾವಣೆಯನ್ನು ನೀವು ಇಲ್ಲಿ ದೃಢೀಕರಿಸುತ್ತೀರಿ.';
+
+  @override
+  String get manageFromPhoneNoNetwork =>
+      'ಮೊದಲು ಈ ಸಾಧನವನ್ನು ವೈ-ಫೈ ಅಥವಾ ಈಥರ್ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ.';
+
+  @override
+  String manageFromPhoneFailed(String error) {
+    return 'ಫೋನ್ ನಿರ್ವಹಣೆ ಆರಂಭಿಸಲಾಗಲಿಲ್ಲ: $error';
+  }
+
+  @override
+  String get phoneChangesTitle => 'ರೆಪೊಸಿಟರಿ ಬದಲಾವಣೆಗಳನ್ನು ದೃಢೀಕರಿಸಿ';
+
+  @override
+  String get phoneChangesAdd => 'ಸೇರಿಸಿ';
+
+  @override
+  String get phoneChangesRemove => 'ತೆಗೆದುಹಾಕಿ';
+
+  @override
+  String get phoneChangesApply => 'ಅನ್ವಯಿಸಿ';
+
+  @override
+  String get phoneChangesReject => 'ತಿರಸ್ಕರಿಸಿ';
+
+  @override
+  String get phoneChangesApplied =>
+      'ನಿಮ್ಮ ಫೋನ್‌ನಿಂದ ರೆಪೊಸಿಟರಿಗಳನ್ನು ಅಪ್‌ಡೇಟ್ ಮಾಡಲಾಗಿದೆ';
+
+  @override
+  String phoneChangesFailed(int count) {
+    return '$count ಸೇರಿಸಲಾಗಲಿಲ್ಲ';
+  }
 }

@@ -13,6 +13,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/custom_widgets.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/text_input_dialog.dart';
+import '../../extensions/widgets/bulk_install.dart';
 import 'extension_ui/extension_settings_flow.dart';
 
 /// Settings → CloudStream Extensions: the global switch, repositories, and installed plugins.
@@ -340,6 +341,35 @@ class _RepositoryCard extends ConsumerWidget {
     }
   }
 
+  /// Installs what this repository offers that isn't here, and updates what was installed from
+  /// it; an extension of the same name installed from another repository is left alone.
+  Future<void> _installAll(BuildContext context, WidgetRef ref) async {
+    final notifier = ref.read(cloudStreamRepositoryProvider.notifier);
+    final state = ref.read(cloudStreamRepositoryProvider);
+    final plan = planBulkInstall<CsPluginInfo>(repo.plugins, (plugin) {
+      final mine = state.installedFor(plugin);
+      if (mine != null) {
+        return state.updateFor(mine) != null ? BulkStanding.outdated : BulkStanding.current;
+      }
+      final elsewhere = state.installed.any((p) => p.info.internalName == plugin.internalName);
+      return elsewhere ? BulkStanding.otherRepository : BulkStanding.missing;
+    });
+    await runBulkInstall<CsPluginInfo>(
+      context: context,
+      repositoryName: repo.name,
+      plan: plan,
+      nameOf: (plugin) => plugin.name,
+      install: (plugin) async {
+        // The newest this repository offers, which an update installs.
+        final mine = ref.read(cloudStreamRepositoryProvider).installedFor(plugin);
+        final target = mine == null ? plugin : (ref.read(cloudStreamRepositoryProvider).updateFor(mine) ?? plugin);
+        final installed = await notifier.install(target);
+        final error = installed.loadError;
+        if (error != null) throw StateError(error);
+      },
+    );
+  }
+
   Future<void> _refresh(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context)!;
@@ -389,6 +419,12 @@ class _RepositoryCard extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (repo.plugins.isNotEmpty)
+                  IconButton(
+                    tooltip: l10n.extensionsInstallAll,
+                    icon: const Icon(Icons.download_for_offline_outlined),
+                    onPressed: state.enabled ? () => unawaited(_installAll(context, ref)) : null,
+                  ),
                 IconButton(
                   tooltip: l10n.cloudStreamRefreshRepository,
                   icon: const Icon(Icons.refresh_rounded),

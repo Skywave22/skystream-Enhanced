@@ -4943,6 +4943,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keeps the TV\'s refresh rate as it is. 24 fps films can stutter on a 60 Hz TV.'**
   String get frameRateMatchOffDetail;
+
+  /// Button on an extension repository that installs every extension it offers (and updates the ones installed from it).
+  ///
+  /// In en, this message translates to:
+  /// **'Install all'**
+  String get extensionsInstallAll;
+
+  /// Confirmation title before installing many extensions from one repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Install {count} extensions from {repository}?'**
+  String extensionsInstallAllConfirm(int count, String repository);
+
+  /// Body of the install-all confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions already installed from this repository are updated when it has a newer version. Ones installed from another repository are left alone.'**
+  String get extensionsInstallAllConfirmBody;
+
+  /// Snackbar when install-all has nothing to do.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in {repository} is installed and up to date.'**
+  String extensionsInstallAllNothing(String repository);
+
+  /// Progress line while installing all extensions of a repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing {name} ({done} of {total})'**
+  String extensionsInstallAllProgress(String name, int done, int total);
+
+  /// Summary after install-all.
+  ///
+  /// In en, this message translates to:
+  /// **'{installed} installed · {updated} updated · {failed} failed'**
+  String extensionsInstallAllDone(int installed, int updated, int failed);
+
+  /// Stops an install-all run after the extension being installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get extensionsInstallAllStop;
+
+  /// Title of an extension's own settings dialog; name is the extension.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} settings'**
+  String extensionSettingsTitle(String name);
+
+  /// Shown when an extension's settings screen lists nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension has no settings right now.'**
+  String get extensionSettingsEmpty;
+
+  /// An extension's settings could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the settings: {error}'**
+  String extensionSettingsFailed(String error);
+
+  /// Snackbar after saving an extension's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings saved'**
+  String get extensionSettingsSaved;
+
+  /// Button that shows a QR code so repositories can be added from a phone on the same network.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage from phone'**
+  String get manageFromPhone;
+
+  /// Explanation under the QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with a phone on the same Wi-Fi to add or remove repositories. You confirm each change here.'**
+  String get manageFromPhoneHint;
+
+  /// No local network address to serve the phone page on.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect this device to Wi-Fi or Ethernet first.'**
+  String get manageFromPhoneNoNetwork;
+
+  /// The local server could not start.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start phone management: {error}'**
+  String manageFromPhoneFailed(String error);
+
+  /// Title of the dialog that confirms changes sent from a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm repository changes'**
+  String get phoneChangesTitle;
+
+  /// Section label: repositories the phone wants to add.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get phoneChangesAdd;
+
+  /// Section label: repositories the phone wants to remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get phoneChangesRemove;
+
+  /// Accepts the changes sent from a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get phoneChangesApply;
+
+  /// Rejects the changes sent from a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get phoneChangesReject;
+
+  /// Snackbar after applying changes from a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Repositories updated from your phone'**
+  String get phoneChangesApplied;
+
+  /// Some repositories from the phone failed to add.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} could not be added'**
+  String phoneChangesFailed(int count);
 }
 
 class _AppLocalizationsDelegate

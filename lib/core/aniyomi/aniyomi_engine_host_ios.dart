@@ -143,7 +143,8 @@ class IosAniyomiEngineHost implements AniyomiEngineHost {
       _invoke<void>('typeText', {'session': session, 'node': node, 'text': text});
 
   @override
-  Future<void> unloadJar(String jarUrl) => _invoke<void>('unloadJar', {'jarUrl': jarUrl});
+  Future<void> unloadJar(String jarUrl, {bool forget = false}) =>
+      _invoke<void>('unloadJar', {'jarUrl': jarUrl, 'forget': forget});
 
   @override
   Future<void> dispose() async {

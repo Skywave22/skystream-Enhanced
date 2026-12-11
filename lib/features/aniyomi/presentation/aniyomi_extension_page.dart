@@ -12,6 +12,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/custom_widgets.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/text_input_dialog.dart';
+import '../../extensions/widgets/bulk_install.dart';
 import '../../home/presentation/home_provider.dart';
 import 'aniyomi_settings_dialog.dart';
 
@@ -26,6 +27,13 @@ class AniyomiExtensionPage extends ConsumerStatefulWidget {
 }
 
 class _AniyomiExtensionPageState extends ConsumerState<AniyomiExtensionPage> {
+  @override
+  void initState() {
+    super.initState();
+    // Gears for extensions installed before installs read their settings.
+    unawaited(ref.read(aniyomiRepositoryProvider).learnUnknown());
+  }
+
   /// Lands Home on what was just installed. Matched by the extension itself,
   /// not by a computed id: the registered provider's name carries the source's
   /// own name and language ("AnimeOnsen (en)"), which the extension's display
@@ -553,6 +561,32 @@ class _RepositoryHeader extends StatelessWidget {
     }
   }
 
+  /// Installs what this repository offers that isn't here, and updates what
+  /// was installed from it; see [planBulkInstall].
+  Future<void> _installAll(BuildContext context) async {
+    final plan = planBulkInstall<AnPluginInfo>(repository.plugins, (plugin) {
+      final installed = repo.installed[plugin.internalName];
+      if (installed == null) return BulkStanding.missing;
+      if (installed.info.repositoryUrl != repository.url) {
+        return BulkStanding.otherRepository;
+      }
+      return plugin.version > installed.info.version
+          ? BulkStanding.outdated
+          : BulkStanding.current;
+    });
+    await runBulkInstall<AnPluginInfo>(
+      context: context,
+      repositoryName: repository.name,
+      plan: plan,
+      nameOf: (plugin) => plugin.name,
+      install: (plugin) async {
+        await repo.installPluginFromUrl(plugin);
+        onChanged();
+      },
+    );
+    onChanged();
+  }
+
   Future<void> _refresh(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context)!;
@@ -615,8 +649,21 @@ class _RepositoryHeader extends StatelessWidget {
                     : cs.onSurfaceVariant,
               ),
             ),
-            trailing: Icon(
-              expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (repository.plugins.isNotEmpty)
+                  IconButton(
+                    tooltip: l10n.extensionsInstallAll,
+                    icon: const Icon(Icons.download_for_offline_outlined),
+                    onPressed: () => unawaited(_installAll(context)),
+                  ),
+                Icon(
+                  expanded
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                ),
+              ],
             ),
           ),
           if (expanded)

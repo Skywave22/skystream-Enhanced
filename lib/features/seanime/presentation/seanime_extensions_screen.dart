@@ -12,6 +12,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/custom_widgets.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/text_input_dialog.dart';
+import '../../extensions/widgets/bulk_install.dart';
 import '../../tracking/presentation/tracking_auth_provider.dart';
 
 /// Seanime marketplaces and the extensions they list: add a marketplace or a
@@ -177,6 +178,31 @@ class _SeanimeExtensionsScreenState
     }
   }
 
+  /// Installs what [source] lists that runs here and isn't installed, and
+  /// updates what was installed from it; see [planBulkInstall].
+  Future<void> _installAll(SeanimeSource source) async {
+    final updates = _repo.updates();
+    final runnable = [
+      ...?_repo.manifests[source.key]?.where((m) => m.isSupported),
+    ];
+    final plan = planBulkInstall<SeanimeManifest>(runnable, (manifest) {
+      final id = SeanimeProvider.idFor(manifest.id);
+      final ext = _repo.installed[id];
+      if (ext == null) return BulkStanding.missing;
+      if (ext.source.key != source.key) return BulkStanding.otherRepository;
+      return updates.containsKey(id)
+          ? BulkStanding.outdated
+          : BulkStanding.current;
+    });
+    await runBulkInstall<SeanimeManifest>(
+      context: context,
+      repositoryName: source.displayName,
+      plan: plan,
+      nameOf: (manifest) => manifest.name,
+      install: (manifest) => _repo.install(source, manifest),
+    );
+  }
+
   Future<void> _configure(SeanimeInstalled ext) async {
     final values = await showDialog<Map<String, String>>(
       context: context,
@@ -232,6 +258,7 @@ class _SeanimeExtensionsScreenState
                   updates: updates,
                   working: repo.working,
                   onRemove: () => unawaited(_removeSource(source)),
+                  onInstallAll: () => unawaited(_installAll(source)),
                   onRetry: () => unawaited(_refresh(quiet: true)),
                   onInstall: (m) => unawaited(_install(source, m)),
                   onUpdate: (id) => unawaited(
@@ -473,6 +500,7 @@ class _SourceCard extends StatelessWidget {
     required this.updates,
     required this.working,
     required this.onRemove,
+    required this.onInstallAll,
     required this.onRetry,
     required this.onInstall,
     required this.onUpdate,
@@ -490,6 +518,7 @@ class _SourceCard extends StatelessWidget {
   final Map<String, SeanimeManifest> updates;
   final Set<String> working;
   final VoidCallback onRemove;
+  final VoidCallback onInstallAll;
   final VoidCallback onRetry;
   final ValueChanged<SeanimeManifest> onInstall;
   final ValueChanged<String> onUpdate;
@@ -533,10 +562,21 @@ class _SourceCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            trailing: IconButton(
-              tooltip: l10n.seanimeRemoveSource,
-              icon: const Icon(Icons.delete_outline_rounded),
-              onPressed: onRemove,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (runnable.isNotEmpty)
+                  IconButton(
+                    tooltip: l10n.extensionsInstallAll,
+                    icon: const Icon(Icons.download_for_offline_outlined),
+                    onPressed: onInstallAll,
+                  ),
+                IconButton(
+                  tooltip: l10n.seanimeRemoveSource,
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  onPressed: onRemove,
+                ),
+              ],
             ),
           ),
           if (error != null)

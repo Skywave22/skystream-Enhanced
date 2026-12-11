@@ -183,9 +183,12 @@ class AndroidAniyomiEngineHost implements AniyomiEngineHost {
   }
 
   @override
-  Future<void> unloadJar(String jarUrl) async {
+  Future<void> unloadJar(String jarUrl, {bool forget = false}) async {
     try {
-      await _channel.invokeMethod<void>('unloadJar', {'jarUrl': jarUrl});
+      await _channel.invokeMethod<void>('unloadJar', {
+        'jarUrl': jarUrl,
+        'forget': forget,
+      });
     } on Exception catch (e) {
       _fail(e, 'unloadJar');
     }

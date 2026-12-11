@@ -7,6 +7,7 @@ import '../domain/entity/multimedia_item.dart';
 import '../extensions/base_provider.dart';
 import '../logger/app_logger.dart';
 import 'vega_runtime.dart';
+import 'vega_settings.dart';
 import 'vega_source.dart';
 
 /// A provider installed on this device: its manifest entry, the source it
@@ -155,6 +156,54 @@ class VegaProvider extends SkyStreamProvider {
     );
     _host.saveState(packageName, result.state);
     return result.valueOrThrow;
+  }
+
+  // --------------------------------------------------------------- settings
+
+  /// Whether it has a settings screen: its `settings` module is installed.
+  bool get hasSettings => installed.modules.contains('settings');
+
+  /// The fields its settings module declares, each with the value the
+  /// provider reads now (see [VegaSettingField.valueOf]).
+  Future<List<({VegaSettingField field, Object? value})>> settings() async {
+    final value = await _call(
+      'settings',
+      exportName: 'getSettingsSchema',
+      personWaiting: true,
+    );
+    final kv = (await _host.stateOf(packageName)).kv;
+    return [
+      for (final field in VegaSettingField.listFrom(value))
+        (field: field, value: field.valueOf(kv[field.key])),
+    ];
+  }
+
+  /// Stores [changes] (field key to value; null forgets the key) where the
+  /// provider reads them, its kvStore. What it built from the old values -
+  /// its Home rows - is read afresh.
+  Future<void> saveSettings(Map<String, Object?> changes) async {
+    if (changes.isEmpty) return;
+    final state = await _host.stateOf(packageName);
+    _host.saveState(
+      packageName,
+      VegaProviderState(
+        state: state.state,
+        kv: vegaKvWith(state.kv, changes),
+        cookies: state.cookies,
+      ),
+    );
+    _catalog = null;
+  }
+
+  /// Runs a button field's action (`onSettingsAction`).
+  Future<void> settingsAction(String key) async {
+    await _call(
+      'settings',
+      exportName: 'onSettingsAction',
+      args: {'key': key},
+      personWaiting: true,
+    );
+    _catalog = null;
   }
 
   Future<List<VegaCatalog>> catalog() => _catalog ??= () async {

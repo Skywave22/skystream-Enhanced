@@ -73,7 +73,9 @@ abstract interface class AniyomiEngineHost {
   Future<void> typeText(int session, int node, String text);
 
   /// Releases [jarUrl]'s channel: screens it opened close, downloads stop.
-  Future<void> unloadJar(String jarUrl);
+  /// [forget] also deletes the engine's cached copy of the package, so the
+  /// next load downloads it again: an update served from the same URL.
+  Future<void> unloadJar(String jarUrl, {bool forget = false});
 
   /// Disposes this host and every channel it holds.
   Future<void> dispose();
@@ -173,7 +175,7 @@ class MockAniyomiEngineHost implements AniyomiEngineHost {
   Future<void> typeText(int session, int node, String text) async {}
 
   @override
-  Future<void> unloadJar(String jarUrl) async {}
+  Future<void> unloadJar(String jarUrl, {bool forget = false}) async {}
 
   @override
   Future<void> dispose() async {}

@@ -2913,4 +2913,90 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get frameRateMatchOffDetail =>
       'Keeps the TV\'s refresh rate as it is. 24 fps films can stutter on a 60 Hz TV.';
+
+  @override
+  String get extensionsInstallAll => 'Install all';
+
+  @override
+  String extensionsInstallAllConfirm(int count, String repository) {
+    return 'Install $count extensions from $repository?';
+  }
+
+  @override
+  String get extensionsInstallAllConfirmBody =>
+      'Extensions already installed from this repository are updated when it has a newer version. Ones installed from another repository are left alone.';
+
+  @override
+  String extensionsInstallAllNothing(String repository) {
+    return 'Everything in $repository is installed and up to date.';
+  }
+
+  @override
+  String extensionsInstallAllProgress(String name, int done, int total) {
+    return 'Installing $name ($done of $total)';
+  }
+
+  @override
+  String extensionsInstallAllDone(int installed, int updated, int failed) {
+    return '$installed installed · $updated updated · $failed failed';
+  }
+
+  @override
+  String get extensionsInstallAllStop => 'Stop';
+
+  @override
+  String extensionSettingsTitle(String name) {
+    return '$name settings';
+  }
+
+  @override
+  String get extensionSettingsEmpty =>
+      'This extension has no settings right now.';
+
+  @override
+  String extensionSettingsFailed(String error) {
+    return 'Couldn\'t open the settings: $error';
+  }
+
+  @override
+  String get extensionSettingsSaved => 'Settings saved';
+
+  @override
+  String get manageFromPhone => 'Manage from phone';
+
+  @override
+  String get manageFromPhoneHint =>
+      'Scan with a phone on the same Wi-Fi to add or remove repositories. You confirm each change here.';
+
+  @override
+  String get manageFromPhoneNoNetwork =>
+      'Connect this device to Wi-Fi or Ethernet first.';
+
+  @override
+  String manageFromPhoneFailed(String error) {
+    return 'Couldn\'t start phone management: $error';
+  }
+
+  @override
+  String get phoneChangesTitle => 'Confirm repository changes';
+
+  @override
+  String get phoneChangesAdd => 'Add';
+
+  @override
+  String get phoneChangesRemove => 'Remove';
+
+  @override
+  String get phoneChangesApply => 'Apply';
+
+  @override
+  String get phoneChangesReject => 'Reject';
+
+  @override
+  String get phoneChangesApplied => 'Repositories updated from your phone';
+
+  @override
+  String phoneChangesFailed(int count) {
+    return '$count could not be added';
+  }
 }

@@ -2909,4 +2909,90 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get frameRateMatchOffDetail =>
       'टीवी का रिफ़्रेश रेट जैसा है वैसा ही रहता है। 60 Hz टीवी पर 24 fps फ़िल्में अटक सकती हैं।';
+
+  @override
+  String get extensionsInstallAll => 'सभी इंस्टॉल करें';
+
+  @override
+  String extensionsInstallAllConfirm(int count, String repository) {
+    return '$repository से $count एक्सटेंशन इंस्टॉल करें?';
+  }
+
+  @override
+  String get extensionsInstallAllConfirmBody =>
+      'इस रिपॉज़िटरी से पहले से इंस्टॉल एक्सटेंशन नया वर्ज़न होने पर अपडेट होंगे। किसी दूसरी रिपॉज़िटरी से इंस्टॉल किए गए एक्सटेंशन नहीं बदले जाएंगे।';
+
+  @override
+  String extensionsInstallAllNothing(String repository) {
+    return '$repository में सब कुछ इंस्टॉल और अप-टू-डेट है।';
+  }
+
+  @override
+  String extensionsInstallAllProgress(String name, int done, int total) {
+    return '$name इंस्टॉल हो रहा है ($done/$total)';
+  }
+
+  @override
+  String extensionsInstallAllDone(int installed, int updated, int failed) {
+    return '$installed इंस्टॉल · $updated अपडेट · $failed विफल';
+  }
+
+  @override
+  String get extensionsInstallAllStop => 'रोकें';
+
+  @override
+  String extensionSettingsTitle(String name) {
+    return '$name सेटिंग्स';
+  }
+
+  @override
+  String get extensionSettingsEmpty =>
+      'इस एक्सटेंशन में अभी कोई सेटिंग नहीं है।';
+
+  @override
+  String extensionSettingsFailed(String error) {
+    return 'सेटिंग्स नहीं खुल सकीं: $error';
+  }
+
+  @override
+  String get extensionSettingsSaved => 'सेटिंग्स सेव हो गईं';
+
+  @override
+  String get manageFromPhone => 'फ़ोन से मैनेज करें';
+
+  @override
+  String get manageFromPhoneHint =>
+      'एक ही वाई-फ़ाई पर फ़ोन से स्कैन करें और रिपॉज़िटरी जोड़ें या हटाएं। हर बदलाव की पुष्टि आप यहीं करेंगे।';
+
+  @override
+  String get manageFromPhoneNoNetwork =>
+      'पहले इस डिवाइस को वाई-फ़ाई या ईथरनेट से जोड़ें।';
+
+  @override
+  String manageFromPhoneFailed(String error) {
+    return 'फ़ोन मैनेजमेंट शुरू नहीं हो सका: $error';
+  }
+
+  @override
+  String get phoneChangesTitle => 'रिपॉज़िटरी बदलावों की पुष्टि करें';
+
+  @override
+  String get phoneChangesAdd => 'जोड़ें';
+
+  @override
+  String get phoneChangesRemove => 'हटाएं';
+
+  @override
+  String get phoneChangesApply => 'लागू करें';
+
+  @override
+  String get phoneChangesReject => 'अस्वीकार करें';
+
+  @override
+  String get phoneChangesApplied => 'आपके फ़ोन से रिपॉज़िटरी अपडेट हुईं';
+
+  @override
+  String phoneChangesFailed(int count) {
+    return '$count नहीं जोड़ी जा सकीं';
+  }
 }

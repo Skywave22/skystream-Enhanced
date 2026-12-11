@@ -74,6 +74,7 @@ class _FakeHost implements AniyomiEngineHost {
   final _events = StreamController<Map<String, dynamic>>.broadcast();
   final loaded = <String>[];
   final unloaded = <String>[];
+  final forgotten = <String>[];
   final actions = <({
     int session,
     int node,
@@ -140,7 +141,10 @@ class _FakeHost implements AniyomiEngineHost {
   }
 
   @override
-  Future<void> unloadJar(String jarUrl) async => unloaded.add(jarUrl);
+  Future<void> unloadJar(String jarUrl, {bool forget = false}) async {
+    unloaded.add(jarUrl);
+    if (forget) forgotten.add(jarUrl);
+  }
 
   @override
   Future<void> openSource(int sourceId, int node) async {}
@@ -416,7 +420,10 @@ void main() {
 
     expect(first.repo.installed, isEmpty);
     expect(File(file).existsSync(), isFalse);
-    expect(host.unloaded, [plugin.url]);
+    // Once after the install had read it, once to remove it - and only the
+    // removal forgets the engine's cached package.
+    expect(host.unloaded, [plugin.url, plugin.url]);
+    expect(host.forgotten, [plugin.url]);
     expect(first.container.read(extensionManagerProvider), isEmpty);
 
     final (:container, :repo) = await launch();
@@ -588,13 +595,15 @@ void main() {
     final results = await provider.search('first');
     expect(results.single.title, 'X');
     expect(results.single.contentType, MultimediaContentType.anime);
-    expect(host.loaded, [plugin.url], reason: 'loaded exactly once, from its URL');
+    // Once by the install, to read what it registers, and released; once
+    // by the first call.
+    expect(host.loaded, [plugin.url, plugin.url], reason: 'loaded from its URL');
     expect(host.actions.single.session, 42, reason: "the jar's channel, not a hash code");
     expect(host.actions.single.action, 'search');
     expect(host.actions.single.value, 'first');
 
     await provider.search('second');
-    expect(host.loaded, hasLength(1), reason: 'the second call reuses the channel');
+    expect(host.loaded, hasLength(2), reason: 'the second call reuses the channel');
     expect(host.actions, hasLength(2));
   });
 
@@ -631,5 +640,71 @@ void main() {
     await expectLater(repo.installPlugin(plugin, AniyomiDiskFolder(await AniyomiPaths.root())),
         throwsA(isA<StateError>()));
     expect(repo.installed, isEmpty);
+  });
+
+  group('install reads the plugin at once', () {
+    Map<String, Object?> source({required bool settings}) => {
+      'name': 'Real Source',
+      'lang': 'en',
+      'mainUrl': 'https://real.test',
+      'types': ['ANIME'],
+      'hasSettings': settings,
+    };
+
+    test('its sources and its settings gear show without a first use', () async {
+      final (:container, :repo) = await launch();
+      final plugin = await addPlugin(repo);
+      host.providers = [source(settings: true)];
+
+      await repo.installPluginFromUrl(plugin);
+
+      final installed = repo.installed[plugin.internalName]!;
+      expect(installed.hasSettings, isTrue);
+      expect(installed.providers.single.name, 'Real Source');
+      // Read and let go again, keeping the engine's cached package.
+      expect(host.loaded, [plugin.url]);
+      expect(host.unloaded, [plugin.url]);
+      expect(host.forgotten, isEmpty);
+    });
+
+    test('an extension without settings says so rather than staying unknown', () async {
+      final (:container, :repo) = await launch();
+      final plugin = await addPlugin(repo);
+      host.providers = [source(settings: false)];
+      await repo.installPluginFromUrl(plugin);
+      expect(repo.installed[plugin.internalName]!.hasSettings, isFalse);
+
+      // As the upgrade migration leaves it: same sources, answer cleared.
+      repo.installed[plugin.internalName] = repo.installed[plugin.internalName]!
+          .withSettings(null);
+      await repo.learnPlugin(plugin.internalName);
+      expect(repo.installed[plugin.internalName]!.hasSettings, isFalse);
+    });
+
+    test('an engine that cannot load it leaves the install in place', () async {
+      final (:container, :repo) = await launch();
+      final plugin = await addPlugin(repo);
+      host.loadFailure = Exception('no engine');
+      await repo.installPluginFromUrl(plugin);
+      final installed = repo.installed[plugin.internalName]!;
+      expect(installed.providers.single.name, plugin.name);
+      expect(installed.hasSettings, isNull);
+    });
+
+    test("an update forgets the engine's cached copy and keeps the sources", () async {
+      final (:container, :repo) = await launch();
+      final plugin = await addPlugin(repo);
+      host.providers = [source(settings: true)];
+      await repo.installPluginFromUrl(plugin);
+      host.unloaded.clear();
+
+      // The same URL serving a newer build.
+      host.providers = const [];
+      await repo.installPluginFromUrl(plugin);
+
+      expect(host.forgotten, [plugin.url]);
+      final installed = repo.installed[plugin.internalName]!;
+      expect(installed.providers.single.name, 'Real Source');
+    });
   });
 }

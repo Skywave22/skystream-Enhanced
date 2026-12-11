@@ -146,8 +146,8 @@ class DesktopAniyomiEngineHost implements AniyomiEngineHost {
       _call('typeText', {'session': session, 'node': node, 'text': text});
 
   @override
-  Future<void> unloadJar(String jarUrl) =>
-      _call('unloadJar', {'jarUrl': jarUrl});
+  Future<void> unloadJar(String jarUrl, {bool forget = false}) =>
+      _call('unloadJar', {'jarUrl': jarUrl, 'forget': forget});
 
   @override
   Future<void> dispose() async {

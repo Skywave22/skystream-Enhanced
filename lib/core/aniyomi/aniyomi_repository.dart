@@ -476,8 +476,18 @@ class AniyomiRepository {
     AnInstalledPlugin plugin,
     List<AnProviderInfo> providers,
   ) async {
-    if (_sameProviders(plugin.providers, providers)) return;
     final name = plugin.info.internalName;
+    if (_sameProviders(plugin.providers, providers)) {
+      // The list is unchanged, but the settings answer may still be unknown
+      // (cleared by [_migrateOnce], or never asked): it is known now.
+      final hasSettings = providers.any((p) => p.hasSettings);
+      if (providers.isNotEmpty && plugin.hasSettings != hasSettings) {
+        installed[name] = plugin.withSettings(hasSettings);
+        await _saveInstalled();
+        publishInstalled();
+      }
+      return;
+    }
     // The list is being renamed — a placeholder replaced by the real sources
     // on first load. Follow a selection across the rename instead of dropping
     // Home back to "Select Provider" the first time the extension is used.
@@ -941,11 +951,17 @@ class AniyomiRepository {
   }
 
   /// Downloads [plugin]'s `.apk`/`.jar` over HTTP, saves it to this device's
-  /// Aniyomi folder and marks it installed.  What the jar registers is learned
-  /// when one of its providers is first used (see [ensureLoaded]); until then
-  /// the plugin carries one placeholder provider so it shows up as installed.
+  /// Aniyomi folder and marks it installed, then asks the engine what it
+  /// registers (see [learnPlugin]) so its sources and its settings gear show
+  /// at once. Until the engine answers - or when it can't - the plugin
+  /// carries one placeholder provider so it shows up as installed.
+  ///
+  /// Over an installed copy (an update, or a reinstall) the engine lets go
+  /// of the old one first and forgets its cached package: an update served
+  /// from the same URL would otherwise load the old version again.
   Future<void> installPluginFromUrl(AnPluginInfo plugin) async {
     await _loaded;
+    final previous = installed[plugin.internalName];
     final response = await _dio.get<List<int>>(
       plugin.url,
       options: Options(
@@ -958,13 +974,82 @@ class AniyomiRepository {
     final folder = AniyomiDiskFolder(await AniyomiPaths.root());
     final file = '${folder.folder}/${plugin.internalName}.jar';
     await folder.writeFile(file, bytes);
+    if (previous != null) {
+      await _release(previous.info.url, forget: true);
+      if (previous.info.url != plugin.url) {
+        await _release(plugin.url, forget: true);
+      }
+    }
     installed[plugin.internalName] = AnInstalledPlugin(
       info: plugin,
       filePath: file,
-      providers: [_placeholderProvider(plugin)],
+      // An update keeps what the old version registered, so Home's pick
+      // survives until the engine says otherwise.
+      providers: previous?.providers ?? [_placeholderProvider(plugin)],
     );
     await _saveInstalled();
     publishInstalled();
+    await learnPlugin(plugin.internalName);
+  }
+
+  /// Unloads [jarUrl] on the engine and forgets its channel here; [forget]
+  /// drops the engine's cached package too. Best effort.
+  Future<void> _release(String jarUrl, {bool forget = false}) async {
+    _channels.removeWhere(
+      (name, _) => installed[name]?.info.url == jarUrl,
+    );
+    loadedJars.removeWhere((_, jar) => jar.jarUrl == jarUrl);
+    try {
+      await _host.unloadJar(jarUrl, forget: forget);
+    } catch (error) {
+      talker.warning('[Aniyomi] unloading $jarUrl failed: $error');
+    }
+  }
+
+  bool _learnedUnknown = false;
+
+  /// Reads, once a session, the installed plugins whose settings answer is
+  /// still unknown - installed before installs read them, or cleared by the
+  /// upgrade migration - so each one's settings gear shows (or doesn't)
+  /// without the viewer first using it. One at a time; see [learnPlugin].
+  Future<void> learnUnknown() async {
+    if (_learnedUnknown) return;
+    _learnedUnknown = true;
+    await _loaded;
+    final unknown = [
+      for (final plugin in installed.values)
+        if (plugin.hasSettings == null && plugin.loadError == null)
+          plugin.info.internalName,
+    ];
+    for (final name in unknown) {
+      await learnPlugin(name);
+    }
+  }
+
+  /// Loads an installed plugin once to learn what it registers - its sources
+  /// and whether it has a settings screen - then lets it go again unless it
+  /// was in use, so installing many at once doesn't hold them all in memory.
+  /// The engine keeps its cached package, so first use is quick. Failures are
+  /// logged only: the plugin stays installed with what it had.
+  Future<void> learnPlugin(String internalName) async {
+    final plugin = installed[internalName];
+    if (plugin == null) return;
+    final wasLoaded = _channels.containsKey(internalName);
+    try {
+      await ensureLoaded(plugin);
+    } catch (error) {
+      talker.warning('[Aniyomi] ${plugin.info.name} could not be read: $error');
+      return;
+    }
+    if (!wasLoaded) {
+      _channels.remove(internalName);
+      loadedJars.removeWhere((_, jar) => jar.jarUrl == plugin.info.url);
+      try {
+        await _host.unloadJar(plugin.info.url);
+      } catch (_) {
+        // Still loaded: first use finds it there.
+      }
+    }
   }
 
   /// Downloads [plugin]'s `.jar` to this device's Aniyomi folder and installs it.
@@ -1029,8 +1114,10 @@ class AniyomiRepository {
     final plugin = installed.remove(internalName);
     _channels.remove(internalName);
     if (plugin != null) {
+      loadedJars.removeWhere((_, jar) => jar.jarUrl == plugin.info.url);
       try {
-        await _host.unloadJar(plugin.info.url);
+        // Forget the cached package too: a reinstall gets a fresh copy.
+        await _host.unloadJar(plugin.info.url, forget: true);
       } catch (error) {
         talker.warning(
           '[Aniyomi] unloading ${plugin.info.name} failed: $error',

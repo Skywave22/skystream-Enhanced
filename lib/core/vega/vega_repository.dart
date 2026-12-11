@@ -232,6 +232,22 @@ class VegaRepository extends ChangeNotifier implements VegaHost {
     _publish(next);
   }
 
+  /// The provider for installed [id], published or not (Vega may be turned
+  /// off while its settings are changed); null when [id] isn't installed.
+  VegaProvider? providerFor(String id) {
+    final plugin = installed[id];
+    if (plugin == null) return null;
+    final cached = _providers[id];
+    // The published instance when it is this install, so a settings change
+    // resets what the active provider built.
+    if (cached != null &&
+        cached.installed.entry.version == plugin.entry.version &&
+        cached.installed.source == plugin.source) {
+      return cached;
+    }
+    return VegaProvider(installed: plugin, host: this);
+  }
+
   void setEnabled(bool value) {
     if (enabled == value) return;
     enabled = value;

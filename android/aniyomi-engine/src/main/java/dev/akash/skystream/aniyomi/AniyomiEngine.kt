@@ -170,12 +170,22 @@ object AniyomiCore {
 
             "unloadJar" -> {
                 val jarUrl = args["jarUrl"] as? String ?: ""
-                jars.remove(jarUrl)?.let { jar ->
-                    byChannel.remove(jar.channelId)
-                    preferenceScreens.remove(jar.channelId)
-                    rebuildUrlIndex()
-                    jar.extraLoaders.forEach { runCatching { it.close() } }
-                    jar.loader.close()
+                // Under the load lock: a load of the same URL must not read
+                // the package while it is being forgotten.
+                loadMutex.withLock {
+                    jars.remove(jarUrl)?.let { jar ->
+                        byChannel.remove(jar.channelId)
+                        preferenceScreens.remove(jar.channelId)
+                        rebuildUrlIndex()
+                        jar.extraLoaders.forEach { runCatching { it.close() } }
+                        jar.loader.close()
+                    }
+                    // An update is served from the same URL more often than
+                    // not: the cached package (and ART's compiled copy) must
+                    // go, or the next load opens the old version again.
+                    if (args["forget"] == true && jarUrl.isNotEmpty()) {
+                        forgetPackage(ctx, jarUrl)
+                    }
                 }
                 null
             }
@@ -1201,6 +1211,21 @@ object AniyomiCore {
             .digest(jarUrl.toByteArray())
             .joinToString("") { "%02x".format(it) }
         return File(dir, "$digest.apk")
+    }
+
+    /** Deletes [jarUrl]'s cached package and what ART compiled from it. */
+    private fun forgetPackage(context: Context, jarUrl: String) {
+        val file = packageFile(context, jarUrl)
+        val stem = file.nameWithoutExtension
+        runCatching {
+            file.setWritable(true)
+            file.delete()
+        }
+        // DexClassLoader (API 26+) writes oat/<isa>/<stem>.{odex,vdex,art}
+        // beside the package.
+        File(file.parentFile, "oat").walkBottomUp()
+            .filter { it.isFile && it.name.startsWith("$stem.") }
+            .forEach { runCatching { it.delete() } }
     }
 
     private fun fetchPackage(context: Context, jarUrl: String): File {

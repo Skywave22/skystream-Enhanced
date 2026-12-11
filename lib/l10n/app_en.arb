@@ -2711,5 +2711,148 @@
   "frameRateMatchOffDetail": "Keeps the TV's refresh rate as it is. 24 fps films can stutter on a 60 Hz TV.",
   "@frameRateMatchOffDetail": {
     "description": "Explanatory line under the 'Off' choice in the frameRateMatch dialog. The choice itself reuses the existing 'off' key."
+  },
+  "extensionsInstallAll": "Install all",
+  "@extensionsInstallAll": {
+    "description": "Button on an extension repository that installs every extension it offers (and updates the ones installed from it)."
+  },
+  "extensionsInstallAllConfirm": "Install {count} extensions from {repository}?",
+  "@extensionsInstallAllConfirm": {
+    "description": "Confirmation title before installing many extensions from one repository.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "repository": {
+        "type": "String"
+      }
+    }
+  },
+  "extensionsInstallAllConfirmBody": "Extensions already installed from this repository are updated when it has a newer version. Ones installed from another repository are left alone.",
+  "@extensionsInstallAllConfirmBody": {
+    "description": "Body of the install-all confirmation."
+  },
+  "extensionsInstallAllNothing": "Everything in {repository} is installed and up to date.",
+  "@extensionsInstallAllNothing": {
+    "description": "Snackbar when install-all has nothing to do.",
+    "placeholders": {
+      "repository": {
+        "type": "String"
+      }
+    }
+  },
+  "extensionsInstallAllProgress": "Installing {name} ({done} of {total})",
+  "@extensionsInstallAllProgress": {
+    "description": "Progress line while installing all extensions of a repository.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "extensionsInstallAllDone": "{installed} installed · {updated} updated · {failed} failed",
+  "@extensionsInstallAllDone": {
+    "description": "Summary after install-all.",
+    "placeholders": {
+      "installed": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "extensionsInstallAllStop": "Stop",
+  "@extensionsInstallAllStop": {
+    "description": "Stops an install-all run after the extension being installed."
+  },
+  "extensionSettingsTitle": "{name} settings",
+  "@extensionSettingsTitle": {
+    "description": "Title of an extension's own settings dialog; name is the extension.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extensionSettingsEmpty": "This extension has no settings right now.",
+  "@extensionSettingsEmpty": {
+    "description": "Shown when an extension's settings screen lists nothing."
+  },
+  "extensionSettingsFailed": "Couldn't open the settings: {error}",
+  "@extensionSettingsFailed": {
+    "description": "An extension's settings could not be read.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "extensionSettingsSaved": "Settings saved",
+  "@extensionSettingsSaved": {
+    "description": "Snackbar after saving an extension's settings."
+  },
+  "manageFromPhone": "Manage from phone",
+  "@manageFromPhone": {
+    "description": "Button that shows a QR code so repositories can be added from a phone on the same network."
+  },
+  "manageFromPhoneHint": "Scan with a phone on the same Wi-Fi to add or remove repositories. You confirm each change here.",
+  "@manageFromPhoneHint": {
+    "description": "Explanation under the QR code."
+  },
+  "manageFromPhoneNoNetwork": "Connect this device to Wi-Fi or Ethernet first.",
+  "@manageFromPhoneNoNetwork": {
+    "description": "No local network address to serve the phone page on."
+  },
+  "manageFromPhoneFailed": "Couldn't start phone management: {error}",
+  "@manageFromPhoneFailed": {
+    "description": "The local server could not start.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneChangesTitle": "Confirm repository changes",
+  "@phoneChangesTitle": {
+    "description": "Title of the dialog that confirms changes sent from a phone."
+  },
+  "phoneChangesAdd": "Add",
+  "@phoneChangesAdd": {
+    "description": "Section label: repositories the phone wants to add."
+  },
+  "phoneChangesRemove": "Remove",
+  "@phoneChangesRemove": {
+    "description": "Section label: repositories the phone wants to remove."
+  },
+  "phoneChangesApply": "Apply",
+  "@phoneChangesApply": {
+    "description": "Accepts the changes sent from a phone."
+  },
+  "phoneChangesReject": "Reject",
+  "@phoneChangesReject": {
+    "description": "Rejects the changes sent from a phone."
+  },
+  "phoneChangesApplied": "Repositories updated from your phone",
+  "@phoneChangesApplied": {
+    "description": "Snackbar after applying changes from a phone."
+  },
+  "phoneChangesFailed": "{count} could not be added",
+  "@phoneChangesFailed": {
+    "description": "Some repositories from the phone failed to add.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

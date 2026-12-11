@@ -11,6 +11,8 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/custom_widgets.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/text_input_dialog.dart';
+import '../../extensions/widgets/bulk_install.dart';
+import 'vega_settings_dialog.dart';
 
 /// Vega provider sources and the providers they offer: add a source by
 /// shortcode or link, then install, update or remove its providers. What is
@@ -127,6 +129,39 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
     }
   }
 
+  /// Installs what [source] offers that isn't here (and isn't turned off by
+  /// its author), and updates what was installed from it; see
+  /// [planBulkInstall].
+  Future<void> _installAll(VegaSource source) async {
+    final updates = _repo.updates();
+    final plan = planBulkInstall<VegaManifestEntry>(
+      _repo.manifests[source.key] ?? const [],
+      (entry) {
+        final id = VegaProvider.idFor(source.key, entry.value);
+        if (_repo.installed.containsKey(id)) {
+          return updates.containsKey(id)
+              ? BulkStanding.outdated
+              : BulkStanding.current;
+        }
+        return entry.disabled ? BulkStanding.unavailable : BulkStanding.missing;
+      },
+    );
+    await runBulkInstall<VegaManifestEntry>(
+      context: context,
+      repositoryName: source.key,
+      plan: plan,
+      nameOf: (entry) => entry.displayName,
+      install: (entry) => _repo.install(source, entry),
+    );
+  }
+
+  Future<void> _configure(VegaInstalled plugin) async {
+    final provider = _repo.providerFor(plugin.id);
+    if (provider == null) return;
+    final saved = await showVegaSettingsDialog(context, provider);
+    if (saved) _say(_l10n.extensionSettingsSaved);
+  }
+
   @override
   Widget build(BuildContext context) {
     final repo = ref.watch(vegaRepositoryProvider);
@@ -163,6 +198,8 @@ class _VegaProvidersScreenState extends ConsumerState<VegaProvidersScreen> {
                   updates: updates,
                   working: repo.working,
                   onRemove: () => unawaited(_removeSource(source)),
+                  onInstallAll: () => unawaited(_installAll(source)),
+                  onConfigure: (plugin) => unawaited(_configure(plugin)),
                   onRetry: () => unawaited(_refresh(quiet: true)),
                   onInstall: (entry) => unawaited(_install(source, entry)),
                   onUpdate: (id) => unawaited(
@@ -326,6 +363,8 @@ class _SourceCard extends StatelessWidget {
     required this.updates,
     required this.working,
     required this.onRemove,
+    required this.onInstallAll,
+    required this.onConfigure,
     required this.onRetry,
     required this.onInstall,
     required this.onUpdate,
@@ -342,6 +381,8 @@ class _SourceCard extends StatelessWidget {
   final Map<String, VegaManifestEntry> updates;
   final Set<String> working;
   final VoidCallback onRemove;
+  final VoidCallback onInstallAll;
+  final ValueChanged<VegaInstalled> onConfigure;
   final VoidCallback onRetry;
   final ValueChanged<VegaManifestEntry> onInstall;
   final ValueChanged<String> onUpdate;
@@ -384,10 +425,21 @@ class _SourceCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            trailing: IconButton(
-              tooltip: l10n.vegaRemoveSource,
-              icon: const Icon(Icons.delete_outline_rounded),
-              onPressed: onRemove,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (listed != null && listed.isNotEmpty)
+                  IconButton(
+                    tooltip: l10n.extensionsInstallAll,
+                    icon: const Icon(Icons.download_for_offline_outlined),
+                    onPressed: onInstallAll,
+                  ),
+                IconButton(
+                  tooltip: l10n.vegaRemoveSource,
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  onPressed: onRemove,
+                ),
+              ],
             ),
           ),
           if (error != null)
@@ -417,6 +469,7 @@ class _SourceCard extends StatelessWidget {
                   : updates[installed[entry.value]!.id],
               busy: working.contains(VegaProvider.idFor(source.key, entry.value)),
               onInstall: () => onInstall(entry),
+              onConfigure: onConfigure,
               onUpdate: () => onUpdate(VegaProvider.idFor(source.key, entry.value)),
               onUninstall: () =>
                   onUninstall(VegaProvider.idFor(source.key, entry.value)),
@@ -434,6 +487,7 @@ class _ProviderRow extends StatelessWidget {
     required this.update,
     required this.busy,
     required this.onInstall,
+    required this.onConfigure,
     required this.onUpdate,
     required this.onUninstall,
   });
@@ -443,6 +497,7 @@ class _ProviderRow extends StatelessWidget {
   final VegaManifestEntry? update;
   final bool busy;
   final VoidCallback onInstall;
+  final ValueChanged<VegaInstalled> onConfigure;
   final VoidCallback onUpdate;
   final VoidCallback onUninstall;
 
@@ -485,6 +540,13 @@ class _ProviderRow extends StatelessWidget {
               tooltip: l10n.vegaUpdate,
               icon: Icon(Icons.system_update_alt_rounded, color: cs.primary),
               onPressed: onUpdate,
+            ),
+          // Only providers with a settings module get the gear.
+          if (plugin.modules.contains('settings'))
+            IconButton(
+              tooltip: l10n.settings,
+              icon: const Icon(Icons.settings_rounded),
+              onPressed: () => onConfigure(plugin),
             ),
           IconButton(
             tooltip: l10n.vegaRemove,
