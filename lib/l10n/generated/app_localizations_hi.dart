@@ -2817,4 +2817,75 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get seanimeEmpty =>
       'अभी कोई सोर्स नहीं है। कोई Seanime मार्केटप्लेस जोड़ें, या किसी एक्सटेंशन के मैनिफ़ेस्ट का लिंक पेस्ट करें।';
+
+  @override
+  String get trackerConnected => 'कनेक्टेड';
+
+  @override
+  String get trackerNotSetUp =>
+      'इस बिल्ड में सेट नहीं है। अपना API ऐप जोड़ने के लिए टैप करें';
+
+  @override
+  String get trackerOwnApp => 'अपना API ऐप इस्तेमाल करें';
+
+  @override
+  String trackerOwnAppIntro(String tracker) {
+    return 'अपने API ऐप से $tracker में साइन इन करें। यह मुफ़्त है और एक मिनट लगता है:';
+  }
+
+  @override
+  String get trackerOwnAppStepCreate =>
+      '1. यह पेज खोलें और नया ऐप बनाएं (कोई भी नाम):';
+
+  @override
+  String get trackerOwnAppStepRedirect => '2. इसका redirect URI ठीक यही रखें:';
+
+  @override
+  String get trackerOwnAppStepPaste =>
+      '3. ऐप की वैल्यू यहां कॉपी करके सेव करें।';
+
+  @override
+  String get trackerOwnAppInUse => 'आपके अपने API ऐप से साइन इन';
+
+  @override
+  String trackerOwnAppSaved(String tracker) {
+    return 'सेव हो गया। अब $tracker में साइन इन करें।';
+  }
+
+  @override
+  String get trackerUseBuiltIn => 'बिल्ट-इन इस्तेमाल करें';
+
+  @override
+  String trackerOptional(String label) {
+    return '$label (वैकल्पिक)';
+  }
+
+  @override
+  String trackerConnectedTo(String tracker) {
+    return '$tracker से कनेक्ट हो गया';
+  }
+
+  @override
+  String trackerSignInFailed(String tracker) {
+    return '$tracker में साइन इन नहीं हो सका। API ऐप का client ID और redirect URI जांचें, फिर दोबारा कोशिश करें।';
+  }
+
+  @override
+  String trackerDisconnectTitle(String tracker) {
+    return '$tracker डिस्कनेक्ट करें';
+  }
+
+  @override
+  String trackerDisconnectBody(String tracker) {
+    return 'क्या आप वाकई अपना $tracker खाता डिस्कनेक्ट करना चाहते हैं?';
+  }
+
+  @override
+  String get trackerDisconnect => 'डिस्कनेक्ट';
+
+  @override
+  String get trackerCopy => 'कॉपी';
+
+  @override
+  String get trackerCopied => 'कॉपी हो गया';
 }

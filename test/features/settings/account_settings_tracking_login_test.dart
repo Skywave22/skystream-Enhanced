@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skystream/core/config/tracker_keys.dart';
 import 'package:skystream/core/services/notification_service.dart';
 import 'package:skystream/core/storage/secure_token_storage.dart';
 import 'package:skystream/core/storage/settings_repository.dart';
@@ -29,6 +30,7 @@ void main() {
     SimklService? simkl,
     TraktService? trakt,
     PlayerSettings player = const PlayerSettings(),
+    TrackerKeys? keys,
   }) async {
     final notifications = RecordingNotifications();
     await tester.pumpWidget(
@@ -39,6 +41,7 @@ void main() {
           settingsRepositoryProvider.overrideWithValue(QuietSettings()),
           playerSettingsProvider.overrideWithBuild((_, _) => player),
           trackingAuthProvider.overrideWith(SignedOutTrackers.new),
+          trackerKeysProvider.overrideWithValue(keys ?? _everyApp()),
           if (simkl != null) simklServiceProvider.overrideWithValue(simkl),
           if (trakt != null) traktServiceProvider.overrideWithValue(trakt),
         ],
@@ -63,7 +66,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(notifications.shown.map((t) => '${t.title}: ${t.message}'), <String>[
-      'Simkl: ${l10n.connectionFailed}',
+      'Simkl: ${l10n.trackerSignInFailed('Simkl')}',
     ]);
     expect(notifications.shown.single.type, ToastType.error);
   });
@@ -81,7 +84,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(notifications.shown.map((t) => '${t.title}: ${t.message}'), <String>[
-      'Simkl: ${l10n.connectionFailed}',
+      'Simkl: ${l10n.trackerSignInFailed('Simkl')}',
     ]);
   });
 
@@ -95,7 +98,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(notifications.shown.map((t) => '${t.title}: ${t.message}'), <String>[
-      'Trakt: ${l10n.connectionFailed}',
+      'Trakt: ${l10n.trackerSignInFailed('Trakt')}',
     ]);
   });
 
@@ -112,7 +115,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(notifications.shown.map((t) => '${t.title}: ${t.message}'), <String>[
-      'Trakt: ${l10n.connectionFailed}',
+      'Trakt: ${l10n.trackerSignInFailed('Trakt')}',
     ]);
   });
 
@@ -150,6 +153,58 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(notifications.shown.single.type, ToastType.success);
+  });
+
+  /// A build without a tracker's API app (a fork's, with no repository
+  /// secrets) can't sign in to it: every attempt reached the tracker's error
+  /// page, or failed in silence. The tile says so and asks for the person's
+  /// own app instead.
+  group('a tracker the build has no API app for', () {
+    testWidgets('says so, and asks for an app instead of signing in', (
+      tester,
+    ) async {
+      final trakt = FakeTrakt(result: true);
+      final notifications = await pumpAccounts(
+        tester,
+        trakt: trakt,
+        keys: TrackerKeys.builtIn(),
+      );
+      if (TrackerKey.traktClientId.builtIn.isNotEmpty) return;
+
+      expect(find.text(l10n.trackerNotSetUp), findsWidgets);
+      await tester.tap(find.text('Trakt'));
+      await tester.pumpAndSettle();
+
+      expect(trakt.logins, 0);
+      expect(find.text(l10n.trackerOwnApp), findsOneWidget);
+      expect(find.text('https://trakt.tv/oauth/applications'), findsOneWidget);
+      expect(find.text('urn:ietf:wg:oauth:2.0:oob'), findsOneWidget);
+      expect(notifications.shown, isEmpty);
+    });
+
+    testWidgets('signs in with the app the person saves', (tester) async {
+      final keys = TrackerKeys.builtIn();
+      final trakt = FakeTrakt(result: true);
+      await pumpAccounts(tester, trakt: trakt, keys: keys);
+      if (TrackerKey.traktClientId.builtIn.isNotEmpty) return;
+
+      await tester.tap(find.text('Trakt'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), ' my-id ');
+      await tester.enterText(fields.at(1), 'my-secret');
+      await tester.pump();
+      await tester.tap(find.text(l10n.save));
+      await tester.pumpAndSettle();
+
+      expect(keys[TrackerKey.traktClientId], 'my-id');
+      expect(keys.isConfigured(Tracker.trakt), isTrue);
+      expect(find.text(l10n.trackerOwnAppInUse), findsOneWidget);
+
+      await tester.tap(find.text('Trakt'));
+      await tester.pumpAndSettle();
+      expect(trakt.logins, 1);
+    });
   });
 
   /// The OpenSubtitles row used to read the username straight back out of the
@@ -320,6 +375,7 @@ class FakeTrakt extends TraktService {
 
   final bool result;
   final Object? error;
+  int logins = 0;
 
   @override
   Future<bool> login({
@@ -327,7 +383,13 @@ class FakeTrakt extends TraktService {
     Future<void> Function(String url)? onWebViewRequested,
     bool Function()? isCancelled,
   }) async {
+    logins++;
     if (error != null) throw error!;
     return result;
   }
 }
+
+/// An API app for every tracker, as an official build has.
+TrackerKeys _everyApp() => TrackerKeys.builtIn({
+  for (final key in TrackerKey.values) key: 'test-${key.name}',
+});

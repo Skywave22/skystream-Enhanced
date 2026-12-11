@@ -2832,4 +2832,75 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get seanimeEmpty =>
       'No sources yet. Add a Seanime marketplace, or paste a link to an extension’s manifest.';
+
+  @override
+  String get trackerConnected => 'Connected';
+
+  @override
+  String get trackerNotSetUp =>
+      'Not set up in this build. Tap to add your own API app';
+
+  @override
+  String get trackerOwnApp => 'Use your own API app';
+
+  @override
+  String trackerOwnAppIntro(String tracker) {
+    return 'Sign in to $tracker with an API app of your own. It\'s free and takes a minute:';
+  }
+
+  @override
+  String get trackerOwnAppStepCreate =>
+      '1. Open this page and create a new app (any name):';
+
+  @override
+  String get trackerOwnAppStepRedirect => '2. Set its redirect URI to exactly:';
+
+  @override
+  String get trackerOwnAppStepPaste =>
+      '3. Copy the app\'s values here and save.';
+
+  @override
+  String get trackerOwnAppInUse => 'Signing in with your own API app';
+
+  @override
+  String trackerOwnAppSaved(String tracker) {
+    return 'Saved. Sign in to $tracker now.';
+  }
+
+  @override
+  String get trackerUseBuiltIn => 'Use built-in';
+
+  @override
+  String trackerOptional(String label) {
+    return '$label (optional)';
+  }
+
+  @override
+  String trackerConnectedTo(String tracker) {
+    return 'Connected to $tracker';
+  }
+
+  @override
+  String trackerSignInFailed(String tracker) {
+    return 'Couldn\'t sign in to $tracker. Check the API app\'s client ID and redirect URI, then try again.';
+  }
+
+  @override
+  String trackerDisconnectTitle(String tracker) {
+    return 'Disconnect $tracker';
+  }
+
+  @override
+  String trackerDisconnectBody(String tracker) {
+    return 'Are you sure you want to disconnect your $tracker account?';
+  }
+
+  @override
+  String get trackerDisconnect => 'Disconnect';
+
+  @override
+  String get trackerCopy => 'Copy';
+
+  @override
+  String get trackerCopied => 'Copied';
 }

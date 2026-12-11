@@ -9,6 +9,7 @@ import '../../../../core/logger/app_logger.dart';
 import '../../../../core/network/dio_client_provider.dart';
 import '../../../../core/storage/secure_token_storage.dart';
 import '../../../../core/config/sync_config.dart';
+import '../../../../core/config/tracker_keys.dart';
 
 part 'simkl_service.g.dart';
 
@@ -31,8 +32,20 @@ class SimklService implements TrackingService {
   final DateTime Function() _clock;
   final Future<void> Function(Duration) _delay;
   final Future<String> Function() _appVersion;
-  final String _v1ClientId;
-  final String _v2ClientId;
+  final TrackerKeys _keys;
+  final String? _v1Override;
+  final String? _v2Override;
+
+  /// The V1 app: the PIN sign-in and its sessions. The person's own app,
+  /// when they set one, serves here too - see [login].
+  String get _v1ClientId =>
+      _v1Override ??
+      (_keys.usesOwnApp(Tracker.simkl)
+          ? _keys[TrackerKey.simklClientId]
+          : SyncConfig.simklClientId);
+
+  /// The V2 app: the person's own, else the build's.
+  String get _v2ClientId => _v2Override ?? _keys[TrackerKey.simklClientId];
 
   static const String _api = 'https://api.simkl.com';
   static const String _kAccessTokenKey = 'simkl_access_token';
@@ -67,13 +80,15 @@ class SimklService implements TrackingService {
     DateTime Function()? clock,
     Future<void> Function(Duration)? delay,
     Future<String> Function()? appVersion,
-    String v1ClientId = SyncConfig.simklClientId,
-    String v2ClientId = SyncConfig.simklV2ClientId,
+    String? v1ClientId,
+    String? v2ClientId,
+    TrackerKeys? keys,
   }) : _clock = clock ?? DateTime.now,
        _delay = delay ?? _wait,
        _appVersion = appVersion ?? _packageVersion,
-       _v1ClientId = v1ClientId,
-       _v2ClientId = v2ClientId {
+       _keys = keys ?? TrackerKeys.builtIn(),
+       _v1Override = v1ClientId,
+       _v2Override = v2ClientId {
     _initFuture = _initToken();
   }
 
@@ -87,6 +102,7 @@ class SimklService implements TrackingService {
       _version ??= PackageInfo.fromPlatform().then((info) => info.version);
 
   Future<void> _initToken() async {
+    await _keys.ready;
     _accessToken = await _storage.read(_kAccessTokenKey);
     _refreshToken = await _storage.read(_kRefreshTokenKey);
     _expiresAtMs = int.tryParse(await _storage.read(_kExpiresAtKey) ?? '');
@@ -179,6 +195,7 @@ class SimklService implements TrackingService {
     Future<void> Function(String url)? onWebViewRequested,
     bool Function()? isCancelled,
   }) async {
+    await _ensureInit();
     if (_v2ClientId.isEmpty) {
       return _loginWithPin(
         onDeviceCodeGenerated: onDeviceCodeGenerated,
@@ -188,12 +205,28 @@ class SimklService implements TrackingService {
     try {
       final call = _named(await _appVersionOrUnknown(), clientId: _v2ClientId);
       talker.debug('SimklService: requesting a device code (AUTH V2)...');
-      final response = await _dio.post<dynamic>(
-        '$_api/oauth2/device',
-        queryParameters: call.query,
-        data: {'client_id': _v2ClientId, 'scope': _scope},
-        options: _form(call),
-      );
+      final Response<dynamic> response;
+      try {
+        response = await _dio.post<dynamic>(
+          '$_api/oauth2/device',
+          queryParameters: call.query,
+          data: {'client_id': _v2ClientId, 'scope': _scope},
+          options: _form(call),
+        );
+      } on DioException catch (e) {
+        // An app of the person's own that AUTH V2 doesn't know (one made
+        // on Simkl's classic developer page) still has the PIN sign-in.
+        if (_v1Override == null &&
+            _keys.usesOwnApp(Tracker.simkl) &&
+            _oauthError(e) == 'invalid_client') {
+          talker.debug('SimklService: own app unknown to V2, using the PIN');
+          return await _loginWithPin(
+            onDeviceCodeGenerated: onDeviceCodeGenerated,
+            isCancelled: isCancelled,
+          );
+        }
+        rethrow;
+      }
       final code = Map<String, dynamic>.from(response.data as Map);
       final deviceCode = code['device_code'] as String;
       final userCode = code['user_code'] as String;
@@ -790,5 +823,6 @@ SimklService simklService(Ref ref) {
   return SimklService(
     ref.watch(dioClientProvider),
     ref.watch(secureTokenStorageProvider),
+    keys: ref.watch(trackerKeysProvider),
   );
 }

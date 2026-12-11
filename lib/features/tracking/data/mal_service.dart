@@ -11,6 +11,7 @@ import '../../../../core/logger/app_logger.dart';
 import '../../../../core/network/dio_client_provider.dart';
 import '../../../../core/storage/secure_token_storage.dart';
 import '../../../../core/config/sync_config.dart';
+import '../../../../core/config/tracker_keys.dart';
 
 part 'mal_service.g.dart';
 
@@ -18,7 +19,11 @@ class MalService implements TrackingService {
   final Dio _dio;
   final SecureTokenStorage _storage;
 
-  static const String _clientId = SyncConfig.malClientId;
+  final TrackerKeys _keys;
+
+  /// The app the person signs in with: their own, else the build's.
+  String get _clientId => _keys[TrackerKey.malClientId];
+  String get _clientSecret => _keys[TrackerKey.malClientSecret];
   // The client's registered redirect, which the sign-in sheet catches.
   static const String _redirectUri = SyncConfig.signInRedirect;
 
@@ -34,11 +39,13 @@ class MalService implements TrackingService {
   // invalid_grant and burns the refresh token).
   Future<bool>? _refreshInFlight;
 
-  MalService(this._dio, this._storage) {
+  MalService(this._dio, this._storage, {TrackerKeys? keys})
+    : _keys = keys ?? TrackerKeys.builtIn() {
     _initFuture = _initToken();
   }
 
   Future<void> _initToken() async {
+    await _keys.ready;
     _accessToken = await _storage.read(_kAccessTokenKey);
     _refreshToken = await _storage.read(_kRefreshTokenKey);
   }
@@ -83,7 +90,8 @@ class MalService implements TrackingService {
     bool Function()? isCancelled,
   }) async {
     try {
-      talker.debug('MALService: Initiating OAuth PKCE Flow..."');
+      talker.debug('MALService: Initiating OAuth PKCE Flow...');
+      await _ensureInit();
 
       final codeVerifier = generateCodeVerifier();
 
@@ -126,6 +134,7 @@ class MalService implements TrackingService {
       }
 
       talker.debug('MALService: Exchanging auth code for token...');
+      await _ensureInit();
 
       final requestData = <String, dynamic>{
         'client_id': _clientId,
@@ -135,8 +144,8 @@ class MalService implements TrackingService {
         'redirect_uri': redirectUri,
       };
 
-      if (SyncConfig.malClientSecret.isNotEmpty) {
-        requestData['client_secret'] = SyncConfig.malClientSecret;
+      if (_clientSecret.isNotEmpty) {
+        requestData['client_secret'] = _clientSecret;
       }
 
       final response = await _dio.post<Map<String, dynamic>>(
@@ -191,8 +200,8 @@ class MalService implements TrackingService {
         'refresh_token': _refreshToken,
       };
 
-      if (SyncConfig.malClientSecret.isNotEmpty) {
-        requestData['client_secret'] = SyncConfig.malClientSecret;
+      if (_clientSecret.isNotEmpty) {
+        requestData['client_secret'] = _clientSecret;
       }
 
       final response = await _dio.post<Map<String, dynamic>>(
@@ -213,6 +222,19 @@ class MalService implements TrackingService {
 
         talker.debug('MALService: Token refreshed successfully');
         return true;
+      }
+      return false;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      // A 400 (invalid_grant) or 401 (invalid_client) means the grant is
+      // dead - expired after its month, revoked, or from another app. The
+      // session can't come back, and keeping it would show "Connected" while
+      // every update fails. No answer, a 5xx or a 429 spends nothing.
+      if (status == 400 || status == 401) {
+        talker.error('MALService: refresh rejected with $status, signing out');
+        await logout();
+      } else {
+        talker.error('MALService: Token refresh failed, will retry', e);
       }
       return false;
     } catch (e) {
@@ -389,5 +411,6 @@ MalService malService(Ref ref) {
   return MalService(
     ref.watch(dioClientProvider),
     ref.watch(secureTokenStorageProvider),
+    keys: ref.watch(trackerKeysProvider),
   );
 }

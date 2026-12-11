@@ -148,7 +148,7 @@ bool _isProse(String literal) {
 }
 
 /// Ceiling for the whole of `lib/`, recorded when this gate landed.
-const int _totalBudget = 143;
+const int _totalBudget = 141;
 
 /// Per-file counts as of the ARB migration. Lower them as strings move into
 /// app_en.arb; never raise one.
@@ -173,7 +173,6 @@ const Map<String, int> _budget = <String, int>{
   'lib/features/nuvio/presentation/nuvio_plugins_view.dart': 13,
   'lib/features/nuvio/presentation/nuvio_scraper_settings_dialog.dart': 4,
   'lib/features/search/presentation/search_screen.dart': 3,
-  'lib/features/settings/presentation/account_settings_screen.dart': 2,
   'lib/features/settings/presentation/widgets/settings_dialogs.dart': 29,
   'lib/features/settings/presentation/widgets/tracking_auth_dialog.dart': 2,
   'lib/features/sources/presentation/plugin_sources_sheet.dart': 13,

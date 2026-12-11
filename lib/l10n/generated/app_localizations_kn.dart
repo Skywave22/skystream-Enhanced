@@ -2833,4 +2833,76 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get seanimeEmpty =>
       'ಇನ್ನೂ ಯಾವುದೇ ಮೂಲಗಳಿಲ್ಲ. Seanime ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಸೇರಿಸಿ, ಅಥವಾ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ನ ಮ್ಯಾನಿಫೆಸ್ಟ್ ಲಿಂಕ್ ಅಂಟಿಸಿ.';
+
+  @override
+  String get trackerConnected => 'ಸಂಪರ್ಕಗೊಂಡಿದೆ';
+
+  @override
+  String get trackerNotSetUp =>
+      'ಈ ಬಿಲ್ಡ್‌ನಲ್ಲಿ ಹೊಂದಿಸಿಲ್ಲ. ನಿಮ್ಮ ಸ್ವಂತ API ಆ್ಯಪ್ ಸೇರಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ';
+
+  @override
+  String get trackerOwnApp => 'ನಿಮ್ಮ ಸ್ವಂತ API ಆ್ಯಪ್ ಬಳಸಿ';
+
+  @override
+  String trackerOwnAppIntro(String tracker) {
+    return 'ನಿಮ್ಮ ಸ್ವಂತ API ಆ್ಯಪ್‌ನೊಂದಿಗೆ $tracker ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ. ಇದು ಉಚಿತ ಮತ್ತು ಒಂದು ನಿಮಿಷ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ:';
+  }
+
+  @override
+  String get trackerOwnAppStepCreate =>
+      '1. ಈ ಪುಟವನ್ನು ತೆರೆಯಿರಿ ಮತ್ತು ಹೊಸ ಆ್ಯಪ್ ರಚಿಸಿ (ಯಾವುದೇ ಹೆಸರು):';
+
+  @override
+  String get trackerOwnAppStepRedirect =>
+      '2. ಅದರ redirect URI ಅನ್ನು ನಿಖರವಾಗಿ ಹೀಗೆ ಹೊಂದಿಸಿ:';
+
+  @override
+  String get trackerOwnAppStepPaste =>
+      '3. ಆ್ಯಪ್‌ನ ಮೌಲ್ಯಗಳನ್ನು ಇಲ್ಲಿ ನಕಲಿಸಿ ಮತ್ತು ಉಳಿಸಿ.';
+
+  @override
+  String get trackerOwnAppInUse => 'ನಿಮ್ಮ ಸ್ವಂತ API ಆ್ಯಪ್‌ನೊಂದಿಗೆ ಸೈನ್ ಇನ್';
+
+  @override
+  String trackerOwnAppSaved(String tracker) {
+    return 'ಉಳಿಸಲಾಗಿದೆ. ಈಗ $tracker ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.';
+  }
+
+  @override
+  String get trackerUseBuiltIn => 'ಅಂತರ್ನಿರ್ಮಿತ ಬಳಸಿ';
+
+  @override
+  String trackerOptional(String label) {
+    return '$label (ಐಚ್ಛಿಕ)';
+  }
+
+  @override
+  String trackerConnectedTo(String tracker) {
+    return '$tracker ಗೆ ಸಂಪರ್ಕಗೊಂಡಿದೆ';
+  }
+
+  @override
+  String trackerSignInFailed(String tracker) {
+    return '$tracker ಗೆ ಸೈನ್ ಇನ್ ಆಗಲಿಲ್ಲ. API ಆ್ಯಪ್‌ನ client ID ಮತ್ತು redirect URI ಪರಿಶೀಲಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+  }
+
+  @override
+  String trackerDisconnectTitle(String tracker) {
+    return '$tracker ಸಂಪರ್ಕ ಕಡಿತಗೊಳಿಸಿ';
+  }
+
+  @override
+  String trackerDisconnectBody(String tracker) {
+    return 'ನಿಮ್ಮ $tracker ಖಾತೆಯ ಸಂಪರ್ಕ ಕಡಿತಗೊಳಿಸಲು ಖಚಿತವೇ?';
+  }
+
+  @override
+  String get trackerDisconnect => 'ಸಂಪರ್ಕ ಕಡಿತ';
+
+  @override
+  String get trackerCopy => 'ನಕಲಿಸಿ';
+
+  @override
+  String get trackerCopied => 'ನಕಲಿಸಲಾಗಿದೆ';
 }

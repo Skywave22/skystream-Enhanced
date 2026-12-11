@@ -7,7 +7,7 @@ import '../../../../core/domain/entity/multimedia_item.dart';
 import '../../../../core/logger/app_logger.dart';
 import '../../../../core/network/dio_client_provider.dart';
 import '../../../../core/storage/secure_token_storage.dart';
-import '../../../../core/config/sync_config.dart';
+import '../../../../core/config/tracker_keys.dart';
 
 part 'anilist_service.g.dart';
 
@@ -15,17 +15,19 @@ class AniListService implements TrackingService {
   final Dio _dio;
   final SecureTokenStorage _storage;
 
-  static const String _clientId = SyncConfig.anilistClientId;
+  final TrackerKeys _keys;
   static const String _kAccessTokenKey = 'anilist_access_token';
 
   String? _accessToken;
   Future<void>? _initFuture;
 
-  AniListService(this._dio, this._storage) {
+  AniListService(this._dio, this._storage, {TrackerKeys? keys})
+    : _keys = keys ?? TrackerKeys.builtIn() {
     _initFuture = _initToken();
   }
 
   Future<void> _initToken() async {
+    await _keys.ready;
     _accessToken = await _storage.read(_kAccessTokenKey);
   }
 
@@ -64,11 +66,12 @@ class AniListService implements TrackingService {
     bool Function()? isCancelled,
   }) async {
     try {
-      talker.debug('AniListService: Initiating OAuth Implicit Grant Flow..."');
-      const authUrl =
-          'https://anilist.co/api/v2/oauth/authorize'
-          '?client_id=$_clientId'
-          '&response_type=token';
+      talker.debug('AniListService: Initiating OAuth Implicit Grant Flow...');
+      await _ensureInit();
+      final authUrl = Uri.https('anilist.co', '/api/v2/oauth/authorize', {
+        'client_id': _keys[TrackerKey.aniListClientId],
+        'response_type': 'token',
+      }).toString();
 
       if (onWebViewRequested != null) {
         await onWebViewRequested(authUrl);
@@ -312,5 +315,6 @@ AniListService aniListService(Ref ref) {
   return AniListService(
     ref.watch(dioClientProvider),
     ref.watch(secureTokenStorageProvider),
+    keys: ref.watch(trackerKeysProvider),
   );
 }

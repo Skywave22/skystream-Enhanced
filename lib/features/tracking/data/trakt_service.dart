@@ -7,7 +7,7 @@ import '../../../../core/domain/entity/multimedia_item.dart';
 import '../../../../core/logger/app_logger.dart';
 import '../../../../core/network/dio_client_provider.dart';
 import '../../../../core/storage/secure_token_storage.dart';
-import '../../../../core/config/sync_config.dart';
+import '../../../../core/config/tracker_keys.dart';
 
 part 'trakt_service.g.dart';
 
@@ -16,7 +16,11 @@ class TraktService implements TrackingService {
   final SecureTokenStorage _storage;
   final DateTime Function() _clock;
 
-  static const String _clientId = SyncConfig.traktClientId;
+  final TrackerKeys _keys;
+
+  /// The app the person signs in with: their own, else the build's.
+  String get _clientId => _keys[TrackerKey.traktClientId];
+  String get _clientSecret => _keys[TrackerKey.traktClientSecret];
   static const String _kAccessTokenKey = 'trakt_access_token';
   static const String _kRefreshTokenKey = 'trakt_refresh_token';
   static const String _kExpiresAtKey = 'trakt_token_expires_at';
@@ -48,12 +52,18 @@ class TraktService implements TrackingService {
   /// refresh burns the single-use refresh token and logs the user out.
   Future<bool>? _refreshInFlight;
 
-  TraktService(this._dio, this._storage, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now {
+  TraktService(
+    this._dio,
+    this._storage, {
+    DateTime Function()? clock,
+    TrackerKeys? keys,
+  }) : _clock = clock ?? DateTime.now,
+       _keys = keys ?? TrackerKeys.builtIn() {
     _initFuture = _initToken();
   }
 
   Future<void> _initToken() async {
+    await _keys.ready;
     _accessToken = await _storage.read(_kAccessTokenKey);
     _refreshToken = await _storage.read(_kRefreshTokenKey);
     _expiresAtMs = int.tryParse(await _storage.read(_kExpiresAtKey) ?? '');
@@ -88,6 +98,7 @@ class TraktService implements TrackingService {
   }) async {
     try {
       talker.debug('TraktService: Initiating Device PIN Flow...');
+      await _ensureInit();
       final response = await _dio.post<dynamic>(
         '$_authBase/oauth/device/code',
         data: {'client_id': _clientId},
@@ -96,7 +107,11 @@ class TraktService implements TrackingService {
       final userCode = response.data['user_code'] as String;
       final deviceCode = response.data['device_code'] as String;
       final verificationUrl = response.data['verification_url'] as String;
-      final interval = (response.data['interval'] as num?)?.toInt() ?? 5;
+      var interval = (response.data['interval'] as num?)?.toInt() ?? 5;
+      // The poll ends when the code does (10 minutes, as Trakt says).
+      final deadline = DateTime.now().add(
+        Duration(seconds: (response.data['expires_in'] as num?)?.toInt() ?? 600),
+      );
 
       talker.debug(
         'TRAKT DEVICE LOGIN — go to $verificationUrl and enter code $userCode',
@@ -106,9 +121,7 @@ class TraktService implements TrackingService {
         await onDeviceCodeGenerated(verificationUrl, userCode);
       }
 
-      // Polling
-      int attempts = 0;
-      while (attempts < 60) {
+      while (DateTime.now().isBefore(deadline)) {
         if (isCancelled != null && isCancelled()) {
           talker.debug('TraktService: Polling cancelled by user.');
           return false;
@@ -123,7 +136,7 @@ class TraktService implements TrackingService {
             data: {
               'code': deviceCode,
               'client_id': _clientId,
-              'client_secret': SyncConfig.traktClientSecret,
+              'client_secret': _clientSecret,
             },
           );
 
@@ -141,17 +154,23 @@ class TraktService implements TrackingService {
             talker.debug(
               'TraktService: Polling error: ${e.response?.statusCode} ${e.message}',
             );
-            if (e.response?.statusCode == 404 ||
-                e.response?.statusCode == 409 ||
-                e.response?.statusCode == 410 ||
-                e.response?.statusCode == 418) {
-              // 404 Not Found, 409 Already Used, 410 Expired, 418 Denied
+            final status = e.response?.statusCode;
+            if (status == 429) {
+              // Slow down: polling faster than the interval.
+              interval += 1;
+            } else if (status == 401 ||
+                status == 403 ||
+                status == 404 ||
+                status == 409 ||
+                status == 410 ||
+                status == 418) {
+              // 401/403 a wrong client id or secret, 404 Not Found, 409
+              // Already Used, 410 Expired, 418 Denied.
               talker.debug('TraktService: Terminal error, stopping polling.');
               return false;
             }
           }
         }
-        attempts++;
       }
       talker.debug('TraktService: Login timed out.');
       return false;
@@ -257,7 +276,7 @@ class TraktService implements TrackingService {
         data: {
           'refresh_token': refresh,
           'client_id': _clientId,
-          'client_secret': SyncConfig.traktClientSecret,
+          'client_secret': _clientSecret,
           'redirect_uri': _oobRedirectUri,
           'grant_type': 'refresh_token',
         },
@@ -569,5 +588,6 @@ TraktService traktService(Ref ref) {
   return TraktService(
     ref.watch(dioClientProvider),
     ref.watch(secureTokenStorageProvider),
+    keys: ref.watch(trackerKeysProvider),
   );
 }

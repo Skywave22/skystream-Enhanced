@@ -2604,5 +2604,88 @@
   "seanimeEmpty": "No sources yet. Add a Seanime marketplace, or paste a link to an extension’s manifest.",
   "@seanimeEmpty": {
     "description": "The screen with no sources. Keep Seanime as written."
-  }
+  },
+  "trackerConnected": "Connected",
+  "trackerNotSetUp": "Not set up in this build. Tap to add your own API app",
+  "@trackerNotSetUp": {
+    "description": "A tracker tile's subtitle when the build has no API app for it."
+  },
+  "trackerOwnApp": "Use your own API app",
+  "trackerOwnAppIntro": "Sign in to {tracker} with an API app of your own. It's free and takes a minute:",
+  "@trackerOwnAppIntro": {
+    "description": "tracker is a service name such as AniList.",
+    "placeholders": {
+      "tracker": {
+        "type": "String"
+      }
+    }
+  },
+  "trackerOwnAppStepCreate": "1. Open this page and create a new app (any name):",
+  "trackerOwnAppStepRedirect": "2. Set its redirect URI to exactly:",
+  "@trackerOwnAppStepRedirect": {
+    "description": "Keep 'redirect URI' as written: it is the field's name on the tracker's site."
+  },
+  "trackerOwnAppStepPaste": "3. Copy the app's values here and save.",
+  "trackerOwnAppInUse": "Signing in with your own API app",
+  "trackerOwnAppSaved": "Saved. Sign in to {tracker} now.",
+  "@trackerOwnAppSaved": {
+    "description": "tracker is a service name such as AniList.",
+    "placeholders": {
+      "tracker": {
+        "type": "String"
+      }
+    }
+  },
+  "trackerUseBuiltIn": "Use built-in",
+  "@trackerUseBuiltIn": {
+    "description": "Button: forget the person's own API app."
+  },
+  "trackerOptional": "{label} (optional)",
+  "@trackerOptional": {
+    "description": "label is a field name such as Client Secret.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "trackerConnectedTo": "Connected to {tracker}",
+  "@trackerConnectedTo": {
+    "description": "tracker is a service name such as AniList.",
+    "placeholders": {
+      "tracker": {
+        "type": "String"
+      }
+    }
+  },
+  "trackerSignInFailed": "Couldn't sign in to {tracker}. Check the API app's client ID and redirect URI, then try again.",
+  "@trackerSignInFailed": {
+    "description": "tracker is a service name such as AniList.",
+    "placeholders": {
+      "tracker": {
+        "type": "String"
+      }
+    }
+  },
+  "trackerDisconnectTitle": "Disconnect {tracker}",
+  "@trackerDisconnectTitle": {
+    "description": "tracker is a service name such as AniList.",
+    "placeholders": {
+      "tracker": {
+        "type": "String"
+      }
+    }
+  },
+  "trackerDisconnectBody": "Are you sure you want to disconnect your {tracker} account?",
+  "@trackerDisconnectBody": {
+    "description": "tracker is a service name such as AniList.",
+    "placeholders": {
+      "tracker": {
+        "type": "String"
+      }
+    }
+  },
+  "trackerDisconnect": "Disconnect",
+  "trackerCopy": "Copy",
+  "trackerCopied": "Copied"
 }

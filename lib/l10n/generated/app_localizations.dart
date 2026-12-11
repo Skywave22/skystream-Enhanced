@@ -4799,6 +4799,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No sources yet. Add a Seanime marketplace, or paste a link to an extension’s manifest.'**
   String get seanimeEmpty;
+
+  /// No description provided for @trackerConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get trackerConnected;
+
+  /// A tracker tile's subtitle when the build has no API app for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up in this build. Tap to add your own API app'**
+  String get trackerNotSetUp;
+
+  /// No description provided for @trackerOwnApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your own API app'**
+  String get trackerOwnApp;
+
+  /// tracker is a service name such as AniList.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to {tracker} with an API app of your own. It\'s free and takes a minute:'**
+  String trackerOwnAppIntro(String tracker);
+
+  /// No description provided for @trackerOwnAppStepCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Open this page and create a new app (any name):'**
+  String get trackerOwnAppStepCreate;
+
+  /// Keep 'redirect URI' as written: it is the field's name on the tracker's site.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Set its redirect URI to exactly:'**
+  String get trackerOwnAppStepRedirect;
+
+  /// No description provided for @trackerOwnAppStepPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Copy the app\'s values here and save.'**
+  String get trackerOwnAppStepPaste;
+
+  /// No description provided for @trackerOwnAppInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in with your own API app'**
+  String get trackerOwnAppInUse;
+
+  /// tracker is a service name such as AniList.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Sign in to {tracker} now.'**
+  String trackerOwnAppSaved(String tracker);
+
+  /// Button: forget the person's own API app.
+  ///
+  /// In en, this message translates to:
+  /// **'Use built-in'**
+  String get trackerUseBuiltIn;
+
+  /// label is a field name such as Client Secret.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} (optional)'**
+  String trackerOptional(String label);
+
+  /// tracker is a service name such as AniList.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to {tracker}'**
+  String trackerConnectedTo(String tracker);
+
+  /// tracker is a service name such as AniList.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in to {tracker}. Check the API app\'s client ID and redirect URI, then try again.'**
+  String trackerSignInFailed(String tracker);
+
+  /// tracker is a service name such as AniList.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect {tracker}'**
+  String trackerDisconnectTitle(String tracker);
+
+  /// tracker is a service name such as AniList.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to disconnect your {tracker} account?'**
+  String trackerDisconnectBody(String tracker);
+
+  /// No description provided for @trackerDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get trackerDisconnect;
+
+  /// No description provided for @trackerCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get trackerCopy;
+
+  /// No description provided for @trackerCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get trackerCopied;
 }
 
 class _AppLocalizationsDelegate
