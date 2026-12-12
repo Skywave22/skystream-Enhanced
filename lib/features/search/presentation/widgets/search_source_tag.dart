@@ -35,6 +35,18 @@ class SearchSourceTag extends StatelessWidget {
         cs.surfaceContainerHighest,
         cs.onSurfaceVariant,
       ),
+      SearchSourceKind.vega => (
+        Icons.extension_rounded,
+        l10n.searchTagVega,
+        cs.tertiaryContainer,
+        cs.onTertiaryContainer,
+      ),
+      SearchSourceKind.seanime => (
+        Icons.extension_rounded,
+        l10n.searchTagSeanime,
+        cs.tertiaryContainer,
+        cs.onTertiaryContainer,
+      ),
       _ => (
         Icons.extension_rounded,
         l10n.searchTagSkyStream,

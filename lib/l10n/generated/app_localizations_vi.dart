@@ -2011,6 +2011,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get searchTagAniyomi => 'Aniyomi';
 
   @override
+  String get searchTagVega => 'Vega';
+
+  @override
+  String get searchTagSeanime => 'Seanime';
+
+  @override
   String get searchTagStremio => 'Stremio';
 
   @override

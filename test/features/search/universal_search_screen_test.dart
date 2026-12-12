@@ -34,6 +34,8 @@ import 'package:skystream/features/details/presentation/widgets/episode_picker_s
 import 'package:skystream/features/explore/data/explore_language_provider.dart';
 import 'package:skystream/features/explore/data/explore_tmdb_provider.dart';
 import 'package:skystream/features/search/data/search_history_store.dart';
+import 'package:skystream/core/seanime/seanime_provider.dart';
+import 'package:skystream/core/vega/vega_provider.dart';
 import 'package:skystream/features/search/presentation/search_provider.dart';
 import 'package:skystream/features/search/presentation/search_screen.dart';
 import 'package:skystream/features/search/presentation/search_sources.dart';
@@ -518,8 +520,11 @@ void main() {
     WidgetTester tester,
     SearchAggregateState state, {
     List<Override> overrides = const [],
+    Size size = const Size(1920, 1080),
   }) async {
-    tvSize(tester);
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -539,6 +544,94 @@ void main() {
     );
     await _settle(tester);
   }
+
+  testWidgets(
+    'All shows every system; the source menu narrows to one, Vega and Seanime included',
+    (tester) async {
+      await pumpScreen(
+        tester,
+        SearchAggregateState(
+          startedAt: checks.now,
+          results: [
+            ProviderSearchResult(
+              providerId: 'p.a',
+              providerName: 'Plugin A',
+              results: [_film('Matrix A')],
+            ),
+            ProviderSearchResult(
+              providerId: VegaProvider.idFor('Zenda-Cross', 'vega'),
+              providerName: 'VMovies',
+              results: [_film('Matrix V')],
+            ),
+            ProviderSearchResult(
+              providerId: SeanimeProvider.idFor('animepahe'),
+              providerName: 'AnimePahe',
+              results: [_film('Matrix N')],
+            ),
+          ],
+        ),
+        // The source menu is on the phone layout's app bar.
+        size: const Size(400, 900),
+      );
+      List<String> sections() => [
+        for (final s in tester.widgetList<SearchResultSection>(
+          find.byType(SearchResultSection),
+        ))
+          s.providerName,
+      ];
+      expect(sections(), ['Plugin A', 'VMovies', 'AnimePahe'], reason: 'All');
+      expect(
+        find.text('Vega'),
+        findsOneWidget,
+        reason: "Vega's section has its own tag",
+      );
+      expect(find.text('Seanime'), findsOneWidget);
+
+      Future<void> pick(String label) async {
+        await tester.tap(find.byTooltip('Search source'));
+        await _settle(tester);
+        // The menu's entry, not a section's tag of the same name.
+        await tester.tap(
+          find.descendant(
+            of: find.byType(PopupMenuItem<(SearchSourceKind?,)>),
+            matching: find.text(label),
+          ),
+        );
+        await _settle(tester);
+      }
+
+      await tester.tap(find.byTooltip('Search source'));
+      await _settle(tester);
+      for (final label in [
+        'All',
+        'SkyStream',
+        'CloudStream',
+        'Stremio',
+        'Vega',
+        'Aniyomi',
+        'Seanime',
+      ]) {
+        expect(
+          find.descendant(
+            of: find.byType(PopupMenuItem<(SearchSourceKind?,)>),
+            matching: find.text(label),
+          ),
+          findsOneWidget,
+          reason: label,
+        );
+      }
+      await tester.tapAt(const Offset(5, 880)); // close the menu
+      await _settle(tester);
+
+      await pick('Vega');
+      expect(sections(), ['VMovies']);
+      await pick('Seanime');
+      expect(sections(), ['AnimePahe']);
+      await pick('All');
+      expect(sections(), ['Plugin A', 'VMovies', 'AnimePahe']);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('the check section names an add-on\'s check by the add-on', (
     tester,

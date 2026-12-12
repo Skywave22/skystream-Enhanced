@@ -1,12 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import '../../../cloudstream/presentation/cloudstream_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skystream/core/utils/responsive_breakpoints.dart';
 
-import 'package:skystream/core/aniyomi/aniyomi_repository.dart';
 import 'package:skystream/core/extensions/extension_manager.dart';
 import 'package:skystream/core/domain/entity/multimedia_item.dart';
 import 'package:skystream/core/router/app_router.dart';
@@ -40,13 +37,7 @@ class SearchResultSection extends ConsumerStatefulWidget {
     this.firstCardFocusNode,
     SearchSourceKind? kind,
     this.source,
-  }) : kind =
-           kind ??
-           (CloudStreamBadge.isCloudStream(providerId)
-               ? SearchSourceKind.cloudstream
-               : AniyomiProvider.isAniyomiId(providerId)
-               ? SearchSourceKind.aniyomi
-               : SearchSourceKind.skystream);
+  }) : kind = kind ?? searchSourceKindOf(providerId);
 
   @override
   ConsumerState<SearchResultSection> createState() =>
@@ -162,9 +153,8 @@ class _SearchResultSectionState extends ConsumerState<SearchResultSection> {
                               unawaited(source.open(context, item));
                               return;
                             }
-                            DetailsRoute(
-                              $extra: DetailsRouteExtra(item: item),
-                            ).push<void>(context);
+                            DetailsRoute($extra: DetailsRouteExtra(item: item))
+                                .push<void>(context);
                           },
                         ),
                       ),
@@ -180,19 +170,11 @@ class _SearchResultSectionState extends ConsumerState<SearchResultSection> {
   }
 
   Widget _buildDebugTag(BuildContext context, WidgetRef ref) {
-    bool isDebug = false;
-    try {
-      final manager = ref.read(extensionManagerProvider.notifier);
-      final p = manager.getAllProviders().firstWhere(
-        (p) => p.packageName == widget.providerId,
-      );
-      if (p.isDebug) {
-        isDebug = true;
-      }
-    } catch (e) {
-      if (kDebugMode) debugPrint('SearchResultSection._buildDebugTag: $e');
-    }
-
+    // Stremio, Nuvio and other non-extension sections have no provider here.
+    final isDebug = ref
+        .read(extensionManagerProvider.notifier)
+        .getAllProviders()
+        .any((p) => p.packageName == widget.providerId && p.isDebug);
     if (!isDebug) return const SizedBox.shrink();
 
     return Padding(

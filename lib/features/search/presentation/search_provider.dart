@@ -8,8 +8,6 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/addons/data/addon_client.dart';
 import '../../../../core/addons/data/addon_repository.dart';
-import '../../../../core/aniyomi/aniyomi_repository.dart';
-import '../../../../core/cloudstream/cloudstream_provider.dart';
 import '../../../../core/extensions/extension_manager.dart';
 import '../../../../core/extensions/base_provider.dart';
 import '../../../../core/domain/entity/multimedia_item.dart';
@@ -44,14 +42,7 @@ class ProviderSearchResult {
     this.error,
     SearchSourceKind? kind,
     this.source,
-  }) : kind =
-           kind ??
-           source?.kind ??
-           (CloudStreamProvider.isCloudStreamId(providerId)
-               ? SearchSourceKind.cloudstream
-               : AniyomiProvider.isAniyomiId(providerId)
-               ? SearchSourceKind.aniyomi
-               : SearchSourceKind.skystream);
+  }) : kind = kind ?? source?.kind ?? searchSourceKindOf(providerId);
 }
 
 class SearchAggregateState {

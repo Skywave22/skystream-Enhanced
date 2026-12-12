@@ -366,15 +366,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 4),
-            child: PopupMenuButton<SearchSourceKind?>(
+            // The value is wrapped: a menu item worth `null` (All) reads as a
+            // dismissed menu, so picking All after a source never fired.
+            child: PopupMenuButton<(SearchSourceKind?,)>(
               tooltip: l10n.searchSource,
               onSelected: (value) {
-                ref.read(searchSourceScopeProvider.notifier).set(value);
+                ref.read(searchSourceScopeProvider.notifier).set(value.$1);
               },
               offset: const Offset(0, 48),
               itemBuilder: (_) => [
                 PopupMenuItem(
-                  value: null,
+                  value: (null,),
                   child: Row(
                     children: [
                       const Text('🌐', style: TextStyle(fontSize: 16)),
@@ -392,20 +394,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 for (final (kind, label) in [
                   (SearchSourceKind.skystream, l10n.searchTagSkyStream),
                   (SearchSourceKind.cloudstream, 'CloudStream'),
+                  (SearchSourceKind.stremio, l10n.searchTagStremio),
+                  (SearchSourceKind.vega, l10n.searchTagVega),
                   (SearchSourceKind.aniyomi, l10n.searchTagAniyomi),
+                  (SearchSourceKind.seanime, l10n.searchTagSeanime),
                 ])
                   PopupMenuItem(
-                    value: kind,
+                    value: (kind,),
                     child: Row(
                       children: [
-                        Icon(
-                          kind == SearchSourceKind.cloudstream
-                              ? Icons.cloud_rounded
-                              : kind == SearchSourceKind.aniyomi
-                              ? Icons.extension_rounded
-                              : Icons.movie_rounded,
-                          size: 16,
-                        ),
+                        Icon(switch (kind) {
+                          SearchSourceKind.cloudstream => Icons.cloud_rounded,
+                          SearchSourceKind.stremio =>
+                            Icons.dashboard_customize_rounded,
+                          SearchSourceKind.skystream => Icons.movie_rounded,
+                          _ => Icons.extension_rounded,
+                        }, size: 16),
                         const SizedBox(width: 12),
                         Expanded(child: Text(label)),
                         if (ref.watch(searchSourceScopeProvider) == kind)

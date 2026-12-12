@@ -8,17 +8,40 @@ import '../../../core/addons/data/addon_stream_service.dart';
 import '../../../core/addons/data/builtin_addons.dart';
 import '../../../core/addons/models/addon_manifest.dart';
 import '../../../core/addons/models/addon_meta.dart';
+import '../../../core/aniyomi/aniyomi_repository.dart';
+import '../../../core/cloudstream/cloudstream_provider.dart';
 import '../../../core/domain/entity/multimedia_item.dart';
 import '../../../core/extensions/base_provider.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/seanime/seanime_provider.dart';
 import '../../../core/services/tmdb_service.dart';
+import '../../../core/vega/vega_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../addons/presentation/addon_providers.dart';
 import '../../details/presentation/widgets/episode_picker_sheet.dart';
 import '../../sources/presentation/plugin_sources_sheet.dart';
 
 /// The system a search section comes from, which its tag names.
-enum SearchSourceKind { skystream, cloudstream, stremio, nuvio, aniyomi }
+enum SearchSourceKind {
+  skystream,
+  cloudstream,
+  stremio,
+  nuvio,
+  aniyomi,
+  vega,
+  seanime,
+}
+
+/// The system an extension's search section comes from, by its provider id.
+SearchSourceKind searchSourceKindOf(String providerId) {
+  if (CloudStreamProvider.isCloudStreamId(providerId)) {
+    return SearchSourceKind.cloudstream;
+  }
+  if (AniyomiProvider.isAniyomiId(providerId)) return SearchSourceKind.aniyomi;
+  if (VegaProvider.isVegaId(providerId)) return SearchSourceKind.vega;
+  if (SeanimeProvider.isSeanimeId(providerId)) return SearchSourceKind.seanime;
+  return SearchSourceKind.skystream;
+}
 
 /// A searcher whose results open in its own system's pages, not SkyStream's
 /// details page.

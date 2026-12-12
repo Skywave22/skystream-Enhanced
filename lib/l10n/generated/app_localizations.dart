@@ -3684,6 +3684,18 @@ abstract class AppLocalizations {
   /// **'Aniyomi'**
   String get searchTagAniyomi;
 
+  /// Search: tag on a section of Vega provider results; the extension system's name, never translated.
+  ///
+  /// In en, this message translates to:
+  /// **'Vega'**
+  String get searchTagVega;
+
+  /// Search: tag on a section of Seanime extension results; the extension system's name, never translated.
+  ///
+  /// In en, this message translates to:
+  /// **'Seanime'**
+  String get searchTagSeanime;
+
   /// Search: tag on a section of a Stremio add-on's results; a proper noun, never translated.
   ///
   /// In en, this message translates to:
