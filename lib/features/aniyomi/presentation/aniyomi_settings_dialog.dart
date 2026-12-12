@@ -95,13 +95,20 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
     final l10n = AppLocalizations.of(context)!;
     setState(() => _saving = true);
     try {
-      final prefs = await _repo.setPluginPreference(
+      final (:accepted, preferences: prefs) = await _repo.setPluginPreference(
         widget.plugin,
         key,
         value,
         source: _current,
       );
       if (mounted) setState(() => _prefs = prefs);
+      if (!accepted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(l10n.aniyomiSettingRejected(widget.plugin.info.name)),
+          ),
+        );
+      }
     } catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.cloudStreamFailed('${widget.plugin.info.name}: $error'))),

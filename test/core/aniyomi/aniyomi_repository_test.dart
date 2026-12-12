@@ -708,7 +708,8 @@ void main() {
       ],
     };
     final after = await first.repo.setPluginPreference(installed, 'drivePath', '/new');
-    expect(after.single['value'], '/new');
+    expect(after.accepted, isTrue);
+    expect(after.preferences.single['value'], '/new');
     final write = host.actions.last;
     expect(write.action, 'setPreference');
     expect((write.value as Map)['key'], 'drivePath');
@@ -724,6 +725,17 @@ void main() {
     await first.repo.setPluginPreference(installed, 'drivePath', '/es', source: spanish);
     expect(host.actions.last.action, 'setPreference');
     expect(host.actions.last.sourceLang, 'es');
+
+    // The extension's own check turned the value down: said, not hidden.
+    host.answer = {
+      'ok': false,
+      'preferences': [
+        {'key': 'drivePath', 'type': 'editText', 'value': '/new'},
+      ],
+    };
+    final rejected = await first.repo.setPluginPreference(installed, 'drivePath', 'bad');
+    expect(rejected.accepted, isFalse);
+    expect(rejected.preferences.single['value'], '/new', reason: 'the stored value');
   });
 
   test('a provider call loads the jar once and addresses it by its channel', () async {

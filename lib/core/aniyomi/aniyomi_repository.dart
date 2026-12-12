@@ -547,7 +547,12 @@ class AniyomiRepository {
 
   /// Writes one setting through the preference's own change pipeline (so an
   /// extension's listener runs) and returns the screen as it stands.
-  Future<List<Map<String, dynamic>>> setPluginPreference(
+  ///
+  /// [accepted] is false when the extension's listener turned the value
+  /// down; the screen then still shows the stored value. An engine that
+  /// doesn't say counts as accepting.
+  Future<({bool accepted, List<Map<String, dynamic>> preferences})>
+  setPluginPreference(
     AnInstalledPlugin plugin,
     String key,
     Object? value, {
@@ -562,7 +567,10 @@ class AniyomiRepository {
       source?.name,
       source?.lang,
     );
-    return _preferenceList(result);
+    return (
+      accepted: result['ok'] != false,
+      preferences: _preferenceList(result),
+    );
   }
 
   static List<Map<String, dynamic>> _preferenceList(

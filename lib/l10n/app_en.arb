@@ -2926,5 +2926,14 @@
   "seanimeSettingsRequired": "Fill out the required settings to use this extension.",
   "@seanimeSettingsRequired": {
     "description": "Top of a Seanime extension's settings when it will not run before they are saved"
+  },
+  "aniyomiSettingRejected": "{extension} didn't accept this value, so it wasn't saved.",
+  "@aniyomiSettingRejected": {
+    "description": "Snackbar when an Aniyomi extension's own check turns down a setting the user changed.",
+    "placeholders": {
+      "extension": {
+        "type": "String"
+      }
+    }
   }
 }

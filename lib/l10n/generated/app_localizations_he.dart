@@ -3033,4 +3033,9 @@ class AppLocalizationsHe extends AppLocalizations {
   @override
   String get seanimeSettingsRequired =>
       'Fill out the required settings to use this extension.';
+
+  @override
+  String aniyomiSettingRejected(String extension) {
+    return '$extension didn\'t accept this value, so it wasn\'t saved.';
+  }
 }

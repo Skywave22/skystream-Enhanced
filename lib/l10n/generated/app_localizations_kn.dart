@@ -2943,7 +2943,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get extensionsInstallAllConfirmBody =>
-      'ಈ ರೆಪೊಸಿಟರಿಯಿಂದ ಈಗಾಗಲೇ ಇನ್‌ಸ್ಟಾಲ್ ಆಗಿರುವ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳು ಹೊಸ ಆವೃತ್ತಿ ಇದ್ದರೆ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತವೆ. ಬೇರೆ ರೆಪೊಸಿಟರಿಯಿಂದ ಇನ್‌ಸ್ಟಾಲ್ ಆದವುಗಳನ್ನು ಬದಲಾಯಿಸುವುದಿಲ್ಲ.';
+      'ಈ ರೆಪೊಸಿಟರಿಯಿಂದ ಈಗಾಗಲೇ ಇನ್‌ಸ್ಟಾಲ್ ಆಗಿರುವ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳು ಹೊಸ ಆವೃತ್ತಿ ಇದ್ದರೆ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತವೆ. ಬೇರೆ ರೆಪೊಸಿಟರಿಯಿಂದ ಇನ್‌ಸ್ಟಾಲ್ ಆದವುಗಳನ್ನು ಬದಲಾಯಿಸುವುದಿಲ್ಲ, ಮತ್ತು ವಯಸ್ಕ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳನ್ನು ನೀವೇ ಒಂದೊಂದಾಗಿ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಬೇಕು.';
 
   @override
   String extensionsInstallAllNothing(String repository) {
@@ -3069,4 +3069,9 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get seanimeSettingsRequired =>
       'ಈ ಎಕ್ಸ್‌ಟೆನ್ಶನ್ ಬಳಸಲು ಅಗತ್ಯ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ.';
+
+  @override
+  String aniyomiSettingRejected(String extension) {
+    return '$extension ಈ ಮೌಲ್ಯವನ್ನು ಒಪ್ಪಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಅದನ್ನು ಉಳಿಸಲಾಗಿಲ್ಲ.';
+  }
 }

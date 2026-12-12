@@ -934,9 +934,13 @@ class _AddonDetailScreenState extends ConsumerState<AddonDetailScreen> {
       meta,
       history: ref.watch(historyRepositoryProvider),
       watched: ref.watch(episodeWatchRepositoryProvider),
-      lastWatched: ref
-          .watch(watchHistoryProvider)
-          .firstWhereOrNull((h) => h.item.url == meta.id),
+      // Only this title's entry: a play saved for anything else (or this
+      // title's player saving progress behind the page) needn't rebuild it.
+      lastWatched: ref.watch(
+        watchHistoryProvider.select(
+          (list) => list.firstWhereOrNull((h) => h.item.url == meta.id),
+        ),
+      ),
     );
     if (meta.isShow && target == null) return const SizedBox.shrink();
     return AddonPlayButton(

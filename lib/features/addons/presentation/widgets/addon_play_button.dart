@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -150,10 +151,15 @@ class _AddonPlayButtonState extends ConsumerState<AddonPlayButton> {
       _offerFocus();
     }
 
-    // Rebuilt when a play is saved, so a title watched part-way says Resume.
-    ref.watch(watchHistoryProvider);
-    final history = ref.watch(historyRepositoryProvider);
     final meta = widget.meta;
+    // Rebuilt when a play of this title is saved, so a title watched
+    // part-way says Resume; other titles' saves leave it alone.
+    ref.watch(
+      watchHistoryProvider.select(
+        (list) => list.firstWhereOrNull((h) => h.item.url == meta.id),
+      ),
+    );
+    final history = ref.watch(historyRepositoryProvider);
     final target = widget.target;
     final position = target == null
         ? history.getPosition(meta.id)

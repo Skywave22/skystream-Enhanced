@@ -2926,7 +2926,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get extensionsInstallAllConfirmBody =>
-      'इस रिपॉज़िटरी से पहले से इंस्टॉल एक्सटेंशन नया वर्ज़न होने पर अपडेट होंगे। किसी दूसरी रिपॉज़िटरी से इंस्टॉल किए गए एक्सटेंशन नहीं बदले जाएंगे।';
+      'इस रिपॉज़िटरी से पहले से इंस्टॉल एक्सटेंशन नया वर्ज़न होने पर अपडेट होंगे। किसी दूसरी रिपॉज़िटरी से इंस्टॉल किए गए एक्सटेंशन नहीं बदले जाएंगे, और वयस्क एक्सटेंशन आपको एक-एक करके इंस्टॉल करने होंगे।';
 
   @override
   String extensionsInstallAllNothing(String repository) {
@@ -3050,4 +3050,9 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get seanimeSettingsRequired =>
       'इस एक्सटेंशन को इस्तेमाल करने के लिए ज़रूरी सेटिंग्स भरें।';
+
+  @override
+  String aniyomiSettingRejected(String extension) {
+    return '$extension ने यह मान स्वीकार नहीं किया, इसलिए इसे सेव नहीं किया गया।';
+  }
 }

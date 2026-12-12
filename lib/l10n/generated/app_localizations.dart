@@ -5153,6 +5153,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fill out the required settings to use this extension.'**
   String get seanimeSettingsRequired;
+
+  /// Snackbar when an Aniyomi extension's own check turns down a setting the user changed.
+  ///
+  /// In en, this message translates to:
+  /// **'{extension} didn\'t accept this value, so it wasn\'t saved.'**
+  String aniyomiSettingRejected(String extension);
 }
 
 class _AppLocalizationsDelegate
