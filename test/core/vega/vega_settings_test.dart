@@ -178,7 +178,7 @@ void main() {
     );
     const modules = {'catalog', 'posts', 'meta', 'stream'};
 
-    test('gets the gear only with a settings module', () {
+    test('says whether its settings module is installed', () {
       final host = _Host(_Runtime());
       final without = VegaProvider(
         installed: const VegaInstalled(source: source, entry: entry, modules: modules),

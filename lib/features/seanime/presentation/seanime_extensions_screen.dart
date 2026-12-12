@@ -209,6 +209,8 @@ class _SeanimeExtensionsScreenState
   }
 
   Future<void> _configure(SeanimeInstalled ext) async {
+    // No screen is made up for an extension that declares no settings.
+    if (!ext.manifest.hasSettings) return;
     final values = await showDialog<Map<String, String>>(
       context: context,
       builder: (_) => _SettingsDialog(installed: ext),
@@ -723,8 +725,9 @@ class _ExtensionRow extends StatelessWidget {
               icon: Icon(Icons.system_update_alt_rounded, color: cs.primary),
               onPressed: onUpdate,
             ),
-          // Only extensions that have settings get the gear.
-          if (ext.manifest.configFields.isNotEmpty)
+          // Only an extension whose manifest declares userConfig fields
+          // gets the gear (see SeanimeManifest.hasSettings).
+          if (ext.manifest.hasSettings)
             IconButton(
               tooltip: l10n.seanimeExtensionSettings,
               icon: Icon(
@@ -805,7 +808,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
   void initState() {
     super.initState();
     for (final field in widget.installed.manifest.configFields) {
-      if (field.type == 'switch' || field.type == 'select') continue;
+      if (field.type == 'switch' || _picksFromList(field)) continue;
       _text[field.name] = TextEditingController(
         text: _values[field.name] ?? '',
       );
@@ -820,6 +823,11 @@ class _SettingsDialogState extends State<_SettingsDialog> {
     super.dispose();
   }
 
+  /// A select with options to pick from; one without any is typed instead
+  /// of drawn as an empty list.
+  static bool _picksFromList(SeanimeConfigField field) =>
+      field.type == 'select' && field.options.isNotEmpty;
+
   Widget _field(SeanimeConfigField field) {
     switch (field.type) {
       case 'switch':
@@ -830,7 +838,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
           value: _values[field.name] == 'true',
           onChanged: (on) => setState(() => _values[field.name] = '$on'),
         );
-      case 'select':
+      case 'select' when _picksFromList(field):
         final current = _values[field.name];
         return DropdownButtonFormField<String>(
           initialValue: field.options.any((o) => o.value == current)

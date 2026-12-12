@@ -160,7 +160,9 @@ class VegaProvider extends SkyStreamProvider {
 
   // --------------------------------------------------------------- settings
 
-  /// Whether it has a settings screen: its `settings` module is installed.
+  /// Whether its `settings` module is installed. Whether it gets a gear is
+  /// `VegaRepository.offersSettings`'s to say: the module must also declare
+  /// fields.
   bool get hasSettings => installed.modules.contains('settings');
 
   /// The fields its settings module declares, each with the value the

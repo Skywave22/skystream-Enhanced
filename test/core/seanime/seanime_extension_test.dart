@@ -132,6 +132,43 @@ void main() {
       expect(SeanimeInstalled(source: source, manifest: optional).needsSetup, isFalse);
     });
 
+    test('gets a settings gear only when its userConfig declares fields', () {
+      SeanimeManifest manifest(Object? userConfig) => SeanimeManifest.fromJson({
+        'id': 'x',
+        'name': 'X',
+        'type': 'onlinestream-provider',
+        'language': 'typescript',
+        'userConfig': ?userConfig,
+      })!;
+      const source = SeanimeSource(url: 'https://example.com/m.json');
+      expect(manifest(null).hasSettings, isFalse, reason: 'no userConfig');
+      expect(manifest({'version': 1, 'fields': <Object>[]}).hasSettings, isFalse,
+          reason: 'an empty form is not a settings screen');
+      expect(
+        manifest({
+          'version': 1,
+          'fields': [
+            {'type': 'text', 'label': 'nameless'},
+          ],
+        }).hasSettings,
+        isFalse,
+        reason: 'a field without a name cannot be saved or substituted',
+      );
+      final declaredOnly = manifest({'version': 1, 'requiresConfig': true});
+      expect(declaredOnly.hasSettings, isFalse);
+      expect(SeanimeInstalled(source: source, manifest: declaredOnly).needsSetup, isFalse,
+          reason: 'nothing to fill in, so nothing blocks it');
+      final real = manifest({
+        'version': 1,
+        'fields': [
+          {'type': 'text', 'name': 'apiKey', 'label': 'API key'},
+        ],
+      });
+      expect(real.hasSettings, isTrue);
+      expect(SeanimeManifest.fromJson(real.toJson())!.hasSettings, isTrue,
+          reason: 'kept across a restart');
+    });
+
     test('of a kind or language the app cannot run is not supported', () {
       SeanimeManifest of(String type, String language) => SeanimeManifest.fromJson(
         {'id': 'x', 'name': 'X', 'type': type, 'language': language},

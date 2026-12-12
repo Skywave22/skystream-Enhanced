@@ -198,3 +198,20 @@ Map<String, dynamic> vegaKvWith(
   });
   return next;
 }
+
+/// Whether [text] is a provider module, not what a host answers for a file
+/// it does not have: an HTML page (a 404 page, a single-page site's
+/// fallback, a bot check), or a bare "404: Not Found".
+bool looksLikeVegaModule(String text) {
+  final body = text.replaceFirst('\uFEFF', '').trimLeft();
+  if (body.isEmpty || body.startsWith('<')) return false;
+  return !RegExp(
+    r'^(?:40[0-9]\b|not found\b)',
+    caseSensitive: false,
+  ).hasMatch(body);
+}
+
+/// Whether [text] is a settings module as vega-app runs one: a module that
+/// defines `getSettingsSchema`, the one function it calls for the screen.
+bool isVegaSettingsModule(String text) =>
+    looksLikeVegaModule(text) && text.contains('getSettingsSchema');

@@ -171,6 +171,11 @@ class SeanimeManifest {
   /// The marketplace's note on it (a known issue, what it needs).
   final String notes;
 
+  /// Whether it gets a settings gear: its manifest's `userConfig` declares
+  /// fields - what Seanime's own extension card opens its preferences for.
+  /// One without `userConfig`, or with no fields in it, has nothing to set.
+  bool get hasSettings => configFields.isNotEmpty;
+
   /// Whether the version is one the manifest gave; a missing one reads as
   /// `0.0.0`, which is not worth showing.
   bool get hasVersion => version != '0.0.0';

@@ -41,7 +41,7 @@ class SeanimeInstalled {
   /// It asks for its settings before it runs and none are saved for this
   /// form (an update with a new `userConfig.version` asks again).
   bool get needsSetup =>
-      manifest.requiresConfig && manifest.configFields.isNotEmpty && prefs.isEmpty;
+      manifest.requiresConfig && manifest.hasSettings && prefs.isEmpty;
 
   SeanimeInstalled copyWith({
     SeanimeSource? source,

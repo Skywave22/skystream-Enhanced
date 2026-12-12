@@ -773,7 +773,20 @@ void main() {
     final installed = repo.installed[plugin.internalName]!;
     expect(File(installed.filePath).readAsBytesSync(), isNotEmpty);
     expect(installed.providers.single.name, 'EngineSource');
+    expect(installed.hasSettings, isFalse, reason: 'listed, and without settings');
     expect(container.read(extensionManagerProvider).single.name, 'EngineSource');
+  });
+
+  test('an engine-side install the engine lists nothing for stays unknown, not gearless', () async {
+    final (:container, :repo) = await launch();
+    final plugin = await addPlugin(repo);
+    host.saveTo = '${support.path}/extensions/aniyomi';
+    host.providers = const [];
+
+    await repo.installPlugin(plugin, AniyomiDiskFolder(await AniyomiPaths.root()));
+
+    expect(repo.installed[plugin.internalName]!.hasSettings, isNull,
+        reason: 'asked again by learnUnknown; null hides the gear meanwhile');
   });
 
   test('an install whose file never arrives fails instead of pretending', () async {

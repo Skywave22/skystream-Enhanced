@@ -26,6 +26,7 @@ import '../logger/app_logger.dart';
 import '../network/dio_client_provider.dart';
 import 'vega_provider.dart';
 import 'vega_runtime.dart';
+import 'vega_settings.dart';
 import 'vega_source.dart';
 
 final vegaRepositoryProvider = Provider<VegaRepository>((ref) {
@@ -253,22 +254,28 @@ class VegaRepository extends ChangeNotifier implements VegaHost {
   }
 
   /// Whether each installed version's settings module declares any field,
-  /// by `id@version`: SkyStream's own plugins get the gear only when their
-  /// `getSettings()` answers fields, and a Vega provider the same - a
-  /// settings module whose schema is empty (or that a manifest lists for
-  /// every provider) is not a screen to offer.
+  /// by `id@version`, once [learnSettings] asked it.
   final Map<String, bool> _settingsFields = {};
   final Set<String> _settingsAsked = {};
   Future<void>? _learningSettings;
 
   static String _settingsKey(VegaInstalled plugin) => '${plugin.id}@${plugin.entry.version}';
 
-  /// Whether [plugin] gets a settings gear: it has a settings module and,
-  /// once [learnSettings] asked it, the module declares fields. Unknown
-  /// (not asked yet, or the answer failed) counts as yes - the dialog says
-  /// what went wrong rather than the gear hiding a working screen.
-  bool offersSettings(VegaInstalled plugin) =>
-      plugin.modules.contains('settings') && _settingsFields[_settingsKey(plugin)] != false;
+  /// Whether [plugin] gets a settings gear, the way vega-app decides it
+  /// and no wider:
+  ///
+  /// - it needs a settings module - code defining `getSettingsSchema`,
+  ///   which is all vega-app ever calls for the screen;
+  /// - once [learnSettings] asked that module, its answer decides: fields,
+  ///   a gear; none, no gear;
+  /// - until then, or when the module cannot be read, the manifest's
+  ///   `hasSettings` decides, as it does in vega-app. A provider that did
+  ///   not declare settings and whose schema cannot be read gets none: no
+  ///   gear is offered on a guess.
+  bool offersSettings(VegaInstalled plugin) {
+    if (!plugin.modules.contains('settings')) return false;
+    return _settingsFields[_settingsKey(plugin)] ?? plugin.entry.hasSettings;
+  }
 
   /// Asks each installed provider with a settings module, one at a time and
   /// once per version, whether it declares any field. A provider that
@@ -284,16 +291,25 @@ class VegaRepository extends ChangeNotifier implements VegaHost {
         if (plugin == null) break;
         final key = _settingsKey(plugin);
         _settingsAsked.add(key);
-        final provider = providerFor(plugin.id);
-        if (provider == null) continue;
-        try {
-          final fields = await provider.settings(personWaiting: false);
-          _settingsFields[key] = fields.isNotEmpty;
-          if (fields.isEmpty && !_disposed) notifyListeners();
-        } catch (error) {
-          // Not known: the gear stays, and its dialog shows the error.
-          talker.debug('[Vega] settings of ${plugin.id} unreadable: $error');
+        final before = offersSettings(plugin);
+        // What an earlier version saved as the module may be a host's page
+        // for a file it does not have; that is no settings screen.
+        final text = await code(plugin, 'settings');
+        if (text == null || !isVegaSettingsModule(text)) {
+          _settingsFields[key] = false;
+        } else {
+          final provider = providerFor(plugin.id);
+          if (provider == null) continue;
+          try {
+            final fields = await provider.settings(personWaiting: false);
+            _settingsFields[key] = fields.isNotEmpty;
+          } catch (error) {
+            // Not known: the manifest's word stands, and a declared
+            // provider's dialog shows the error.
+            talker.debug('[Vega] settings of ${plugin.id} unreadable: $error');
+          }
         }
+        if (offersSettings(plugin) != before && !_disposed) notifyListeners();
       }
     } finally {
       _learningSettings = null;
@@ -434,6 +450,15 @@ class VegaRepository extends ChangeNotifier implements VegaHost {
         Future<String> once() async {
           final text = await _fetch('$base/$module.js?v=$fresh', fresh: true);
           if (text.trim().isEmpty) throw const FormatException('empty file');
+          // A host's page for a file it does not have is not code, and a
+          // settings file without getSettingsSchema is no settings screen:
+          // both count as the module not being there.
+          if (!looksLikeVegaModule(text)) {
+            throw const FormatException('not a provider module');
+          }
+          if (module == 'settings' && !isVegaSettingsModule(text)) {
+            throw const FormatException('no getSettingsSchema');
+          }
           return text;
         }
 

@@ -1190,7 +1190,10 @@ class AniyomiRepository {
       info: plugin,
       filePath: file,
       providers: providers.isEmpty ? [_placeholderProvider(plugin)] : providers,
-      hasSettings: providers.any((p) => p.hasSettings),
+      // The engine listed nothing (still starting, or it failed): unknown,
+      // not "no settings", so [learnUnknown] asks again and a source with
+      // a preference screen does not lose its gear for good.
+      hasSettings: providers.isEmpty ? null : providers.any((p) => p.hasSettings),
     );
     await _saveInstalled();
     publishInstalled();
