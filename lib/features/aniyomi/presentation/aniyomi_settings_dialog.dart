@@ -111,6 +111,13 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
     }
   }
 
+  /// The title a preference's dialog has in Aniyomi: the source's dialog
+  /// title, else the preference's own.
+  static String _dialogTitle(Map<String, dynamic> pref) {
+    final dialogTitle = (pref['dialogTitle'] as String?) ?? '';
+    return dialogTitle.isNotEmpty ? dialogTitle : (pref['title'] as String?) ?? '';
+  }
+
   Future<void> _editText(Map<String, dynamic> pref) async {
     final key = pref['key'] as String?;
     if (key == null) return;
@@ -118,9 +125,12 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
     // The shared one-off prompt owns its controller in its own State: a
     // controller created here would outlive this await while the route's exit
     // transition still rebuilds the field.
+    final message = (pref['dialogMessage'] as String?) ?? '';
     final value = await TextInputDialog.show(
       context,
-      title: (pref['title'] as String?) ?? '',
+      title: _dialogTitle(pref),
+      // The source's own help: what to type, what happens after.
+      message: message.isEmpty ? null : message,
       initialText: (pref['value'] as String?) ?? '',
       hintText: (pref['summary'] as String?)?.isEmpty == true
           ? null
@@ -141,7 +151,7 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
     final chosen = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text((pref['title'] as String?) ?? ''),
+        title: Text(_dialogTitle(pref)),
         content: RadioGroup<String>(
           groupValue: current,
           onChanged: (value) => Navigator.pop(dialogContext, value),
@@ -183,7 +193,7 @@ class _AniyomiSettingsDialogState extends ConsumerState<AniyomiSettingsDialog> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text((pref['title'] as String?) ?? ''),
+          title: Text(_dialogTitle(pref)),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(

@@ -94,6 +94,51 @@ class _VegaSettingsDialogState extends State<_VegaSettingsDialog> {
   /// Something was saved through an action already.
   bool _saved = false;
 
+  /// vega-app's Reset: asks, then forgets every setting and what the
+  /// provider stored, and shows the defaults.
+  Future<void> _reset() async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final name = widget.provider.name;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.resetToDefault),
+        content: Text(l10n.vegaResetConfirm(name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.resetToDefault),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _saving = true);
+    try {
+      await widget.provider.resetSettings();
+      _saved = true;
+      _changes.clear();
+      _values.clear();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.vegaResetDone(name))));
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.extensionSettingsFailed('$error'))),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+    if (mounted) await _load();
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     final navigator = Navigator.of(context);
@@ -143,6 +188,13 @@ class _VegaSettingsDialogState extends State<_VegaSettingsDialog> {
       title: Text(l10n.extensionSettingsTitle(widget.provider.name)),
       content: SizedBox(width: 480, child: body),
       actions: [
+        if (fields != null && fields.isNotEmpty)
+          TextButton(
+            onPressed: _saving || _running != null
+                ? null
+                : () => unawaited(_reset()),
+            child: Text(l10n.resetToDefault),
+          ),
         if (_error != null)
           TextButton(
             onPressed: () => unawaited(_load()),

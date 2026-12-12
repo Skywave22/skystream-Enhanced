@@ -55,18 +55,20 @@ class SeanimeConfigField {
 
   /// [value] as this field can hold it: a select's must be one of its
   /// options - else its default when that is one, else the first option -
-  /// and a switch's is `true` or `false`.
+  /// a switch's is `true` or `false`, and an empty one is the default, as
+  /// Seanime saves a field left empty (`value || default`).
   String normalize(String? value) {
+    final given = value == null || value.isEmpty ? null : value;
     switch (type) {
       case 'select':
-        if (options.isEmpty) return value ?? defaultValue;
+        if (options.isEmpty) return given ?? defaultValue;
         bool offered(String? v) => options.any((o) => o.value == v);
-        if (offered(value)) return value!;
+        if (given != null && offered(given)) return given;
         return offered(defaultValue) ? defaultValue : options.first.value;
       case 'switch':
-        return '${(value ?? defaultValue).trim().toLowerCase() == 'true'}';
+        return '${(given ?? defaultValue).trim().toLowerCase() == 'true'}';
       default:
-        return value ?? defaultValue;
+        return given ?? defaultValue;
     }
   }
 
@@ -190,6 +192,12 @@ class SeanimeManifest {
   /// field can hold, so a select never starts on a value it doesn't offer.
   Map<String, String> get defaults => {
     for (final field in configFields) field.name: field.normalize(null),
+  };
+
+  /// What Seanime saves from its settings form: a value for every field -
+  /// what was filled in, else the field's default - and nothing else.
+  Map<String, String> configToSave(Map<String, String> form) => {
+    for (final field in configFields) field.name: field.normalize(form[field.name]),
   };
 
   Map<String, dynamic> toJson() => {

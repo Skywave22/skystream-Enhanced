@@ -122,7 +122,7 @@ void main() {
     expect(published.last, hasLength(2));
   });
 
-  test('an update keeps the settings while their form stays the same', () async {
+  test('an update keeps the settings; a new form asks for one save, as in Seanime', () async {
     final repo = make();
     final source = await repo.addSource(_market);
     await repo.install(source, repo.manifests[_market]![1]);
@@ -136,11 +136,22 @@ void main() {
     expect(repo.installed['seanime:linked']!.prefs, {'domain': 'b.to'});
     expect(repo.updates(), isEmpty);
 
+    expect(repo.installed['seanime:linked']!.needsSetup, isFalse);
+
     web[_market] = jsonEncode([_manifest('linked', version: '2.0.0', configVersion: 2)]);
     await repo.refresh();
     await repo.update('seanime:linked');
-    expect(repo.installed['seanime:linked']!.prefs, isEmpty);
-    expect(repo.installed['seanime:linked']!.effectivePrefs, {'domain': 'a.to'});
+    final updated = repo.installed['seanime:linked']!;
+    expect(updated.prefs, {'domain': 'b.to'}, reason: 'what was typed is not lost');
+    expect(updated.configOutdated, isTrue);
+    expect(updated.needsSetup, isTrue, reason: 'Seanime: "user config is incompatible"');
+
+    // Saved again - an emptied field takes its default, as Seanime saves it.
+    await repo.setPreferences('seanime:linked', {'domain': '', 'stale': 'x'});
+    final saved = repo.installed['seanime:linked']!;
+    expect(saved.prefs, {'domain': 'a.to'});
+    expect(saved.prefsVersion, 2);
+    expect(saved.needsSetup, isFalse);
   });
 
   test('what was set up is read back on the next launch', () async {
@@ -159,6 +170,8 @@ void main() {
     expect(second.sources.single.url, _market);
     expect(second.includeDub, isTrue);
     expect(second.installed['seanime:linked']!.prefs, {'domain': 'c.to'});
+    expect(second.installed['seanime:linked']!.prefsVersion, 1,
+        reason: 'the form version the settings were saved for');
     expect(published.last.single.packageName, 'seanime:linked');
   });
 

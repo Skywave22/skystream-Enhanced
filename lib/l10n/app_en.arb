@@ -2883,5 +2883,40 @@
   "extensionInDevelopment": "In development",
   "@extensionInDevelopment": {
     "description": "Badge: an unfinished extension its author is still building"
+  },
+  "vegaResetConfirm": "Reset all settings and stored data for {name}? This can't be undone.",
+  "@vegaResetConfirm": {
+    "description": "Confirmation before a Vega provider's settings and stored data are cleared",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "vegaResetDone": "{name} was reset to its defaults",
+  "@vegaResetDone": {
+    "description": "After a Vega provider's settings and stored data were cleared",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "seanimeSettingDefault": "Default: {value}",
+  "@seanimeSettingDefault": {
+    "description": "Under a Seanime extension setting: the value it has when left empty",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "seanimeSettingsOutdated": "This extension's settings changed in an update. Check them and save to use it again.",
+  "@seanimeSettingsOutdated": {
+    "description": "Top of a Seanime extension's settings when an update changed its settings form"
+  },
+  "seanimeSettingsRequired": "Fill out the required settings to use this extension.",
+  "@seanimeSettingsRequired": {
+    "description": "Top of a Seanime extension's settings when it will not run before they are saved"
   }
 }

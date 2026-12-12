@@ -5111,6 +5111,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In development'**
   String get extensionInDevelopment;
+
+  /// Confirmation before a Vega provider's settings and stored data are cleared
+  ///
+  /// In en, this message translates to:
+  /// **'Reset all settings and stored data for {name}? This can\'t be undone.'**
+  String vegaResetConfirm(String name);
+
+  /// After a Vega provider's settings and stored data were cleared
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was reset to its defaults'**
+  String vegaResetDone(String name);
+
+  /// Under a Seanime extension setting: the value it has when left empty
+  ///
+  /// In en, this message translates to:
+  /// **'Default: {value}'**
+  String seanimeSettingDefault(String value);
+
+  /// Top of a Seanime extension's settings when an update changed its settings form
+  ///
+  /// In en, this message translates to:
+  /// **'This extension\'s settings changed in an update. Check them and save to use it again.'**
+  String get seanimeSettingsOutdated;
+
+  /// Top of a Seanime extension's settings when it will not run before they are saved
+  ///
+  /// In en, this message translates to:
+  /// **'Fill out the required settings to use this extension.'**
+  String get seanimeSettingsRequired;
 }
 
 class _AppLocalizationsDelegate

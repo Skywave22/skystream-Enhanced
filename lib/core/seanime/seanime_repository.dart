@@ -479,11 +479,13 @@ class SeanimeRepository extends ChangeNotifier implements SeanimeHost {
       installed[id] = SeanimeInstalled(
         source: source,
         manifest: manifest,
-        // Settings carry over while their form stays the same.
-        prefs: previous != null &&
-                previous.manifest.configVersion == manifest.configVersion
-            ? previous.prefs
-            : const {},
+        // Settings carry over, as Seanime keeps them. Saved for another
+        // form, they wait to be saved again (SeanimeInstalled.configOutdated)
+        // with what was typed still filled in - an API key is not lost.
+        prefs: previous?.prefs ?? const {},
+        prefsVersion: previous == null || previous.prefs.isEmpty
+            ? null
+            : previous.prefsVersion ?? previous.manifest.configVersion,
       );
       await _saveInstalled();
       _publishInstalled();
@@ -518,11 +520,16 @@ class SeanimeRepository extends ChangeNotifier implements SeanimeHost {
     notifyListeners();
   }
 
-  /// Saves the person's values for [id]'s settings and republishes it.
+  /// Saves the person's values for [id]'s settings, the way Seanime saves
+  /// its form (see SeanimeManifest.configToSave), for the form it has now,
+  /// and republishes it.
   Future<void> setPreferences(String id, Map<String, String> prefs) async {
     final ext = installed[id];
     if (ext == null) return;
-    installed[id] = ext.copyWith(prefs: Map.unmodifiable(prefs));
+    installed[id] = ext.copyWith(
+      prefs: Map.unmodifiable(ext.manifest.configToSave(prefs)),
+      prefsVersion: ext.manifest.configVersion,
+    );
     await _saveInstalled();
     _publishInstalled();
     notifyListeners();

@@ -3040,4 +3040,27 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get extensionInDevelopment => 'ಅಭಿವೃದ್ಧಿಯಲ್ಲಿದೆ';
+
+  @override
+  String vegaResetConfirm(String name) {
+    return '$name ನ ಎಲ್ಲಾ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಮತ್ತು ಉಳಿಸಿದ ಡೇಟಾವನ್ನು ಮರುಹೊಂದಿಸುವುದೇ? ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.';
+  }
+
+  @override
+  String vegaResetDone(String name) {
+    return '$name ಅನ್ನು ಡೀಫಾಲ್ಟ್‌ಗೆ ಮರುಹೊಂದಿಸಲಾಗಿದೆ';
+  }
+
+  @override
+  String seanimeSettingDefault(String value) {
+    return 'ಡೀಫಾಲ್ಟ್: $value';
+  }
+
+  @override
+  String get seanimeSettingsOutdated =>
+      'ಅಪ್‌ಡೇಟ್‌ನಲ್ಲಿ ಈ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ನ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಬದಲಾಗಿವೆ. ಮತ್ತೆ ಬಳಸಲು ಅವುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಉಳಿಸಿ.';
+
+  @override
+  String get seanimeSettingsRequired =>
+      'ಈ ಎಕ್ಸ್‌ಟೆನ್ಶನ್ ಬಳಸಲು ಅಗತ್ಯ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ.';
 }

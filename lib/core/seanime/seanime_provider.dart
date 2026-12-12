@@ -17,6 +17,7 @@ class SeanimeInstalled {
     required this.source,
     required this.manifest,
     this.prefs = const {},
+    this.prefsVersion,
   });
 
   final SeanimeSource source;
@@ -24,6 +25,18 @@ class SeanimeInstalled {
 
   /// What the person set; [effectivePrefs] fills in the defaults.
   final Map<String, String> prefs;
+
+  /// The `userConfig.version` [prefs] were saved for. Null for what an
+  /// older build saved, which is taken as the current form.
+  final int? prefsVersion;
+
+  /// An update changed its settings form since they were saved. Seanime
+  /// keeps the values but runs it only once they are saved again
+  /// ("user config is incompatible").
+  bool get configOutdated =>
+      prefs.isNotEmpty &&
+      prefsVersion != null &&
+      prefsVersion != manifest.configVersion;
 
   String get id => SeanimeProvider.idFor(manifest.id);
 
@@ -38,25 +51,30 @@ class SeanimeInstalled {
         field.name: field.normalize(prefs[field.name]),
   };
 
-  /// It asks for its settings before it runs and none are saved for this
-  /// form (an update with a new `userConfig.version` asks again).
+  /// It will not run before its settings are saved, as in Seanime: they
+  /// are required and none are saved, or an update changed their form
+  /// ([configOutdated]).
   bool get needsSetup =>
-      manifest.requiresConfig && manifest.hasSettings && prefs.isEmpty;
+      manifest.hasSettings &&
+      ((manifest.requiresConfig && prefs.isEmpty) || configOutdated);
 
   SeanimeInstalled copyWith({
     SeanimeSource? source,
     SeanimeManifest? manifest,
     Map<String, String>? prefs,
+    int? prefsVersion,
   }) => SeanimeInstalled(
     source: source ?? this.source,
     manifest: manifest ?? this.manifest,
     prefs: prefs ?? this.prefs,
+    prefsVersion: prefsVersion ?? this.prefsVersion,
   );
 
   Map<String, dynamic> toJson() => {
     'source': source.toJson(),
     'manifest': manifest.toJson(),
     if (prefs.isNotEmpty) 'prefs': prefs,
+    if (prefs.isNotEmpty && prefsVersion != null) 'prefsVersion': prefsVersion,
   };
 
   static SeanimeInstalled? fromJson(Object? json) {
@@ -71,6 +89,10 @@ class SeanimeInstalled {
         if (json['prefs'] is Map)
           for (final e in (json['prefs'] as Map).entries)
             e.key.toString(): e.value.toString(),
+      },
+      prefsVersion: switch (json['prefsVersion']) {
+        final num version => version.toInt(),
+        _ => null,
       },
     );
   }

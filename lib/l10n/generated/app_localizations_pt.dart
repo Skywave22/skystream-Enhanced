@@ -3017,6 +3017,29 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get extensionInDevelopment => 'In development';
+
+  @override
+  String vegaResetConfirm(String name) {
+    return 'Reset all settings and stored data for $name? This can\'t be undone.';
+  }
+
+  @override
+  String vegaResetDone(String name) {
+    return '$name was reset to its defaults';
+  }
+
+  @override
+  String seanimeSettingDefault(String value) {
+    return 'Default: $value';
+  }
+
+  @override
+  String get seanimeSettingsOutdated =>
+      'This extension\'s settings changed in an update. Check them and save to use it again.';
+
+  @override
+  String get seanimeSettingsRequired =>
+      'Fill out the required settings to use this extension.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

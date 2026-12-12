@@ -230,5 +230,35 @@ void main() {
       expect(runtime.calls.last.args, {'key': 'connect'});
       expect(host.states[id]!.kv['linked'], isTrue);
     });
+
+    test("reset forgets its settings and stored data, as vega-app's does", () async {
+      final host = _Host(_Runtime());
+      final provider = VegaProvider(
+        installed: const VegaInstalled(
+          source: source,
+          entry: entry,
+          modules: {...modules, 'settings'},
+        ),
+        host: host,
+      );
+      final id = provider.packageName;
+      host.states[id] = const VegaProviderState(
+        state: {'token': 'abc'},
+        kv: {'hdhub4u_quickDownload': true},
+        cookies: {
+          'site.test': {'cf_clearance': 'ok'},
+        },
+      );
+
+      await provider.resetSettings();
+      final after = host.states[id]!;
+      expect(after.kv, isEmpty);
+      expect(after.state, isEmpty);
+      expect(after.cookies, {
+        'site.test': {'cf_clearance': 'ok'},
+      }, reason: "a passed bot check is the browser's, not a setting");
+      final settings = await provider.settings();
+      expect(settings[1].value, isFalse, reason: 'each field reads its default again');
+    });
   });
 }

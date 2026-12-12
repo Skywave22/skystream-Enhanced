@@ -803,5 +803,10 @@
   "extensionStatusBroken": "ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ",
   "extensionStatusDeprecated": "ಸ್ಥಗಿತಗೊಳಿಸಲಾಗಿದೆ",
   "extensionStatusWorking": "ಕೆಲಸ ಮಾಡುತ್ತಿದೆ",
-  "extensionInDevelopment": "ಅಭಿವೃದ್ಧಿಯಲ್ಲಿದೆ"
+  "extensionInDevelopment": "ಅಭಿವೃದ್ಧಿಯಲ್ಲಿದೆ",
+  "vegaResetConfirm": "{name} ನ ಎಲ್ಲಾ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಮತ್ತು ಉಳಿಸಿದ ಡೇಟಾವನ್ನು ಮರುಹೊಂದಿಸುವುದೇ? ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+  "vegaResetDone": "{name} ಅನ್ನು ಡೀಫಾಲ್ಟ್‌ಗೆ ಮರುಹೊಂದಿಸಲಾಗಿದೆ",
+  "seanimeSettingDefault": "ಡೀಫಾಲ್ಟ್: {value}",
+  "seanimeSettingsOutdated": "ಅಪ್‌ಡೇಟ್‌ನಲ್ಲಿ ಈ ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ನ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಬದಲಾಗಿವೆ. ಮತ್ತೆ ಬಳಸಲು ಅವುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಉಳಿಸಿ.",
+  "seanimeSettingsRequired": "ಈ ಎಕ್ಸ್‌ಟೆನ್ಶನ್ ಬಳಸಲು ಅಗತ್ಯ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ."
 }

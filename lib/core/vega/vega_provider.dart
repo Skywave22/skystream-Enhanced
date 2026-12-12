@@ -201,6 +201,16 @@ class VegaProvider extends SkyStreamProvider {
     _catalog = null;
   }
 
+  /// Puts it back as installed, as vega-app's "Reset" does: every setting
+  /// and everything it stored (its kvStore and state) is forgotten, so each
+  /// field reads its default again. The sites' cookies stay - they are the
+  /// browser's, not the provider's settings (a bot check passed stays so).
+  Future<void> resetSettings() async {
+    final state = await _host.stateOf(packageName);
+    _host.saveState(packageName, VegaProviderState(cookies: state.cookies));
+    _catalog = null;
+  }
+
   /// Runs a button field's action (`onSettingsAction`).
   Future<void> settingsAction(String key) async {
     await _call(

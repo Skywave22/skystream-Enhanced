@@ -169,6 +169,55 @@ void main() {
           reason: 'kept across a restart');
     });
 
+    test('an empty value is the default, and the form saves every field', () {
+      final manifest = SeanimeManifest.fromJson({
+        'id': 'x',
+        'name': 'X',
+        'type': 'onlinestream-provider',
+        'language': 'javascript',
+        'userConfig': {
+          'version': 3,
+          'fields': [
+            {'type': 'text', 'name': 'domain', 'label': 'Domain', 'default': 'https://a.to'},
+            {'type': 'switch', 'name': 'dub', 'label': 'Dub', 'default': 'false'},
+            {
+              'type': 'select',
+              'name': 'server',
+              'label': 'Server',
+              'default': 'kwik',
+              'options': [
+                {'value': 'kwik', 'label': 'Kwik'},
+                {'value': 'other', 'label': 'Other'},
+              ],
+            },
+          ],
+        },
+      })!;
+      expect(manifest.configFields.first.normalize(''), 'https://a.to');
+      expect(manifest.configToSave({'domain': '', 'server': 'gone', 'extra': '1'}), {
+        'domain': 'https://a.to',
+        'dub': 'false',
+        'server': 'kwik',
+      });
+      const source = SeanimeSource(url: 'https://example.com/m.json');
+      // What an older build saved, with no form version: taken as current.
+      final legacy = SeanimeInstalled.fromJson({
+        'source': source.toJson(),
+        'manifest': manifest.toJson(),
+        'prefs': {'domain': ''},
+      })!;
+      expect(legacy.prefsVersion, isNull);
+      expect(legacy.needsSetup, isFalse);
+      expect(legacy.effectivePrefs['domain'], 'https://a.to',
+          reason: 'an empty saved value runs as the default');
+      final old = legacy.copyWith(prefs: {'domain': 'b.to'}, prefsVersion: 2);
+      expect(old.configOutdated, isTrue);
+      expect(old.needsSetup, isTrue);
+      final again = SeanimeInstalled.fromJson(old.toJson())!;
+      expect(again.prefsVersion, 2);
+      expect(again.configOutdated, isTrue);
+    });
+
     test('of a kind or language the app cannot run is not supported', () {
       SeanimeManifest of(String type, String language) => SeanimeManifest.fromJson(
         {'id': 'x', 'name': 'X', 'type': type, 'language': language},

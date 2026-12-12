@@ -803,5 +803,10 @@
   "extensionStatusBroken": "काम नहीं कर रहा",
   "extensionStatusDeprecated": "बंद किया गया",
   "extensionStatusWorking": "काम कर रहा है",
-  "extensionInDevelopment": "विकास में"
+  "extensionInDevelopment": "विकास में",
+  "vegaResetConfirm": "{name} की सभी सेटिंग्स और सहेजा गया डेटा रीसेट करें? इसे पूर्ववत नहीं किया जा सकता।",
+  "vegaResetDone": "{name} को डिफ़ॉल्ट पर रीसेट कर दिया गया",
+  "seanimeSettingDefault": "डिफ़ॉल्ट: {value}",
+  "seanimeSettingsOutdated": "अपडेट में इस एक्सटेंशन की सेटिंग्स बदल गई हैं। इसे फिर से इस्तेमाल करने के लिए उन्हें जांचें और सेव करें।",
+  "seanimeSettingsRequired": "इस एक्सटेंशन को इस्तेमाल करने के लिए ज़रूरी सेटिंग्स भरें।"
 }

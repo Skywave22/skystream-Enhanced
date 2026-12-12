@@ -3021,4 +3021,27 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get extensionInDevelopment => 'विकास में';
+
+  @override
+  String vegaResetConfirm(String name) {
+    return '$name की सभी सेटिंग्स और सहेजा गया डेटा रीसेट करें? इसे पूर्ववत नहीं किया जा सकता।';
+  }
+
+  @override
+  String vegaResetDone(String name) {
+    return '$name को डिफ़ॉल्ट पर रीसेट कर दिया गया';
+  }
+
+  @override
+  String seanimeSettingDefault(String value) {
+    return 'डिफ़ॉल्ट: $value';
+  }
+
+  @override
+  String get seanimeSettingsOutdated =>
+      'अपडेट में इस एक्सटेंशन की सेटिंग्स बदल गई हैं। इसे फिर से इस्तेमाल करने के लिए उन्हें जांचें और सेव करें।';
+
+  @override
+  String get seanimeSettingsRequired =>
+      'इस एक्सटेंशन को इस्तेमाल करने के लिए ज़रूरी सेटिंग्स भरें।';
 }

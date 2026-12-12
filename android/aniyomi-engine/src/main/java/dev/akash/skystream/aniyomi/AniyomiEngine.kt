@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
-import androidx.preference.CheckBoxPreference
+import androidx.preference.DialogPreference
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.MultiSelectListPreference
@@ -14,7 +16,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceManager
 import androidx.preference.PreferenceScreen
-import androidx.preference.SwitchPreferenceCompat
+import androidx.preference.TwoStatePreference
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.AnimeSourceFactory
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
@@ -42,9 +44,12 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.addSingleton
 import uy.kohesive.injekt.api.addSingletonFactory
@@ -388,8 +393,10 @@ object AniyomiCore {
         }
     }
 
-    private fun providerMaps(jar: LoadedJar): List<Map<String, Any?>> =
-        jar.sources.map { source ->
+    private suspend fun providerMaps(jar: LoadedJar): List<Map<String, Any?>> {
+        // Built where Aniyomi builds a source's screen: on the main thread.
+        val settings = onMainThread { jar.sources.map(::declaresSettings) }
+        return jar.sources.mapIndexed { index, source ->
             mapOf(
                 "name" to source.name,
                 "mainUrl" to (source as? AnimeHttpSource)?.baseUrl.orEmpty(),
@@ -397,9 +404,10 @@ object AniyomiCore {
                 "types" to listOf("ANIME"),
                 "hasMainPage" to true,
                 "sections" to homeSections(source),
-                "hasSettings" to declaresSettings(source),
+                "hasSettings" to settings[index],
             )
         }
+    }
 
     /**
      * Whether the tile should offer a Settings gear: the source declares its
@@ -483,11 +491,17 @@ object AniyomiCore {
         // Settings address one configurable source of the jar: the one Dart
         // names (a multi-language jar keeps a prefs file per source), else
         // the first.
+        // Aniyomi builds a source's screen and runs its change listeners on
+        // the main thread; extensions rely on that (a listener's Toast -
+        // "restart the app", "not a valid URL" - needs a Looper), so the
+        // settings run there too, not on this IO thread.
         if (action == "preferences") {
-            return preferencesResponse(jar, settingsSource(jar, sourceName, sourceLang))
+            val source = settingsSource(jar, sourceName, sourceLang)
+            return onMainThread { preferencesResponse(jar, source) }
         }
         if (action == "setPreference") {
-            return setPreferenceResponse(jar, settingsSource(jar, sourceName, sourceLang), value)
+            val source = settingsSource(jar, sourceName, sourceLang)
+            return onMainThread { setPreferenceResponse(jar, source, value) }
         }
         val source = resolveSource(jar, action, value, sourceName, sourceLang)
         return when (action) {
@@ -507,6 +521,23 @@ object AniyomiCore {
             else -> throw IllegalArgumentException("unknown uiAction '$action'")
         }.also {
             Log.d(TAG, "uiAction $action (session=$session node=$node) -> ${it.keys}")
+        }
+    }
+
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    /** Runs [block] on the main thread and waits for it. */
+    private suspend fun <T> onMainThread(block: () -> T): T {
+        if (Looper.myLooper() == Looper.getMainLooper()) return block()
+        return suspendCancellableCoroutine { continuation ->
+            mainHandler.post {
+                if (!continuation.isActive) return@post
+                try {
+                    continuation.resume(block())
+                } catch (error: Throwable) {
+                    continuation.resumeWithException(error)
+                }
+            }
         }
     }
 
@@ -590,11 +621,8 @@ object AniyomiCore {
                 val next = (raw as? List<*>)?.map { it.toString() }?.toSet() ?: emptySet()
                 pref.callChangeListener(next).also { if (it) pref.values = next }
             }
-            is SwitchPreferenceCompat -> {
-                val next = raw as? Boolean ?: raw?.toString().toBoolean()
-                pref.callChangeListener(next).also { if (it) pref.isChecked = next }
-            }
-            is CheckBoxPreference -> {
+            // SwitchPreferenceCompat, SwitchPreference and CheckBoxPreference.
+            is TwoStatePreference -> {
                 val next = raw as? Boolean ?: raw?.toString().toBoolean()
                 pref.callChangeListener(next).also { if (it) pref.isChecked = next }
             }
@@ -610,6 +638,8 @@ object AniyomiCore {
         val out = mutableListOf<Map<String, Any?>>()
         for (i in 0 until group.preferenceCount) {
             val pref = group.getPreference(i)
+            // What the source hides, the screen does not show.
+            if (!pref.isVisible) continue
             if (pref is PreferenceGroup) {
                 if (pref.preferenceCount == 0) continue
                 out += mapOf(
@@ -631,6 +661,14 @@ object AniyomiCore {
             "title" to pref.title?.toString().orEmpty(),
             "enabled" to pref.isEnabled,
         )
+        if (pref is DialogPreference) {
+            // Aniyomi titles a dialog with the preference's own title when
+            // the source gave it none; the message is the source's help
+            // text (what to type, what happens after).
+            base["dialogTitle"] = pref.dialogTitle?.toString()?.takeIf { it.isNotEmpty() }
+                ?: pref.title?.toString().orEmpty()
+            base["dialogMessage"] = pref.dialogMessage?.toString().orEmpty()
+        }
         when (pref) {
             is EditTextPreference -> {
                 base["type"] = "editText"
@@ -649,15 +687,14 @@ object AniyomiCore {
                 base["entries"] = preferenceEntries(pref.entries, pref.entryValues)
                 base["summary"] = pref.summary?.toString().orEmpty()
             }
-            is SwitchPreferenceCompat -> {
+            is TwoStatePreference -> {
                 base["type"] = "switch"
                 base["value"] = pref.isChecked
-                base["summary"] = pref.summary?.toString().orEmpty()
-            }
-            is CheckBoxPreference -> {
-                base["type"] = "switch"
-                base["value"] = pref.isChecked
-                base["summary"] = pref.summary?.toString().orEmpty()
+                // A two-state preference may say what each state means.
+                base["summary"] = (
+                    if (pref.isChecked) pref.summaryOn else pref.summaryOff
+                    )?.toString()?.takeIf { it.isNotEmpty() }
+                    ?: pref.summary?.toString().orEmpty()
             }
             else -> {
                 base["type"] = "plain"

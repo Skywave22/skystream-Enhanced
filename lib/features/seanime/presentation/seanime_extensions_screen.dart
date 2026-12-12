@@ -828,7 +828,29 @@ class _SettingsDialogState extends State<_SettingsDialog> {
   static bool _picksFromList(SeanimeConfigField field) =>
       field.type == 'select' && field.options.isNotEmpty;
 
+  /// What Seanime writes under a field - "Default: …" - after the
+  /// manifest's own description, when there is either.
+  String? _help(SeanimeConfigField field, AppLocalizations l10n) {
+    final shown = _picksFromList(field)
+        ? field.options
+              .where((o) => o.value == field.defaultValue)
+              .map((o) => o.label)
+              .firstOrNull
+        : field.defaultValue;
+    final lines = [
+      if (field.description.isNotEmpty) field.description,
+      // A secret's default is not shown, as its value is not.
+      if (shown != null &&
+          shown.isNotEmpty &&
+          field.type != 'switch' &&
+          !_secret.hasMatch(field.name))
+        l10n.seanimeSettingDefault(shown),
+    ];
+    return lines.isEmpty ? null : lines.join('\n');
+  }
+
   Widget _field(SeanimeConfigField field) {
+    final l10n = AppLocalizations.of(context)!;
     switch (field.type) {
       case 'switch':
         return SwitchListTile(
@@ -847,8 +869,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
           isExpanded: true,
           decoration: InputDecoration(
             labelText: field.label,
-            helperText: field.description.isEmpty ? null : field.description,
-            helperMaxLines: 3,
+            helperText: _help(field, l10n),
+            helperMaxLines: 4,
           ),
           items: [
             for (final option in field.options)
@@ -868,8 +890,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
           enableSuggestions: !secret,
           decoration: InputDecoration(
             labelText: field.label,
-            helperText: field.description.isEmpty ? null : field.description,
-            helperMaxLines: 3,
+            helperText: _help(field, l10n),
+            helperMaxLines: 4,
             suffixIcon: secret
                 ? IconButton(
                     icon: Icon(
@@ -893,6 +915,14 @@ class _SettingsDialogState extends State<_SettingsDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final fields = widget.installed.manifest.configFields;
+    final installed = widget.installed;
+    // Seanime's warning above the form when the extension will not run
+    // before it is saved.
+    final warning = !installed.needsSetup
+        ? null
+        : installed.configOutdated
+        ? l10n.seanimeSettingsOutdated
+        : l10n.seanimeSettingsRequired;
     return AlertDialog(
       title: Text(l10n.seanimeSettingsTitle(widget.installed.manifest.name)),
       content: SizedBox(
@@ -900,7 +930,20 @@ class _SettingsDialogState extends State<_SettingsDialog> {
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (warning != null)
+                Padding(
+                  padding: const EdgeInsets.only(
+                    bottom: LayoutConstants.spacingMd,
+                  ),
+                  child: Text(
+                    warning,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
               for (final field in fields)
                 Padding(
                   padding: const EdgeInsets.only(
