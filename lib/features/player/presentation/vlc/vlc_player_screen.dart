@@ -2309,6 +2309,9 @@ class _VlcPlayerScreenState extends ConsumerState<VlcPlayerScreen>
           subtitle,
         );
         if (_disposed || generation != _generation) return;
+        // The viewer opened the panel, or put a subtitle file on, while the
+        // lists were read: theirs stands, as in [_restoreSubtitle].
+        if (_viewerChoseSubtitle || _sideCars.active != null) return;
         if (match != null) {
           // The viewer was reading subtitles, so the Off default has been
           // overruled for this media already; putting one back must not then
