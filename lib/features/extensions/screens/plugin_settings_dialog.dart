@@ -34,34 +34,6 @@ const double _kDialogWidth = 560;
 /// AlertDialog gives its own title.
 const double _kContentInset = 8;
 
-/// How many different websites [plugin]'s mirror list lets one pick from.
-/// One address is no choice: the picker would offer nothing to change.
-int pluginDomainChoices(ExtensionPlugin plugin) => {
-  for (final domain in plugin.domains ?? const <PluginDomain>[])
-    if (domain.url.trim().isNotEmpty) domain.url.trim(),
-}.length;
-
-/// Whether a SkyStream plugin's settings screen has anything to change, so
-/// whether it gets a gear at all:
-///
-/// - [definitions]: its settings (manifest `settings` and the script's
-///   `getSettings()`), null while they are still being read;
-/// - [declared]: the manifest's `hasSettings` or static `settings`, which
-///   only stand in while [definitions] are unknown - a plugin that says it
-///   has settings and then lists none gets no empty screen;
-/// - [domainChoices]: see [pluginDomainChoices]; two or more is a choice;
-/// - [providerCount]: sub-providers; two or more can be switched on and off
-///   one by one, while the only one is the plugin itself.
-bool pluginOffersSettings({
-  required List<PluginSettingDefinition>? definitions,
-  required bool declared,
-  required int domainChoices,
-  required int providerCount,
-}) =>
-    (definitions == null ? declared : definitions.isNotEmpty) ||
-    domainChoices > 1 ||
-    providerCount > 1;
-
 class PluginSettingsDialog extends ConsumerStatefulWidget {
   final ExtensionPlugin plugin;
 
@@ -413,7 +385,7 @@ class _PluginSettingsDialogState extends ConsumerState<PluginSettingsDialog> {
         _values[definition.key] = value;
       }
 
-      if (!hasScriptBaseUrl && pluginDomainChoices(widget.plugin) > 1) {
+      if (!hasScriptBaseUrl && (widget.plugin.domains?.isNotEmpty ?? false)) {
         await settingsRepository.setCustomBaseUrl(
           widget.plugin.packageName,
           _selectedDomain.isEmpty ? null : _selectedDomain,
@@ -678,11 +650,6 @@ class _PluginSettingsDialogState extends ConsumerState<PluginSettingsDialog> {
   }
 
   Widget _buildContent(List<PluginDomain> domains, bool hasScriptBaseUrl) {
-    // Only what can really be changed: a website picker with a choice in
-    // it, and provider switches when there is more than one provider.
-    final picksDomain =
-        !hasScriptBaseUrl && pluginDomainChoices(widget.plugin) > 1;
-    final switchesProviders = _providers.length > 1;
     // shrinkWrap, because this is a dialog and not a page: an unbounded
     // ListView takes every pixel its parent will give it, which made the
     // panel fill the whole screen and left a page of dead space under seven
@@ -706,9 +673,11 @@ class _PluginSettingsDialogState extends ConsumerState<PluginSettingsDialog> {
                 ),
               ),
             ),
-          if (_definitions.isNotEmpty && (picksDomain || switchesProviders))
+          if (_definitions.isNotEmpty &&
+              ((domains.isNotEmpty && !hasScriptBaseUrl) ||
+                  _providers.isNotEmpty))
             const SizedBox(height: LayoutConstants.spacingLg),
-          if (picksDomain)
+          if (domains.isNotEmpty && !hasScriptBaseUrl)
             SettingsGroup(
               filled: false,
               title: 'Website address',
@@ -722,9 +691,9 @@ class _PluginSettingsDialogState extends ConsumerState<PluginSettingsDialog> {
                 ),
               ],
             ),
-          if (picksDomain && switchesProviders)
+          if (domains.isNotEmpty && !hasScriptBaseUrl && _providers.isNotEmpty)
             const SizedBox(height: LayoutConstants.spacingLg),
-          if (switchesProviders)
+          if (_providers.isNotEmpty)
             SettingsGroup(
               filled: false,
               title: 'Providers',
@@ -774,8 +743,8 @@ class _PluginSettingsDialogState extends ConsumerState<PluginSettingsDialog> {
     );
     final hasContent =
         _definitions.isNotEmpty ||
-        _providers.length > 1 ||
-        (pluginDomainChoices(widget.plugin) > 1 && !hasScriptBaseUrl);
+        _providers.isNotEmpty ||
+        (domains.isNotEmpty && !hasScriptBaseUrl);
 
     final theme = Theme.of(context);
     final Widget body;

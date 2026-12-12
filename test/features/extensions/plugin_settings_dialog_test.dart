@@ -119,69 +119,6 @@ Future<void> _open(WidgetTester tester) async {
 }
 
 void main() {
-  group('the gear', () {
-    const toggle = PluginSettingDefinition(
-      key: 'a',
-      title: 'A',
-      type: PluginSettingType.toggle,
-      defaultValue: 'true',
-    );
-
-    test('shows only when the screen has something to change', () {
-      bool offers({
-        List<PluginSettingDefinition>? definitions = const [],
-        bool declared = false,
-        int domains = 0,
-        int providers = 1,
-      }) => pluginOffersSettings(
-        definitions: definitions,
-        declared: declared,
-        domainChoices: domains,
-        providerCount: providers,
-      );
-
-      expect(offers(), isFalse, reason: 'one provider and nothing else');
-      expect(offers(domains: 1), isFalse, reason: 'one website is no choice');
-      expect(offers(providers: 0), isFalse);
-      expect(offers(definitions: const [toggle]), isTrue);
-      expect(offers(domains: 2), isTrue, reason: 'a mirror to pick');
-      expect(offers(providers: 2), isTrue, reason: 'providers to switch');
-      expect(offers(definitions: null, declared: true), isTrue,
-          reason: 'declared, while its settings are read');
-      expect(offers(declared: true), isFalse,
-          reason: 'declared, but it lists none: no empty screen');
-      expect(offers(definitions: null), isFalse);
-    });
-
-    test('counts different, non-empty website addresses', () {
-      ExtensionPlugin plugin(List<PluginDomain>? domains) => ExtensionPlugin(
-        name: 'Acme',
-        packageName: 'com.acme',
-        repositoryId: 'repo',
-        sourceUrl: 'https://example.test/acme.js',
-        version: 1,
-        manifest: const {},
-        domains: domains,
-      );
-      expect(pluginDomainChoices(plugin(null)), 0);
-      expect(
-        pluginDomainChoices(plugin(const [
-          PluginDomain(name: 'Main', url: 'https://a.test'),
-          PluginDomain(name: 'Same', url: ' https://a.test '),
-          PluginDomain(name: 'Blank', url: ''),
-        ])),
-        1,
-      );
-      expect(
-        pluginDomainChoices(plugin(const [
-          PluginDomain(name: 'Main', url: 'https://a.test'),
-          PluginDomain(name: 'Mirror', url: 'https://b.test'),
-        ])),
-        2,
-      );
-    });
-  });
-
   testWidgets('the panel wraps its content instead of filling the screen', (
     tester,
   ) async {

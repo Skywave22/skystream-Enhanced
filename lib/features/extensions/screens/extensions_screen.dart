@@ -1100,12 +1100,17 @@ class _PluginTileState extends ConsumerState<_PluginTile> {
                       final hasManifestSettings =
                           manifestSettings is List &&
                           manifestSettings.isNotEmpty;
+                      final hasScriptSettings =
+                          snapshot.data?.isNotEmpty ?? false;
                       final declaresScriptSettings =
                           installedPlugin.manifest['hasSettings'] == true;
-                      // A gear only for a plugin whose screen has something
-                      // to change (see pluginOffersSettings): its settings,
-                      // a mirror list to pick from, or sub-providers to
-                      // switch - not for every extension that registers one.
+                      final hasDomains =
+                          installedPlugin.domains?.isNotEmpty ?? false;
+                      // A plugin with providers and nothing else has no
+                      // settings to open: the gear shows for the manifest's,
+                      // the script's, the mirror list, and multi-provider
+                      // plugins whose sub-providers can be switched off —
+                      // not for every extension that merely registers one.
                       final staticCount =
                           installedPlugin.providers?.length ?? 0;
                       final dynamicCount = ref
@@ -1121,20 +1126,14 @@ class _PluginTileState extends ConsumerState<_PluginTile> {
                           )
                           .length;
 
-                      final hasSettings = pluginOffersSettings(
-                        definitions:
-                            snapshot.connectionState == ConnectionState.done
-                            ? (snapshot.data ?? const [])
-                            : null,
-                        declared:
-                            hasManifestSettings || declaresScriptSettings,
-                        domainChoices: pluginDomainChoices(installedPlugin),
-                        providerCount: [
-                          staticCount,
-                          dynamicCount,
-                          loadedCount,
-                        ].reduce((a, b) => a > b ? a : b),
-                      );
+                      final hasSettings =
+                          hasManifestSettings ||
+                          hasScriptSettings ||
+                          declaresScriptSettings ||
+                          hasDomains ||
+                          staticCount > 1 ||
+                          dynamicCount > 1 ||
+                          loadedCount > 1;
 
                       if (!hasSettings) {
                         return const SizedBox.shrink();
