@@ -495,7 +495,12 @@ class ExtensionManager extends _$ExtensionManager {
         // Fan-out — identical structure to the static path below.
         final results = <SkyStreamProvider>[];
         for (final sub in dynamicProviders) {
-          if (!_isSubProviderEnabled(plugin.packageName, sub.id)) continue;
+          // Switches exist only with two or more; the only one is the
+          // plugin itself, so one an older build switched off comes back.
+          if (dynamicProviders.length > 1 &&
+              !_isSubProviderEnabled(plugin.packageName, sub.id)) {
+            continue;
+          }
           final subId = sub.id.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
           results.add(
             JsBasedProvider(
@@ -528,7 +533,10 @@ class ExtensionManager extends _$ExtensionManager {
       if (plugin.providers != null && plugin.providers!.isNotEmpty) {
         final results = <SkyStreamProvider>[];
         for (final sub in plugin.providers!) {
-          if (!_isSubProviderEnabled(plugin.packageName, sub.id)) continue;
+          if (plugin.providers!.length > 1 &&
+              !_isSubProviderEnabled(plugin.packageName, sub.id)) {
+            continue;
+          }
           final subId = sub.id.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
           results.add(
             JsBasedProvider(
